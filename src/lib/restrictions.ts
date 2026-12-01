@@ -26,10 +26,11 @@
  * as parameters so bun-test can exercise them without an environment.
  *
  * THE KEY/DISPLAY SPLIT (the load-bearing rule of this module):
- * the swap is DISPLAY truth only. Every persisted or derived key — grocery
- * line keys, checked-state keys, cleared-ingredient keys — stays keyed by the
- * BASE doc's nameKey, so toggling a restriction can never orphan or uncheck a
- * saved item. Concretely: `restrictedDocView` applies swaps to `line_items` in
+ * the swap is DISPLAY truth only (ADR-0106: the ONLY dictionary display rule —
+ * dictionary drops never hide a line). Every persisted or derived key —
+ * grocery line keys, checked-state keys, cleared-ingredient keys — stays
+ * keyed by the BASE doc's nameKey, so toggling a restriction can never orphan
+ * or uncheck a saved item. Concretely: `restrictedDocView` applies swaps to `line_items` in
  * place (display names change, quantities stay verbatim, ids stay base), while
  * `groceryDisplayLines` builds the grocery's display rows so a row's (name,
  * quantity) pair ALWAYS co-occurs in one authoritative doc (the base doc,
@@ -42,6 +43,13 @@
  * the substitute is the display, the base nameKey is the key, and the pairing
  * is trivial (it CAN'T go wrong because the substitute name is NEVER checked
  * state).
+ *
+ * DROPS ARE NOT SUCH A PATTERN (ADR-0106): each dictionary drop is ONE
+ * recipe's per-recipe decision exported as a global rule — upstream's
+ * nightshade rework of recipe 4313 replaced its chicken with tofu, and the
+ * union hid that same line in recipe 13803, which upstream never reworked.
+ * Only a recipe's OWN events entry may hide a line; the fallback keeps all
+ * base lines and applies swaps.
  */
 
 import { nameKey, type RestrictedDisplayLine } from './grocery'
@@ -97,7 +105,7 @@ export interface LadderIndex {
   restrictions: RestrictionEntry[]
   /** From→to entries from swaps.json (null until ensureSwaps loads it). */
   swaps: SwapEntry[] | null
-  /** Drops entries from swaps.json — keyed BY RESTRICTION id (null until ensureSwaps). */
+  /** Drops from swaps.json — keyed BY RESTRICTION id (null until ensureSwaps). Archival since ADR-0106: the runtime views NEVER consult this field. */
   drops: Record<string, DropEntry[]> | null
   /** slug → removed recipe ids (from removed/<slug>.json). Filled per chip activation. */
   removed: Map<string, number[]>
@@ -172,7 +180,8 @@ async function fetchLadderJson<T>(
 /**
  * Ensure swaps.json is loaded into the index. Cached (no-op if already loaded).
  * A failed fetch leaves swaps as null (identity display) + is retried on the
- * next call.
+ * next call. The file's `drops` field is loaded for archival completeness
+ * only (ADR-0106); the fallback views apply swaps and ignore drops.
  */
 export async function ensureSwaps(
   index: LadderIndex,
@@ -254,9 +263,10 @@ export async function ensureEvents(
     `${baseUrl}data/restrictions/events/${slug}.json`,
   )
   // A failed fetch stays UNSET so a later ladder call retries. Caching an
-  // empty map here would pin the dictionary's global swap/drop fallback for
-  // the session — and the global DROPS union hides ingredients a recipe's own
-  // exact rework keeps (measured: garlic under GF, the CI e2e caught it).
+  // empty map here would pin the dictionary's swaps-only fallback for the
+  // session — a recipe whose own exact rework hides/requants an ingredient
+  // would render the base doc instead (measured: garlic under GF and the
+  // nightshade chicken case, ADR-0106).
   if (!doc) return
   index.events.set(slug, doc)
 }

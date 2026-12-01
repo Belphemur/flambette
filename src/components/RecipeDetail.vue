@@ -98,9 +98,10 @@ const doc = computed<RecipeDoc | null>(() => {
   const base = loadedDoc.value
   if (!base) return null
   // The per-recipe events map wins when upstream has an exact rework for
-  // this (restriction, recipe) — the dictionary's global swap/drop union is
-  // only the fallback (it wrongly hides e.g. garlic in GF recipes whose own
-  // rework keeps it).
+  // this (restriction, recipe) — it is the ONLY source of drops. The dictionary
+  // is a swaps-only fallback (ADR-0106): an events-less recipe keeps every
+  // base line, so a global drop can never hide garlic in a GF recipe or
+  // chicken in recipe 13803.
   return (
     eventsDocView(base, restrictionPrefs.index.value, restrictionPrefs.activeIds.value) ??
     restrictedDocView(base, restrictionPrefs.index.value, restrictionPrefs.activeIds.value)
