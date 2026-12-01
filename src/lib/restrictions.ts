@@ -15,6 +15,12 @@
  * behaviour: identity — no restriction is "active-looking" until its data
  * arrives).
  *
+ * ADR-0106: the dictionary fallback is SWAPS-ONLY. The `drops` lists still
+ * ship in swaps.json (archival + test:data goldens — they document upstream's
+ * union), but the runtime NEVER consults them: a recipe without a per-recipe
+ * events entry keeps ALL its base lines. Only the per-recipe `events/<slug>.json`
+ * entry hides a line — upstream's own exact rework, which always wins.
+ *
  * Pure lib: no Vue, no Pinia, no fetch at module scope. The async pieces
  * (loadIndex, ensureSwaps, ensureRemoved, ensurePair) take the fetch + base URL
  * as parameters so bun-test can exercise them without an environment.
@@ -61,8 +67,11 @@ export interface DropEntry {
  * (d)rops, same-name (r)equants and (a)dded lines. The events map is the
  * per-recipe truth (1649/1649 byte-exact against upstream's docs); the
  * swaps.json dictionary is the GLOBAL fallback for recipes without an
- * events entry — its drops are a per-restriction UNION over all recipes,
- * which wrongly hides e.g. garlic in a GF recipe whose own rework keeps it.
+ * events entry — and since ADR-0106 it is a SWAPS-ONLY fallback: the
+ * dictionary's drops are a per-restriction UNION over all recipes, which
+ * wrongly hides e.g. garlic in a GF recipe whose own rework keeps it (and
+ * chicken in a nightshade recipe upstream never reworked). Only this
+ * per-recipe entry may hide a line.
  */
 export interface RecipeEvents {
   /** [from, to, qty_new?] — the substitute display name + optional re-authored quantity. */
@@ -344,27 +353,6 @@ function pairExtrasSet(idA: number, idB: number, index: LadderIndex): Set<number
 /* ---------- Dictionary application (display truth) ---------- */
 
 /**
- * Build the union of drop nameKeys across the given active ids from the index.
- * Drops come from swaps.json (loaded when any chip is active). If swaps haven't
- * loaded yet, returns an empty set (pre-load: no drops visible). Drops apply
- * only when at least one restriction is active.
- */
-export function activeDrops(activeIds: number[], index: LadderIndex): Set<string> {
-  const out = new Set<string>()
-  if (activeIds.length === 0 || !index.drops) return out
-  // Drops are PER RESTRICTION: only the ACTIVE restrictions' drops apply. The
-  // flat-array emission used to union every restriction's drops under any one
-  // active chip — hiding garlic under Gluten-Free alone because garlic is a
-  // Dairy/Soy drop (the CI e2e caught it on the grocery fixture).
-  for (const id of activeIds) {
-    const byId = index.drops[String(id)]
-    if (!byId) continue
-    for (const drop of byId) out.add(nameKey(drop.from))
-  }
-  return out
-}
-
-/**
  * The recipe doc under an ACTIVE restriction, EXACT when upstream has a
  * per-recipe events entry for it: apply the entry's swaps (+ their
  * re-authored quantities), requants, drops and added lines verbatim — the
@@ -487,24 +475,22 @@ export function eventsDisplayLines(
  * applied to each line item's ingredient_name (nameKey match); the base
  * quantity string stays verbatim; ids stay the base ids. Recipe prose (step
  * instructions) stays AUTHENTIC — substitution only applies to ingredient
- * names in line items (ADR-0022). A line whose nameKey is in the drops set
- * (no swap counterpart under any active restriction) is HIDDEN from display
- * only; the key/checked state is UNTOUCHED. `null` index returns the base doc
- * unchanged. No swaps loaded yet = identity (pre-load behaviour).
+ * names in line items (ADR-0022). ADR-0106: this is the DICTIONARY FALLBACK —
+ * SWAPS ONLY. Dictionary drops are a no-op: a recipe with no events entry
+ * keeps every base line. Only `eventsDocView` hides lines, from upstream's
+ * own per-recipe entry. `null` index returns the base doc unchanged. No swaps
+ * loaded yet = identity (pre-load behaviour).
+ *
+ * `_activeIds` stays in the signature for call-site symmetry with the events
+ * views; the fallback deliberately ignores it (no drop consultation).
  */
 export function restrictedDocView(
   doc: RecipeDoc,
   index: LadderIndex | null | undefined,
-  activeIds: number[],
+  _activeIds: number[],
 ): RecipeDoc {
   if (!index) return doc
   if (!index.swaps || index.swaps.length === 0) return doc
-  const drops = activeDrops(activeIds, index)
-  // No "no drops → return doc" here: the swaps guard above already
-  // returned when swaps are absent, so a swaps-only profile falls through
-  // and applies them. (The `drops.size === 0 && swaps.length === 0` early
-  // return that used to sit here could never fire — swaps.length > 0 is
-  // guaranteed by the guard above — and it was deleted, not un-fragmented.)
   const line_items: LineItem[] = []
   for (const li of doc.line_items) {
     const lk = nameKey(li.ingredient_name)
@@ -512,9 +498,6 @@ export function restrictedDocView(
     if (swap) {
       // Swap applies: substitute the display name, keep everything else.
       line_items.push({ ...li, ingredient_name: swap.to })
-    } else if (drops.has(lk)) {
-      // Drop: hide this line from display only — key/checked state untouched.
-      continue
     } else {
       line_items.push({ ...li })
     }
@@ -523,23 +506,21 @@ export function restrictedDocView(
 }
 
 /**
- * The grocery's display rows for this recipe, or null when the base doc
- * should render as-is (no active swaps and no active drops — every row's
+ * The grocery's display rows for this recipe (ADR-0106: SWAPS ONLY), or
+ * null when the base doc should render as-is (no active swaps — every row's
  * (name, quantity) pair ALWAYS co-occurs in one authoritative doc (the base
  * doc, possibly with a swap on the name) — never a cross-pair of base
- * quantity under a substitute name). No swaps loaded yet = null (pre-load:
- * base doc renders as-is).
+ * quantity under a substitute name). Dictionary drops never remove a row;
+ * `eventsDisplayLines` is the only path that hides one. No swaps loaded yet
+ * = null (pre-load: base doc renders as-is).
  */
 export function groceryDisplayLines(
   doc: RecipeDoc,
   index: LadderIndex | null | undefined,
-  activeIds: number[],
+  _activeIds: number[],
 ): RestrictedDisplayLine[] | null {
   if (!index) return null
   if (!index.swaps || index.swaps.length === 0) return null
-  const drops = activeDrops(activeIds, index)
-  // Same dead-early-return deletion as restrictedDocView above: swaps
-  // being loaded (non-empty) is already guaranteed here.
   let changed = false
   const rows: RestrictedDisplayLine[] = []
   for (const li of doc.line_items) {
@@ -553,9 +534,6 @@ export function groceryDisplayLines(
         quantity: li.quantity,
         keyIngredient: li.ingredient_name,
       })
-    } else if (drops.has(lk)) {
-      changed = true
-      continue
     } else {
       rows.push({
         keyName: lk,
