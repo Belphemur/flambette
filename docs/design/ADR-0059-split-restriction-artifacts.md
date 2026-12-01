@@ -115,7 +115,10 @@ cleanly with the singles and never double-count.
 * `isRemovedByRestriction` and `swapName` operate on the LADDER, not on a single
   dictionary: removed ids come from `removed/*` (union of active), pair extras
   come from `pairs/*` (only loaded for active pairs), swaps come from
-  `swaps.json` (loaded when any chip is active).
+  `swaps.json` (loaded when any chip is active). The `drops` half of this data
+  layout is superseded in part by ADR-0106 (2026-11-30): the per-recipe events
+  map is the ONLY drop truth; `swaps.json` keeps its `drops` lists as archival
+  data.
 * Cold start fires ZERO network requests beyond the bundle (index.json ships in
   the bundle; swaps/removed/pairs fire only on activation).
 * Backups still carry the restriction ids (the `dietaryRestrictionIds` slice,

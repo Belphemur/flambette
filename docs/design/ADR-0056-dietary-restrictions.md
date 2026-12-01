@@ -254,6 +254,12 @@ for that line; keys and checked state are UNTOUCHED (the line is hidden for
 display only; un-hiding on toggle restores the row automatically — the key
 never changed).
 
+**Superseded in part (2026-11-30, ADR-0106):** the paragraph above records the
+historical rule, not current behavior. The runtime no longer hides lines from
+the dictionary's `drops`; the per-recipe `events/<slug>.json` entry is the ONLY
+drop truth. The `drops` lists remain in `swaps.json` as archival data
+documenting upstream's behavior.
+
 ### Dictionary schema (committed: `public/data/restriction_dict.json`)
 
 Per restriction id:
