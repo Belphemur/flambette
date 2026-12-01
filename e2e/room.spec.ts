@@ -273,10 +273,10 @@ test('share-history toggle: ON by default, the opt-out keeps events off the wire
   // planARecipe leaves the detail dialog open — close it, then keep the
   // plan non-empty after the cook (the Share button lives in the
   // non-empty branch): plan a SECOND recipe cooked later.
-  await a.getByRole('button', { name: 'Back' }).click()
+  await a.getByTestId('detail-back').click()
   const cooked = await openRecipeDetailNth(a, 2)
   await a.getByRole('dialog').getByRole('button', { name: 'Add to plan' }).click()
-  await a.getByRole('button', { name: 'Back' }).click()
+  await a.getByTestId('detail-back').click()
   const roomUrl = await startLiveRoom(a)
 
   // Opt OUT before the room exists: unchecked, and a deliberate choice.

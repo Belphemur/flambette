@@ -22,6 +22,16 @@ Cross-cutting rules for any change in this repo. Each rule names its ADR;
   diet metadata), token-boundary matched and memoized per variant id.
   Treat its verdicts as a suggestion lens, never a guarantee; the
   keyword tables are the tunable part.
+- **Dietary restrictions (ADR-0056/0059/0106)**: the committed split tree
+  under `public/data/restrictions/` is the only runtime source. `removed/*`
+  and `pairs/*` filter discovery; `events/<slug>.json` is upstream's EXACT
+  per-recipe rework (swaps, requants, drops, adds) and always wins. The
+  `swaps.json` dictionary is the SWAPS-ONLY fallback for recipes with no
+  events entry: a swap changes the DISPLAY name while every key stays on the
+  BASE doc, and ALL base lines render. The dictionary's `drops` lists are
+  ARCHIVAL/golden data only — the runtime NEVER hides a line from them; only
+  a recipe's own events entry may drop an ingredient (recipe 13803 keeps its
+  chicken under Nightshade-Free; recipe 4313 keeps its tofu rework).
 - **Quick filters (ADR-0027/0028)**: the WHOLE Recipes-tab filter
   surface is ONE object, `QuickFilters` in `src/lib/quickFilters.ts`
   (`diets`, `protein`, `maxTime`, `sortBy`, `favOnly`, `source` —

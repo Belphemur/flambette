@@ -89,6 +89,10 @@ def drops_for_restriction(rid, base_docs):
     name_key must NOT be used — see Bug A). A from-ingredient that swaps in
     SOME recipes and drops in others gets BOTH representations (count each
     kind); this list only carries the drops.
+
+    ADR-0106: these drops are emitted for ARCHIVAL and test:data golden
+    purposes ONLY — the runtime ignores dictionary drops (the per-recipe
+    events map is the sole drop truth). Do not read emission as consumption.
     """
     slug = A.RESTRICTIONS[rid][0]
     none_r = payload_rids("none-%s" % PAYLOAD_SUFFIX)
@@ -317,9 +321,11 @@ def main():
     log("wrote %s (%d restrictions, %d pairs)" % (INDEX_OUT, len(restrictions_meta), len(pair_file_list)))
 
     # 2. swaps.json: per-restriction swaps (dedup across restrictions) + drops
-    # PER RESTRICTION (attribution is load-bearing: the runtime hides a dropped
-    # ingredient only when ITS restriction is active — a flat array would hide
-    # garlic under Gluten-Free alone, because garlic is a Dairy/Soy drop).
+    # PER RESTRICTION (attribution documents upstream per restriction). Since
+    # ADR-0106 the runtime applies the SWAPS but IGNORES these drops entirely:
+    # the emitted union is archival/golden data, not a display rule (only the
+    # per-recipe events/<slug>.json entry may hide a line). Keeping the
+    # per-restriction split preserves the historical measurement.
     unique_swaps = {}
     for rid_str in sorted(A.RESTRICTIONS, key=int):
         for s in per_restriction[rid_str]["swaps"]:

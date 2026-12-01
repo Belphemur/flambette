@@ -78,7 +78,7 @@ test('a cup gains its volume in a single-system mode and stays authored in dual'
   await openFixture(page)
   await page.getByTestId('detail-unit-toggle').getByRole('button', { name: 'Metric units' }).click()
   await expect(sheet(page).getByText('1 cup (240 ml)').first()).toBeVisible()
-  await sheet(page).getByRole('button', { name: 'Back' }).click()
+  await sheet(page).getByTestId('detail-back').click()
   await openFixture(page)
   await page.getByTestId('detail-unit-toggle').getByRole('button', { name: 'Dual units' }).click()
   await expect(sheet(page).getByText('1 cup', { exact: false }).first()).toBeVisible()
@@ -88,7 +88,7 @@ test('a cup gains its volume in a single-system mode and stays authored in dual'
 
 test('the settings card flips a grocery line and a recipe ingredient to imperial', async ({ page }) => {
   await planFixture(page)
-  await sheet(page).getByRole('button', { name: 'Back' }).click()
+  await sheet(page).getByTestId('detail-back').click()
 
   await gotoTab(page, 'Settings')
   await page.getByTestId('unit-system-imperial').click()
@@ -116,7 +116,7 @@ test('the recipe-detail toggle flips a step temperature to °F and is the SAME s
   await expect(sheet(page).getByText(/220°C/)).toHaveCount(0)
 
   // One setting, two affordances: the Settings card reads imperial too.
-  await sheet(page).getByRole('button', { name: 'Back' }).click()
+  await sheet(page).getByTestId('detail-back').click()
   await gotoTab(page, 'Settings')
   await expect(page.getByTestId('unit-system-imperial')).toHaveAttribute('aria-pressed', 'true')
   await expectZeroMealimeRequests(page)
@@ -124,7 +124,7 @@ test('the recipe-detail toggle flips a step temperature to °F and is the SAME s
 
 test('the choice survives a reload', async ({ page }) => {
   await planFixture(page)
-  await sheet(page).getByRole('button', { name: 'Back' }).click()
+  await sheet(page).getByTestId('detail-back').click()
 
   await gotoTab(page, 'Settings')
   await page.getByTestId('unit-system-imperial').click()
@@ -142,7 +142,7 @@ test('the choice survives a reload', async ({ page }) => {
 
 test('a checked item stays checked across a unit-system toggle', async ({ page }) => {
   await planFixture(page)
-  await sheet(page).getByRole('button', { name: 'Back' }).click()
+  await sheet(page).getByTestId('detail-back').click()
 
   await gotoTab(page, 'Grocery')
   const progress = page.locator('main').getByText(/\d+ \/ \d+ items/)
