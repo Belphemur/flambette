@@ -5,10 +5,13 @@ import {
   ensurePair,
   ensureRemoved,
   ensureSwaps,
+  eventsDisplayLines,
+  eventsDocView,
   groceryDisplayLines,
   isRemovedByRestriction,
   normalizeRestrictionIds,
   restrictedDocView,
+  type LadderIndex,
 } from './restrictions'
 import { nameKey } from './grocery'
 
@@ -410,6 +413,91 @@ describe('groceryDisplayLines (ladder)', () => {
   })
   test('no swaps loaded yet = null (pre-load)', () => {
     expect(groceryDisplayLines(baseDoc, buildLadderIndex(), [GF_ID])).toBeNull()
+  })
+})
+
+/* ---------- ADR-0106: real-artifact drop behaviour ---------- */
+
+/** Read a committed artifact verbatim (the same bytes e2e serves from /data). */
+function realFixture(relativePath: string): any {
+  const fs = require('fs')
+  const path = require('path')
+  return JSON.parse(fs.readFileSync(path.resolve(process.cwd(), 'public/data', relativePath), 'utf-8'))
+}
+
+function realDictionaryIndex(): LadderIndex {
+  const idx = buildLadderIndex()
+  const dict = realFixture('restrictions/swaps.json')
+  idx.swaps = dict.swaps
+  idx.drops = dict.drops // archival since ADR-0106 — MUST NOT affect the views
+  return idx
+}
+
+describe('ADR-0106: real-artifact dictionary fallback vs per-recipe events', () => {
+  test('recipe 13803 keeps its chicken under nightshade-free (the global drop is a NO-OP)', () => {
+    const doc = realFixture('recipes/13803.json') // variant 13803, upstream recipe_id 1607
+    const idx = realDictionaryIndex()
+    const names = () => restrictedDocView(doc, idx, [10]).line_items.map((l) => l.ingredient_name)
+
+    // The offending inputs are REAL committed data: the global drop exists,
+    // and this recipe has no events entry for the active restriction.
+    expect(realFixture('restrictions/swaps.json').drops['10']).toEqual(
+      expect.arrayContaining([{ from: 'chicken breasts, boneless skinless', count: 1 }]),
+    )
+    expect(realFixture('restrictions/events/nightshade-free.json')['1607']).toBeUndefined()
+    expect(names()).toContain('chicken breasts, boneless skinless')
+    expect(names()).toHaveLength(doc.line_items.length)
+    // No swap matches this recipe, so the grocery base doc renders as-is.
+    expect(groceryDisplayLines(doc, idx, [10])).toBeNull()
+  })
+
+  test('recipe 4313 still renders upstream\u0027s tofu rework via its events entry', () => {
+    const doc = realFixture('recipes/40172.json') // variant 40172, upstream recipe_id 4313
+    const idx = buildLadderIndex()
+    idx.events.set('nightshade-free', realFixture('restrictions/events/nightshade-free.json'))
+    idx.swaps = realFixture('restrictions/swaps.json').swaps
+
+    const view = eventsDocView(doc, idx, [10])
+    expect(view).not.toBeNull()
+    const names = view!.line_items.map((l) => l.ingredient_name)
+    expect(names).toContain('extra firm tofu')
+    expect(names).not.toContain('chicken breasts, boneless skinless')
+    expect(names).not.toContain('Worcestershire sauce')
+    const rows = eventsDisplayLines(doc, idx, [10])
+    expect(rows!.map((r) => r.name)).toContain('extra firm tofu')
+    // Without the events entry the fallback would keep the chicken — the
+    // hide comes ONLY from upstream's per-recipe truth.
+    expect(restrictedDocView(doc, idx, [10]).line_items.map((l) => l.ingredient_name))
+      .toContain('chicken breasts, boneless skinless')
+  })
+
+  test('a GF recipe with no events entry keeps garlic, even though GF drops it globally', () => {
+    // Variant 9922 = upstream recipe_id 1161: no GF events entry, its
+    // `pork sausages` line takes a dictionary swap and `garlic` does not.
+    const doc = realFixture('recipes/9922.json')
+    const idx = realDictionaryIndex()
+    idx.events.set('gluten-free', realFixture('restrictions/events/gluten-free.json'))
+    expect(realFixture('restrictions/swaps.json').drops['1']).toEqual(
+      expect.arrayContaining([{ from: 'garlic', count: 3 }]),
+    )
+    expect(eventsDocView(doc, idx, [1])).toBeNull()
+    expect(restrictedDocView(doc, idx, [1]).line_items.map((l) => l.ingredient_name))
+      .toContain('garlic')
+    const rows = groceryDisplayLines(doc, idx, [1])
+    expect(rows).not.toBeNull()
+    expect(rows!.map((r) => r.name)).toContain('garlic')
+  })
+
+  test('a GF recipe whose OWN events entry drops garlic still drops it', () => {
+    const doc = realFixture('recipes/7844.json') // upstream recipe_id 877
+    const idx = realDictionaryIndex()
+    idx.events.set('gluten-free', realFixture('restrictions/events/gluten-free.json'))
+    const view = eventsDocView(doc, idx, [1])
+    expect(view).not.toBeNull()
+    const names = view!.line_items.map((l) => l.ingredient_name)
+    expect(names).not.toContain('garlic')
+    expect(names).not.toContain('whole grain bread')
+    expect(eventsDisplayLines(doc, idx, [1])!.map((r) => r.name)).not.toContain('garlic')
   })
 })
 
