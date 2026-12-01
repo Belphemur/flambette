@@ -35,7 +35,17 @@ async function activateNightshadeFree(page: Page) {
 }
 
 async function openDetail(page: Page, variantId: number) {
+  // Navigation reloads the app: the restriction index is rebuilt and both
+  // ladder files are fetched again. Wait for them BEFORE asserting rows,
+  // or the base render passes even under the old dictionary-drop rule.
+  const swapsReloaded = page.waitForResponse(
+    (r) => r.url().includes('/data/restrictions/swaps.json') && r.ok(),
+  )
+  const eventsReloaded = page.waitForResponse(
+    (r) => r.url().includes('/data/restrictions/events/nightshade-free.json') && r.ok(),
+  )
   await page.goto(`/recipe/${variantId}`)
+  await Promise.all([swapsReloaded, eventsReloaded])
   await expect(page.getByTestId('detail-title')).toBeVisible()
   // Meta renders before the async recipe doc (cooked-pill.spec pitfall).
   await expect(page.getByTestId('detail-ingredient-row').first()).toBeVisible()
