@@ -66,7 +66,7 @@ async function planRecipeNth(page: Page, n: number): Promise<void> {
   await page.locator('main article').nth(n - 1).click()
   await expect(page.getByRole('dialog')).toBeVisible()
   await page.getByRole('dialog').getByTestId('add-to-plan').click()
-  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByTestId('detail-back').click()
 }
 
 /** The grocery progress line ("N / N items") — the all-checked derivation's face. */

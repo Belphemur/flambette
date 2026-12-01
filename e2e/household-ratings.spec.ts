@@ -440,7 +440,7 @@ test('room: a rating CLEAR propagates as a tombstone and is not resurrected (ADR
   // wins ties — and stamp the tombstone it adopted.
   await openRecipeDetail(a, name)
   await a.getByRole('dialog').getByTestId('rating-clear').click()
-  await a.getByRole('button', { name: 'Back' }).click()
+  await a.getByTestId('detail-back').click()
 
   await expect
     .poll(async () => Object.keys(await ratingsOf(b)).length, { timeout: 10_000 })

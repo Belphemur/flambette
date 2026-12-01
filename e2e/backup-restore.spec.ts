@@ -62,10 +62,10 @@ async function backupSeed(page: Page): Promise<{ planned: string; cooked: string
   // The detail dialog covers the recipe grid — press Back after each add.
   const planned = await openFirstRecipeDetail(page)
   await page.getByRole('dialog').getByRole('button', { name: 'Add to plan' }).click()
-  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByTestId('detail-back').click()
   const cooked = await openRecipeDetailN(page, 2)
   await page.getByRole('dialog').getByRole('button', { name: 'Add to plan' }).click()
-  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByTestId('detail-back').click()
   await gotoTab(page, 'Plan')
   await page.getByRole('button', { name: `Mark ${cooked} as cooked` }).click()
 
@@ -101,7 +101,7 @@ async function backupSeed(page: Page): Promise<{ planned: string; cooked: string
   )
   await openRecipeDetail(page, planned)
   await page.getByRole('button', { name: 'Add to favourites' }).click()
-  await page.getByRole('button', { name: 'Back' }).click()
+  await page.getByTestId('detail-back').click()
   const favsAfter = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('mealime-planner:v1:favourites') ?? '[]'),
   )
