@@ -1,6 +1,6 @@
 # ADR-0107: Container quantities scale fractionally below the authored servings
 
-Status: accepted (2026-12-02)
+Status: accepted (2026-12-02) — implemented in PR #128
 
 ## Context
 
