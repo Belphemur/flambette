@@ -821,6 +821,30 @@ describe('legacy migration mints approx identity claims (ADR-0094 review)', () =
     expect(shown.some((d) => /4 medium head/i.test(d))).toBe(true)
   })
 
+  test('a legacy whole-container claim covers a fractional below-base render (ADR-0107)', () => {
+    // Cleared under the old per-entry floor at 3 of 6 servings: one whole
+    // block. The honest merged render is now ½ block (⅜ from A + ⅛ from
+    // B) — the household cleared MORE than the current need, so coverage
+    // keeps the line hidden. B's unclaimed share keeps the per-contributor
+    // completeness fallback from hiding it for the wrong reason.
+    const a = doc('A', 6, [['¾ (227 g) block', 'cheddar cheese']])
+    const b = doc('B', 6, [['¼ (227 g) block', 'cheddar cheese']])
+    const claim = (count: number): ClearedIngredient => ({
+      keyName: 'cheddar cheese',
+      unit: { kind: 'container', noun: 'block', annotation: '(227 g)', count },
+      factor: 0.5,
+      servingsAtClear: 3,
+      scope: 'line',
+      approx: true,
+    })
+    expect(displays([input(a, 0.5), input(b, 0.5)], 'cheddar cheese')).toEqual(['½ (227 g) blocks'])
+    expect(displays([{ ...input(a, 0.5), cleared: [claim(1)] }, input(b, 0.5)], 'cheddar cheese')).toEqual([])
+    // An UNDER-covering claim never hides the line.
+    expect(displays([{ ...input(a, 0.5), cleared: [claim(0.25)] }, input(b, 0.5)], 'cheddar cheese')).toEqual([
+      '½ (227 g) blocks',
+    ])
+  })
+
   test('a legacy approx container claim still hides when it matches the merged amount', () => {
     // The household's single legacy clear named the whole merged 4-head line
     // — it must still hide the merged render (guard against over-correcting).

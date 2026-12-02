@@ -1129,10 +1129,12 @@ export function aggregateGroceries(inputs: AggregateInput[]): GroceryItem[] {
       }
       if (approxSet !== undefined) {
         const target = keyParsed ? keyParsed.count : branchContainer.count
-        // Legacy amounts are OR-matched over the Set (Kody #2): any claimed
-        // amount equal to the merged key amount hides the line, so a stale
-        // partial clear can never overwrite a whole-line clear.
-        if ([...approxSet].some((a) => Math.abs(a - target) < 0.02 + 1e-9)) return true
+        // Legacy amounts are OR-matched over the Set (Kody #2). ADR-0107
+        // widens equality to COVERAGE: a claim captured under the old floor
+        // (e.g. one whole block cleared at reduced servings) clears MORE
+        // than the honest fractional render and must keep hiding it. The
+        // 0.02 tolerance is unchanged; an under-covering claim never hides.
+        if ([...approxSet].some((a) => a >= target - (0.02 + 1e-9))) return true
         // Amount mismatch: hide only when the approx claims are COMPLETE
         // per-meal — a claimed contributor count equal to the contributor
         // count proves every variant that still renders this identity also
