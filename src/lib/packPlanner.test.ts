@@ -502,6 +502,25 @@ describe('buildAutoPlan v2 hardening (qodo round 1)', () => {
     })
     expect(plan.packagesBought).toBe(1)
   })
+
+  test('a scaled-down base contributes a fraction; only the summed total ceils (ADR-0107)', () => {
+    // Recipe 11841's `¾ (227 g) block` at 3 of 6 servings contributes
+    // 0.375, not the old per-entry floor of 1. Adding a candidate with
+    // another ¼ block sums to 0.625 → ONE purchased package. The old
+    // floor would have bought two.
+    const index = idx({
+      '1': { i: [[0, 0.75, 1, 1]], s: 1 },
+      '2': { i: [[0, 0.25, 1, 1]], s: 1 },
+    })
+    const plan = buildAutoPlan(index, {
+      count: 1,
+      baseIds: [1],
+      baseServings: new Map([[1, 3]]),
+      ratings: ratings([[2, 0.5]]),
+    })
+    expect(plan.variantIds).toEqual([2])
+    expect(plan.packagesBought).toBe(1)
+  })
 })
 
 describe('buildAutoPlan v3 (ADR-0031 household favourites)', () => {
