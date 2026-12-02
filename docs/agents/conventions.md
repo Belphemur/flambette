@@ -9,10 +9,13 @@ Cross-cutting rules for any change in this repo. Each rule names its ADR;
   `src/lib/useGroceryList.ts` / `grocery.ts`. Never duplicate aggregation
   logic in a view. Names merge by singularized key (`nameKey`), units by
   `unitKey` (`2 cloves` + `1 clove` → `3 cloves`).
-- **Container units are purchased, not divided (ADR-0017)**: line items
+- **Container units are purchased, not divided (ADR-0017; fractions below
+  base servings per ADR-0107)**: line items
   phrased in purchasable containers (`½ (142 g) pkg`, `1 small bunch`,
   `1 head`) are parsed by `src/lib/containers.ts` and CEIL-merged per
-  (container, annotation) — never linearly scaled (spoon/measure units
+  (container, annotation) when scaled ABOVE the authored servings —
+  below them the contribution is fractional (`count × factor`,
+  ADR-0107; spoon/measure units
   keep ADR-0009's linear rule). One meal at its own servings keeps the
   authored text; merges render whole (`1 (142 g) pkg`) or fractional
   (`1 1/2 small bunches`). Grocery display is the only thing that
