@@ -99,6 +99,17 @@ describe('aggregateGroceries container units (ADR-0017)', () => {
     expect(displays(docs, 'spinach')).toEqual(['1 ¼ (142 g) pkgs'])
   })
 
+  test('below-base contributions merge as honest fractions, with no list-level ceil (ADR-0107)', () => {
+    // Recipe 11841's `¾ (227 g) block` at 1 of 6 servings is ⅛ block.
+    // Two such meals need ¼ block together — the grocery list is a NEEDS
+    // list; only the Auto-Plan ledger buys whole packages.
+    const cheese = (name: string): RecipeDoc => doc(name, 6, [['¾ (227 g) block', 'cheddar cheese']])
+    expect(displays([input(cheese('A'), 1 / 6)], 'cheddar cheese')).toEqual(['⅛ (227 g) blocks'])
+    expect(displays([input(cheese('A'), 1 / 6), input(cheese('B'), 1 / 6)], 'cheddar cheese')).toEqual([
+      '¼ (227 g) blocks',
+    ])
+  })
+
   test('different annotations stay on separate lines', () => {
     const docs = [
       input(doc('A', 6, [['½ (142 g) pkg', 'cheese']]), 1),
