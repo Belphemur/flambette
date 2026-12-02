@@ -97,8 +97,11 @@ all forced to "1 container" on any 1–5-serving render.
 - 194 catalog line items change their rendered amount on 1–5-serving
   plans; every one of them was previously overstated.
 - Existing unit specs that encode the old floor below base servings are
-  rewritten to the new contract (the `containerContribution(0.25, 2) ===
-  1` pin becomes `=== 0.5`); coverage for scale-UP cases is untouched.
+  rewritten to the new contract: the below-base pins become fractional
+  (`(0.75, 1/3) === 0.25`, `(0.75, 5/6) === 0.625`) while the scale-UP
+  pin `containerContribution(0.25, 2) === 1` is KEPT — it was always a
+  scale-up case (`ceil(0.5) = 1`) and Decision §1 preserves it verbatim
+  (as-built reconciliation, PR #128).
 
 ## Alternatives considered
 
