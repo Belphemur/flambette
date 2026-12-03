@@ -295,11 +295,18 @@ const congratsCode = ref<string | null>(null)
 /**
  * The headcount AT THE MOMENT the modal opened (ADR-0049 addendum).
  *
- * Captured with the code rather than read live: the `peers` frames keep
- * arriving while the modal is up, and "2 in the room right now" must not
- * silently rewrite itself under a reader who is still reading it. `null`
- * means nobody told us yet, and the modal then says nothing about numbers
+ * Captured rather than read live: the `peers` frames keep arriving while
+ * the modal is up, and "2 in the room right now" must not silently
+ * rewrite itself under a reader who is still reading it. `null` means
+ * nobody told us yet, and the modal then says nothing about numbers
  * rather than claiming a `1` it never received.
+ *
+ * The capture is TWO-step since the ADR-0063 2026-12-03 addendum: status
+ * flips live on the admission frame, whose `count` no longer means
+ * PEOPLE, so the snapshot fills ONCE from the `peers` fan-out that
+ * immediately follows (the second watcher) — or straight from `room.peers`
+ * when the fan-out already landed before this watcher ran. Once a number
+ * is shown it never rewrites.
  */
 const congratsPeers = ref<number | null>(null)
 
@@ -325,6 +332,23 @@ watch(
     // Decision 11) — migrate so they never see the tour on this or any later
     // launch. Idempotent if it already fired at the boot decision point above.
     onboarding.migrateRoomDone()
+  },
+)
+
+/**
+ * Fill the congrats modal's still-empty snapshot ONCE from the `peers`
+ * fan-out (ADR-0063 2026-12-03 addendum): the admission frame no longer
+ * carries a PEOPLE count, and the fan-out that follows it lands a few ms
+ * after status flips live — exactly the window the modal opens in. Runs
+ * only while this modal is celebrating a link join with a numberless
+ * snapshot; a snapshot that already has its number (or no open modal at
+ * all) is left alone, so the sentence never rewrites itself.
+ */
+watch(
+  () => [room.peers, congratsCode.value] as const,
+  ([peers, openCode]) => {
+    if (congratsPeers.value !== null || !openCode) return
+    if (peers !== null) congratsPeers.value = peers
   },
 )
 

@@ -15,7 +15,8 @@ import {
  * fan-out per membership change.
  *
  * The COUNT itself is pinned in `server/relay-core/lifecycle.test.ts`
- * (the core computes `livePeers + 1`) and the fan-out in
+ * (`peersFrame` derives it from the deduped roster — PEOPLE, per the
+ * ADR-0063 2026-12-03 addendum) and the fan-out in
  * `server/worker/room.test.ts` (the adapters walk their own peer set).
  * What only this file can see is the whole chain: relay → socket → store
  * → chip, on both viewports, including the DROP — which is the half that
@@ -184,5 +185,47 @@ test('the household card shows the count only while connected (ADR-0049)', async
   await expect(page.getByTestId('household-room-status')).toHaveCount(0)
 
   await ctxB.close()
+  await expectZeroMealimeRequests(page)
+})
+
+test('two tabs of ONE device are ONE person in the count (ADR-0063 addendum)', async ({
+  context,
+  page,
+}) => {
+  await blockExternalRequests(page)
+  const code = await startRoom(page)
+  await expect.poll(() => liveRoomPeers(page), { timeout: 20_000 }).toBe(1)
+
+  // The SAME browser context's second tab shares the persisted identity
+  // slice, so it dials with the same profile id — the exact shape that
+  // used to read "2 in room" beside a roster listing one person. One
+  // second page in this context; the first one watches the count.
+  const second = await context.newPage()
+  await blockExternalRequests(second)
+  await second.goto(`/?room=${code}`)
+  await expect(second.getByTestId('room-chip')).toHaveAttribute(
+    'aria-label',
+    /^Live room /,
+    { timeout: 20_000 },
+  )
+
+  // The count must say ONE person on both tabs — and STAY one: this pin
+  // is the regression test for the over-count, so it must hold past the
+  // admission fan-out, not just on the first frame.
+  await expect.poll(() => liveRoomPeers(page), { timeout: 20_000 }).toBe(1)
+  await expect.poll(() => liveRoomPeers(second), { timeout: 20_000 }).toBe(1)
+
+  // The roster agrees with the number: one row, no duplicate person.
+  await page.getByTestId('room-chip').click()
+  await expect(page.getByTestId('roster-sheet')).toBeVisible()
+  await expect(page.getByTestId('roster-row')).toHaveCount(1)
+  await page.getByTestId('roster-close').click()
+
+  // The second tab closes: a real socket close and a membership change.
+  // The person count must come back to exactly 1 on the tab that stays —
+  // a badge frozen at the tab's socket is the old defect in reverse.
+  await second.close()
+  await expect.poll(() => liveRoomPeers(page), { timeout: 20_000 }).toBe(1)
+
   await expectZeroMealimeRequests(page)
 })
