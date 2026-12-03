@@ -1,6 +1,11 @@
 {
-  "generatedAt": "2026-12-01T04:15:26Z",
+  "generatedAt": "2026-12-03T03:50:44Z",
   "versions": [
+    {
+      "version": "v2.16.2",
+      "date": "2026-12-02",
+      "title": "Maintenance release"
+    },
     {
       "version": "v2.16.1",
       "date": "2026-12-01",
