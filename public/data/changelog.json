@@ -1,6 +1,25 @@
 {
-  "generatedAt": "2026-12-03T03:55:10Z",
+  "generatedAt": "2026-12-03T06:01:20Z",
   "versions": [
+    {
+      "version": "v2.16.3",
+      "date": "2026-12-03",
+      "title": "Congrats modal gets its count from the peers fan-out",
+      "fixes": [
+        {
+          "text": "congrats modal gets its count from the peers fan-out",
+          "scope": null,
+          "pr": null,
+          "adr": null
+        },
+        {
+          "text": "room badge counts people, not tabs",
+          "scope": null,
+          "pr": null,
+          "adr": null
+        }
+      ]
+    },
     {
       "version": "v2.16.2",
       "date": "2026-12-02",
