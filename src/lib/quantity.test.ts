@@ -47,6 +47,21 @@ describe('formatFraction renders unicode fraction glyphs', () => {
     expect(formatFraction(3 / 2)).toBe('1 ½')
     expect(formatFraction(7 / 8)).toBe('⅞')
   })
+
+  test('⅙ and ⅚ parse back to their exact values', () => {
+    expect(parseQuantity('⅙ blocks')?.amount).toBe(1 / 6)
+    expect(parseQuantity('⅚ blocks')?.amount).toBe(5 / 6)
+  })
+
+  test('small positive amounts never round to zero (ADR-0107)', () => {
+    // ¼ pkg at 1 of 6 authored servings is 1/24 — an exact, parseable
+    // fraction rather than formatAmount's one-decimal `0`.
+    expect(formatFraction(1 / 24)).toBe('1/24')
+    expect(parseQuantity(formatFraction(1 / 24))?.amount).toBeCloseTo(1 / 24, 9)
+    expect(formatFraction(0.03)).toBe('0.03')
+    expect(formatFraction(1e-9)).toBe('0.000000001')
+    expect(formatFraction(0)).toBe('0')
+  })
 })
 
 describe('scaleMetricAmount — the upstream metric profile scaling model', () => {

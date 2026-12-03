@@ -9,6 +9,8 @@ const UNICODE_FRACTIONS: Record<string, number> = {
   '¾': 3 / 4,
   '⅓': 1 / 3,
   '⅔': 2 / 3,
+  '⅙': 1 / 6,
+  '⅚': 5 / 6,
   '⅛': 1 / 8,
   '⅜': 3 / 8,
   '⅝': 5 / 8,
@@ -99,14 +101,48 @@ const FRACTION_GLYPHS: ReadonlyMap<string, string> = new Map([
 /** Denominators tried when rendering a fractional amount (ADR-0017). */
 const FRACTION_DENOMINATORS = [2, 3, 4, 6, 8] as const
 
+/**
+ * Finer denominators used ONLY when the 1-decimal fallback would print a
+ * positive amount as `0` (ADR-0107's below-base container fractions). The
+ * authored fractions are simple, so an exact small fraction (`1/24` for a
+ * quarter package scaled from six servings to one) stays a parseable
+ * fraction instead of a zero that no longer parses as a container.
+ */
+const SMALL_FRACTION_DENOMINATORS = [12, 16, 24, 32, 48, 64, 96, 128] as const
+const SMALL_FRACTION_TOLERANCE = 1e-6
+
 /** Tolerance when snapping a remainder onto an eighth/third/etc. */
 const FRACTION_TOLERANCE = 0.02
+
+/**
+ * A tiny nonzero amount must not collapse to `0`: try the finer exact
+ * fraction ladder first, then enough decimals to survive one-decimal
+ * rounding. Returns null for zero/non-finite amounts (the normal path).
+ */
+function formatSmallNonzero(amount: number): string | null {
+  if (!Number.isFinite(amount) || amount === 0) return null
+  const sign = amount < 0 ? '-' : ''
+  const abs = Math.abs(amount)
+  for (const d of SMALL_FRACTION_DENOMINATORS) {
+    const num = Math.round(abs * d)
+    if (num <= 0 || num >= d) continue
+    if (Math.abs(num / d - abs) < SMALL_FRACTION_TOLERANCE) {
+      const glyph = FRACTION_GLYPHS.get(`${num}/${d}`)
+      return `${sign}${glyph ?? `${num}/${d}`}`
+    }
+  }
+  const decimals = Math.min(12, Math.max(2, Math.ceil(-Math.log10(abs)) + 2))
+  const digits = abs.toFixed(decimals).replace(/0+$/, '').replace(/\.$/, '')
+  return `${sign}${digits}`
+}
 
 /**
  * Format a count as a mixed fraction: `1`, `3/2`, `2 ¼`, `⅞`.
  * Grocery container sums keep their exact fraction (`½ (142 g) pkg` twice
  * is a whole package, but a 3-recipe sum may be `1 ½ small bunch`), so this
  * complements `formatAmount`, which flattens everything to 1 decimal.
+ * Positive amounts that 1 decimal would round to zero keep an exact small
+ * fraction (`1/24`) or enough decimal places to stay nonzero and parseable.
  *
  * ADR-0057: rendered with the catalog's own UNICODE fraction glyphs — the
  * upstream profiles author `1 ⅓ cups`, `½ (142 g) pkg`, `4 ½ oz`, and the
@@ -118,7 +154,10 @@ export function formatFraction(amount: number): string {
   const abs = Math.abs(amount)
   const whole = Math.floor(abs + 1e-9)
   const frac = abs - whole
-  if (frac < FRACTION_TOLERANCE) return formatAmount(negative ? -whole : whole)
+  if (frac < FRACTION_TOLERANCE) {
+    const small = formatSmallNonzero(amount)
+    return small ?? formatAmount(negative ? -whole : whole)
+  }
   for (const d of FRACTION_DENOMINATORS) {
     const num = Math.round(frac * d)
     if (num <= 0 || num >= d) continue
@@ -129,7 +168,8 @@ export function formatFraction(amount: number): string {
       return `${sign}${whole > 0 ? `${whole} ` : ''}${fracText}`
     }
   }
-  return formatAmount(amount)
+  const fallback = formatAmount(amount)
+  return fallback === '0' ? (formatSmallNonzero(amount) ?? fallback) : fallback
 }
 
 /* ---------- ADR-0057: the upstream profile scaling model ---------- */

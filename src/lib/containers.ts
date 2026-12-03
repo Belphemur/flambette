@@ -115,14 +115,16 @@ export function formatContainerQuantity(amount: number, container: string, annot
 }
 
 /**
- * One recipe's contribution to the container total. Doubling servings does
- * NOT double the packages: a recipe for 6 using `½ small bunch` at 12
- * servings needs 1 whole bunch, not 1 (half-purchasable) bunch. At the
- * authored servings the authored count is kept verbatim so the grocery
- * line still reads like the recipe.
+ * One recipe's contribution to the container total. ADR-0107 splits the
+ * rule at the authored servings: below them (`factor < 1`) the authored
+ * fraction scales honestly (`¾ block` at 1/6 servings is `1/8 block`),
+ * while at and above them the authored count is kept verbatim / the
+ * purchasable ADR-0017 floor+ceil applies (doubling servings of a
+ * `½ small bunch` needs 1 whole bunch, not a half-purchasable one).
  */
 export function containerContribution(count: number, factor: number): number {
   if (factor === 1) return count
+  if (factor < 1) return count * factor
   return Math.max(1, Math.ceil(count * factor - 1e-9))
 }
 

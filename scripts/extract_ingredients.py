@@ -67,6 +67,7 @@ OUT_PATH = os.path.join(ROOT, "public", "data", "ingredients.json")
 
 UNICODE_FRACTIONS = {
     "½": 0.5, "¼": 0.25, "¾": 0.75, "⅓": 1 / 3, "⅔": 2 / 3,
+    "⅙": 1 / 6, "⅚": 5 / 6,
     "⅛": 0.125, "⅜": 0.375, "⅝": 0.625, "⅞": 0.875,
 }
 

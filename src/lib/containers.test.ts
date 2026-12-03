@@ -56,8 +56,20 @@ describe('containerContribution', () => {
     expect(containerContribution(0.5, 2)).toBe(1)
     expect(containerContribution(1, 2)).toBe(2)
     expect(containerContribution(0.75, 3)).toBe(3)
-    // A container ingredient never drops below one purchasable container.
+    // ADR-0017's purchasable floor stays on the scale-UP side: a quarter
+    // container at double servings buys one whole container.
     expect(containerContribution(0.25, 2)).toBe(1)
+  })
+
+  test('scales fractionally below the authored servings (ADR-0107)', () => {
+    // The old "never drops below one" pin is rewritten for the below-base
+    // side: half of a quarter container is an eighth, not a whole one.
+    expect(containerContribution(0.25, 0.5)).toBe(0.125)
+    expect(containerContribution(1, 0.5)).toBe(0.5)
+    // Recipe 11841: ¾ block at 1 of 6 servings, and two other reductions.
+    expect(containerContribution(0.75, 1 / 6)).toBe(0.125)
+    expect(containerContribution(0.75, 1 / 3)).toBe(0.25)
+    expect(containerContribution(0.75, 5 / 6)).toBe(0.625)
   })
 })
 

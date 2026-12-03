@@ -12,6 +12,7 @@ import {
   type ClearedIngredient,
   type RestrictedDisplayLine,
 } from './grocery'
+import { parseContainerQuantity } from './containers'
 import type { LineItem, RecipeDoc } from './types'
 
 function doc(name: string, servingCount: number, lines: [string, string][]): RecipeDoc {
@@ -97,6 +98,44 @@ describe('aggregateGroceries container units (ADR-0017)', () => {
       input(doc('B', 4, [['¾ (142 g) pkg', 'spinach']]), 1),
     ]
     expect(displays(docs, 'spinach')).toEqual(['1 ¼ (142 g) pkgs'])
+  })
+
+  test('below-base contributions merge as honest fractions, with no list-level ceil (ADR-0107)', () => {
+    // Recipe 11841's `¾ (227 g) block` at 1 of 6 servings is ⅛ block.
+    // Two such meals need ¼ block together — the grocery list is a NEEDS
+    // list; only the Auto-Plan ledger buys whole packages.
+    const cheese = (name: string): RecipeDoc => doc(name, 6, [['¾ (227 g) block', 'cheddar cheese']])
+    expect(displays([input(cheese('A'), 1 / 6)], 'cheddar cheese')).toEqual(['⅛ (227 g) blocks'])
+    expect(displays([input(cheese('A'), 1 / 6), input(cheese('B'), 1 / 6)], 'cheddar cheese')).toEqual([
+      '¼ (227 g) blocks',
+    ])
+  })
+
+  test('a quarter package at 1 of 6 servings keeps a parseable key (ADR-0107)', () => {
+    const docs = [input(doc('A', 6, [['¼ (142 g) pkg', 'spinach']]), 1 / 6)]
+    expect(displays(docs, 'spinach')).toEqual(['1/24 (142 g) pkgs'])
+    const item = aggregateGroceries(docs).find((i) => i.normalized === 'spinach')
+    const basis = item?.lines[0]?.key.slice('spinach||'.length) ?? ''
+    const parsed = parseContainerQuantity(basis)
+    expect(parsed).not.toBeNull()
+    expect(parsed?.count).toBeCloseTo(1 / 24, 9)
+    expect(parsed?.annotation).toBe('(142 g)')
+  })
+
+  test('an exact ⅙ container claim parses and hides its line (ADR-0107)', () => {
+    const d = doc('A', 6, [['1 (227 g) block', 'cheddar cheese']])
+    const docs = [input(d, 1 / 6)]
+    expect(displays(docs, 'cheddar cheese')).toEqual(['⅙ (227 g) blocks'])
+    const key = aggregateGroceries(docs)[0]?.lines[0]?.key ?? ''
+    expect(lineKeyIdentity(key)).toBe('cheddar cheese||block|(227 g)')
+    const claim = clearedEntryFromKey(key)
+    expect(claim?.unit).toEqual({
+      kind: 'container',
+      noun: 'blocks',
+      annotation: '(227 g)',
+      count: 1 / 6,
+    })
+    expect(displays([{ ...input(d, 1 / 6), cleared: claim ? [claim] : [] }], 'cheddar cheese')).toEqual([])
   })
 
   test('different annotations stay on separate lines', () => {
@@ -808,6 +847,30 @@ describe('legacy migration mints approx identity claims (ADR-0094 review)', () =
     const shown = displays(docs, 'cabbage')
     expect(shown).not.toEqual([])
     expect(shown.some((d) => /4 medium head/i.test(d))).toBe(true)
+  })
+
+  test('a legacy whole-container claim covers a fractional below-base render (ADR-0107)', () => {
+    // Cleared under the old per-entry floor at 3 of 6 servings: one whole
+    // block. The honest merged render is now ½ block (⅜ from A + ⅛ from
+    // B) — the household cleared MORE than the current need, so coverage
+    // keeps the line hidden. B's unclaimed share keeps the per-contributor
+    // completeness fallback from hiding it for the wrong reason.
+    const a = doc('A', 6, [['¾ (227 g) block', 'cheddar cheese']])
+    const b = doc('B', 6, [['¼ (227 g) block', 'cheddar cheese']])
+    const claim = (count: number): ClearedIngredient => ({
+      keyName: 'cheddar cheese',
+      unit: { kind: 'container', noun: 'block', annotation: '(227 g)', count },
+      factor: 0.5,
+      servingsAtClear: 3,
+      scope: 'line',
+      approx: true,
+    })
+    expect(displays([input(a, 0.5), input(b, 0.5)], 'cheddar cheese')).toEqual(['½ (227 g) blocks'])
+    expect(displays([{ ...input(a, 0.5), cleared: [claim(1)] }, input(b, 0.5)], 'cheddar cheese')).toEqual([])
+    // An UNDER-covering claim never hides the line.
+    expect(displays([{ ...input(a, 0.5), cleared: [claim(0.25)] }, input(b, 0.5)], 'cheddar cheese')).toEqual([
+      '½ (227 g) blocks',
+    ])
   })
 
   test('a legacy approx container claim still hides when it matches the merged amount', () => {

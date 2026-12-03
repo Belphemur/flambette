@@ -84,6 +84,21 @@ describe('measuredQuantity', () => {
     expect(measuredQuantity(item('1 small bunch', 'cilantro'), 3, 6)).toBe('3 small bunches')
   })
 
+  test('recipe 11841 scales its cheese block fractionally below 6 servings (ADR-0107)', () => {
+    // The helper is imported unchanged: a fractional contribution flows
+    // straight through formatContainerQuantity's fraction grammar (glyphs).
+    const cheese = item('¾ (227 g) block', 'cheddar cheese')
+    expect(measuredQuantity(cheese, 1 / 6, 6)).toBe('⅛ (227 g) blocks')
+    expect(measuredQuantity(cheese, 5 / 6, 6)).toBe('⅝ (227 g) blocks')
+    // Above the authored servings the purchasable ceil is still in force.
+    expect(measuredQuantity(cheese, 9 / 6, 6)).toBe('2 (227 g) blocks')
+  })
+
+  test('a quarter package at 1 of 6 servings stays a parseable 1/24 (ADR-0107)', () => {
+    const pkg = item('¼ (142 g) pkg', 'baby spinach')
+    expect(measuredQuantity(pkg, 1 / 6, 6)).toBe('1/24 (142 g) pkgs')
+  })
+
   test('ordinary units scale linearly, seasonings sub-linearly (ADR-0009)', () => {
     expect(measuredQuantity(item('3', 'lemons'), 2, 6)).toBe('6')
     expect(measuredQuantity(item('1 ½', 'lemons'), 2, 6)).toBe('3')
