@@ -60,7 +60,11 @@
   sanitizer `src/lib/profileName.ts` that the relays import too.
   Presence is RELAY-SIDE, never SharedState: the `peers` frame carries
   `members[]` (roster deduped per profile id, Guest rows for
-  profile-less peers), profiles ride the upgrade URL (`pid`/`pname`) and
+  profile-less peers) and its `count` IS that roster's headcount —
+  PEOPLE, not sockets, since the ADR-0063 2026-12-03 addendum (a device's
+  two tabs are one person in both the number and the list; the admission
+  frames' `count` is a legacy field the client ignores). Profiles ride
+  the upgrade URL (`pid`/`pname`) and
   `state.from` is the sender's profile id. The roster is LIVE-ONLY
   (cleared on every socket end path); ids are FIXED AT DIAL — a rename
   announces a `profile` frame, a restored backup announces the name and

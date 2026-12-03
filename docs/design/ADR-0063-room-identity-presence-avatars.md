@@ -227,6 +227,29 @@ change (numbering continues the list above):
    decision, deliberately out of scope here; flagged for a future ADR if
    rooms ever outgrow a trusted household.
 
+## Addendum (2026-12-03): the badge counts PEOPLE, not sockets
+
+The original Decision kept the badge on the socket headcount ("the count
+badge stays the relay's headcount", §2; "the badge keeps counting SOCKETS",
+wire note) while the roster deduped by profile id. In practice that split
+the same number into two truths: one device with several tabs open showed
+"3 in room" beside a sheet listing one person (observed on v2.16.2). The
+owner's ruling: the count and the sheet are ONE fact.
+
+- **The `peers` frame's `count` IS the roster's headcount** — people,
+  deduped by profile id, each profile-less socket still one Guest person.
+  `peersFrame` (relay-core) derives both from one `buildRoster` call, so a
+  badge and a sheet can never disagree again.
+- **The admission frames' `count` is a legacy wire field, no longer a
+  headcount.** `created`/`joined` still carry it (old clients) but current
+  clients ignore it; the authoritative number is the `peers` fan-out that
+  immediately follows every admission — the client derives it from the
+  roster when one arrives, so even a relay that still counts sockets
+  cannot leak the over-count into the badge.
+- **The core's `livePeers + 1` arithmetic is demoted** to the legacy
+  field's filler; the decision-table rows that pinned it as the headcount
+  now pin the roster-derived number instead.
+
 ## Consequences
 
 - **Two new runtime deps**: `uuid` v14 (~small, zero-dep) and `hashvatar`
@@ -236,7 +259,10 @@ change (numbering continues the list above):
 - **The wire protocol widens additively** in three places (`join`/`create`
   profile, `profile` message, `peers.members`). Every combination of old
   and new relay/client degrades gracefully: unknown fields are ignored,
-  missing profiles render as `Guest`, and the count badge is untouched.
+  missing profiles render as `Guest`, and (since the 2026-12-03 addendum)
+  the badge counts PEOPLE even against an old relay — the client derives
+  it from the roster, falling back to the frame's count only when no
+  `members` array is usable.
 - **Deploy order does not matter** for the first time in a protocol change:
   a new client against an old relay loses roster + attribution but keeps
   identity locally; an old client against a new relay is a `Guest` row.

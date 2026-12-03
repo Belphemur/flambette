@@ -841,7 +841,7 @@ describe('presence (ADR-0063)', () => {
     a.close()
   })
 
-  it('a profile-less (old-version) peer is a Guest row; the badge counts SOCKETS', async () => {
+  it('a profile-less (old-version) peer is a Guest row; the badge counts PEOPLE', async () => {
     const room = nextRoom()
     const a = await dialWithProfile(room, UUID_A, 'Brave Otter')
     await a.expect('created')
@@ -851,16 +851,16 @@ describe('presence (ADR-0063)', () => {
     const legacy = await dial(`/?op=join&room=${room}`)
     await legacy.expect('joined')
     const frame = await a.expect('peers')
-    expect(frame).toMatchObject({ count: 2 }) // two SOCKETS...
+    expect(frame).toMatchObject({ count: 2 }) // two PEOPLE: A and the guest
     expect(sortedRoster(frame.members)).toEqual([
-      { id: null, name: 'Guest' }, // only one person has a name...
-      { id: UUID_A, name: 'Brave Otter' }, // ...the badge still counts two sockets
+      { id: null, name: 'Guest' },
+      { id: UUID_A, name: 'Brave Otter' },
     ])
     a.close()
     legacy.close()
   })
 
-  it('dedupes two tabs of one device into ONE roster row, while the badge counts both sockets', async () => {
+  it('dedupes two tabs of one device into ONE roster row AND one person in the count', async () => {
     const room = nextRoom()
     const a = await dialWithProfile(room, UUID_A, 'Brave Otter')
     await a.expect('created')
@@ -869,8 +869,8 @@ describe('presence (ADR-0063)', () => {
     const b = await dialWithProfile(room, UUID_A, 'Brave Otter', 'join')
     await b.expect('joined')
     const frame = await a.expect('peers')
-    expect(frame).toMatchObject({ count: 2 }) // sockets
-    expect(frame.members).toEqual([{ id: UUID_A, name: 'Brave Otter' }]) // people
+    expect(frame).toMatchObject({ count: 1 }) // PEOPLE — the addendum's fix
+    expect(frame.members).toEqual([{ id: UUID_A, name: 'Brave Otter' }])
     a.close()
     b.close()
   })
@@ -902,7 +902,7 @@ describe('presence (ADR-0063)', () => {
     // so without propagation a's attachment would keep the stale name.
     b.send({ type: 'profile', name: 'Swift Marmot' })
     const frame = await a.expect('peers')
-    expect(frame).toMatchObject({ count: 2 })
+    expect(frame).toMatchObject({ count: 1 }) // one PERSON (two tabs, one id)
     expect(frame.members).toEqual([{ id: UUID_A, name: 'Swift Marmot' }])
 
     // And it survives hibernation: the sibling attachments were

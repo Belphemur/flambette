@@ -841,16 +841,20 @@ describe('room store — terminal errors stop the loop', () => {
 })
 
 describe('room store — peer count is the relay\'s to report (ADR-0049)', () => {
-  test('starts unknown, then reads the count off the admission frame', async () => {
+  test('starts unknown, then reads the count off the `peers` fan-out', async () => {
     const room = useRoomStore()
     // "Unknown" is a real third state, distinct from any number: the views
-    // render it differently from a room with one member.
+    // render it differently from a room with one member. The admission
+    // frame's `count` is a legacy field that no longer means PEOPLE
+    // (ADR-0063 addendum) — it must NOT feed the badge.
     expect(room.peers).toBeNull()
     room.join('mauve-peacock-candle')
     await sleep(5)
     const socket = sockets[sockets.length - 1]
     socket.receive({ type: 'created', code: 'mauve-peacock-candle', rev: 0, count: 3 })
-    expect(room.peers).toBe(3)
+    expect(room.peers).toBeNull()
+    socket.receive({ type: 'peers', count: 1, members: [{ id: 'p1', name: 'Brave Otter' }] })
+    expect(room.peers).toBe(1)
   })
 
   test('a `peers` fan-out moves the count without touching anything else', async () => {
@@ -866,9 +870,22 @@ describe('room store — peer count is the relay\'s to report (ADR-0049)', () =>
     expect(room.code).toBe('mauve-peacock-candle')
   })
 
+  test('the roster IS the headcount: two tabs of one device are ONE person', async () => {
+    // The exact defect the ADR-0063 2026-12-03 addendum fixes: a relay
+    // (or an older one) that still counts SOCKETS in `count` cannot leak
+    // that number into the badge, because a well-formed roster overwrites
+    // it with the PEOPLE count.
+    const { room, socket } = await startRoom()
+    const id = '018f1a2b-3c4d-7e8f-9a0b-1c2d3e4f5a6b'
+    socket.receive({ type: 'created', code: 'mauve-peacock-candle', rev: 0, count: 3 })
+    socket.receive({ type: 'peers', count: 3, members: [{ id, name: 'Brave Otter' }] })
+    expect(room.members).toEqual([{ id, name: 'Brave Otter' }])
+    expect(room.peers).toBe(1) // PEOPLE, not the 3 sockets the count claimed
+  })
+
   test('a nonsense count is ignored rather than displayed', async () => {
     const { room, socket } = await startRoom()
-    socket.receive({ type: 'created', code: 'mauve-peacock-candle', rev: 0, count: 2 })
+    socket.receive({ type: 'peers', count: 2 })
     // A relay we do not recognise could send anything; a count of zero in
     // a room this socket is in is a lie, and a fractional one is not a
     // headcount. Both leave the last known value alone.

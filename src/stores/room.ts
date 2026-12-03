@@ -840,7 +840,9 @@ export const useRoomStore = defineStore('room', () => {
       case 'created': {
         code.value = typeof msg.code === 'string' ? msg.code : null
         if (code.value) sessionStorage.setItem(ROOM_CODE_KEY, code.value)
-        adoptPeerCount(msg.count)
+        // The authoritative headcount is the `peers` fan-out that follows
+        // (ADR-0063 2026-12-03 addendum): the admission frame's `count`
+        // predates the roster arithmetic and no longer means PEOPLE.
         status.value = 'live'
         reconnectAttempts = 0
         startKeepalive()
@@ -855,7 +857,8 @@ export const useRoomStore = defineStore('room', () => {
         break
       }
       case 'joined': {
-        adoptPeerCount(msg.count)
+        // Authoritative headcount = the `peers` fan-out that follows; the
+        // admission frame's `count` no longer means PEOPLE (ADR-0063).
         status.value = 'live'
         reconnectAttempts = 0
         startKeepalive()
@@ -1188,8 +1191,10 @@ export const useRoomStore = defineStore('room', () => {
    * A count of `0` for a room we are IN would be a lie (the relay counts
    * the socket asking), so a non-positive or missing number is treated as
    * "not known" rather than as a headcount -- the views already render
-   * `null` distinctly. Kept in one place because both the admission frames
-   * and the `peers` fan-out funnel through it.
+   * `null` distinctly. Kept in one place because the `peers` fan-out is
+   * the only frame that still feeds it (ADR-0063 addendum: the admission
+   * frames' `count` predates the roster arithmetic and no longer means
+   * PEOPLE, so it is ignored).
    */
   function adoptPeerCount(value: unknown): void {
     if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) return
@@ -1201,6 +1206,11 @@ export const useRoomStore = defineStore('room', () => {
    * (ADR-0063): `id` null or a string, `name` a string. A frame without a
    * usable `members` array (an old relay) is silence — the roster stays
    * whatever it was, and the sheet degrades to the plain count.
+   *
+   * The roster IS the headcount (ADR-0063 2026-12-03 addendum): a
+   * well-formed roster overwrites the count the same frame carried, so
+   * the badge counts PEOPLE — deduped by profile id — even against a
+   * relay that still counts sockets in `count`.
    */
   function adoptMembers(value: unknown): void {
     if (!Array.isArray(value)) return
@@ -1213,6 +1223,10 @@ export const useRoomStore = defineStore('room', () => {
       roster.push({ id, name })
     }
     members.value = roster
+    // The SAME sanity rule `adoptPeerCount` applies: a count of 0 for a
+    // room this socket is in is a lie, so an (ill-formed) empty roster
+    // leaves the last known count alone instead of publishing 0.
+    if (roster.length > 0) peers.value = roster.length
   }
 
   /**

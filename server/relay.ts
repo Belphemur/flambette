@@ -378,23 +378,21 @@ const throttle = makeThrottle({
 /* -------------------------------------------------------------- membership */
 
 /**
- * Tell every attached peer how many of them there are (ADR-0049) and who
- * exactly they are (ADR-0063).
+ * Tell every attached peer how many PEOPLE are in the room (ADR-0049,
+ * re-scoped by the ADR-0063 2026-12-03 addendum) and who exactly they are
+ * (ADR-0063).
  *
  * Membership is the ONE thing the core cannot broadcast: which sockets
  * belong to a room is the whole difference between a Bun `Set` and a
  * hibernated Durable Object, so each adapter walks its own peer set. The
- * arithmetic and the policy ("on every membership change") are shared;
- * the frame itself — count plus the DEDUPED people list — is the core's
- * `peersFrame`. A peer whose socket has already died is skipped by
- * `send`'s guard, so a stale socket cannot turn a fan-out into an
- * exception.
+ * frame itself — count plus the DEDUPED people list, one arithmetic — is
+ * the core's `peersFrame`; the badge and the sheet are the same number by
+ * construction, so a device's two tabs read "1 in room" here too. A peer
+ * whose socket has already died is skipped by `send`'s guard, so a stale
+ * socket cannot turn a fan-out into an exception.
  */
 function broadcastPeers(room: Room): void {
-  const frame = peersFrame(
-    room.peers.size,
-    [...room.peers].map((peer) => peer.data.profile),
-  )
+  const frame = peersFrame([...room.peers].map((peer) => peer.data.profile))
   for (const peer of room.peers) send(peer, frame)
 }
 
@@ -510,10 +508,10 @@ function admit(ws: Socket, code: string, mode: 'create' | 'join'): void {
   attach(ws, code)
   // `rev` is the per-code FLOOR, never the room's current rev: a client
   // seeds above it, so a re-created room cannot pass a stale snapshot off
-  // as newer (review F4). `count` is the headcount after this peer joined
-  // (ADR-0049) — the same number `broadcastPeers` is about to tell the
-  // room, stitched in so the joining peer learns it without waiting for a
-  // second frame.
+  // as newer (review F4). `count` is a LEGACY wire field, not a headcount
+  // (ADR-0063's 2026-12-03 addendum) — the authoritative PEOPLE number is
+  // the `broadcastPeers` fan-out right below, and a current client ignores
+  // `count` on admission frames.
   const count = verdict.count
   if (verdict.kind === 'establish') {
     send(ws, { type: 'created', code: verdict.code, rev: verdict.rev, count })

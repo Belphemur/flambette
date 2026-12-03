@@ -115,11 +115,15 @@ export function buildRoster(profiles: readonly (PeerProfile | null)[]): RosterMe
 
 /**
  * The `peers` fan-out frame, built HERE so both adapters emit the same
- * shape on the same occasions (ADR-0063): the count is the relay's
- * headcount of SOCKETS, the members are the PEOPLE behind them.
+ * shape on the same occasions (ADR-0063). Since the 2026-12-03 addendum
+ * the count IS the roster's headcount: one arithmetic (`buildRoster`)
+ * produces both, so a badge and a sheet can never disagree — a device's
+ * two tabs are ONE person in the number, exactly as they are one row in
+ * the list. A profile-less socket is still one Guest person.
  */
-export function peersFrame(count: number, profiles: readonly (PeerProfile | null)[]): RelayMessage {
-  return { type: 'peers', count, members: buildRoster(profiles) }
+export function peersFrame(profiles: readonly (PeerProfile | null)[]): RelayMessage {
+  const members = buildRoster(profiles)
+  return { type: 'peers', count: members.length, members }
 }
 
 /* ------------------------------------------------------------------ records */
@@ -190,12 +194,13 @@ export interface RoomStore {
 /**
  * What the core decided an upgrade should be answered with.
  *
- * `count` is the live membership INCLUDING the peer being admitted, and it
- * is computed HERE rather than by each adapter: the core already receives
- * `livePeers`, so `livePeers + 1` is the one arithmetic both relays must
- * agree on (ADR-0049). Only the socket-set broadcast of later changes
- * stays in the adapters, because which sockets belong to a room is exactly
- * what differs between a Bun `Set` and a hibernated Durable Object.
+ * `count` is a LEGACY wire field, not a headcount (ADR-0063's 2026-12-03
+ * addendum): it was the socket headcount (`livePeers + 1`), which a
+ * device's multiple tabs over-counted. The authoritative PEOPLE number
+ * arrives on the `peers` fan-out that immediately follows every admission
+ * — built by the ONE `peersFrame` arithmetic — and the client ignores
+ * `count` on admission frames. The field stays only so an old client
+ * that still reads it sees *something* shaped like before.
  */
 export type Admission =
   /** Refuse: the code is unusable, or a live room already holds it. */
@@ -381,8 +386,10 @@ export function createRoomRegistry({
 
   function admit(mode: 'create' | 'join', livePeers: number): Admission {
     const existing = store.read()
-    // The count every admission reports: the peers already attached plus
-    // the one about to be (ADR-0049).
+    // Legacy wire field, NOT a headcount (ADR-0063's 2026-12-03
+    // addendum): the authoritative PEOPLE number is the `peers` fan-out
+    // built right after admission. Kept `livePeers + 1` only so an old
+    // client that still reads it sees a sane value.
     const count = livePeers + 1
     if (mode === 'create') {
       // A stored room that nobody is in is, logically, gone — since ADR-0088

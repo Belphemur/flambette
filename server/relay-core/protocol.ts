@@ -71,20 +71,30 @@ export type ClientMessage =
 
 /** What a relay sends. */
 export type RelayMessage =
-  /** The room now exists (create, or a join that established it). `rev` is the per-code floor. */
+  /**
+   * The room now exists (create, or a join that established it). `rev` is the per-code floor.
+   * `count` is kept for wire compatibility (a legacy client still sends it);
+   * since the ADR-0063 2026-12-03 addendum it is NOT a headcount — the
+   * authoritative number arrives on the `peers` fan-out that immediately
+   * follows, and the client ignores `count` on admission frames.
+   */
   | { type: 'created'; code: string; rev: number; count: number }
-  /** An existing room admitted this peer; `state` is null until the first push. */
+  /**
+   * An existing room admitted this peer; `state` is null until the first push.
+   * `count` is legacy wire compatibility, not a headcount (see `created`).
+   */
   | { type: 'joined'; code: string; rev: number; state: SharedSnapshot | null; count: number }
   /**
    * Live membership count, broadcast to EVERY peer on every membership
-   * change (ADR-0049). `count` is the number of ATTACHED peers AFTER the
-   * change, so the joining peer is included in the frame it receives with
-   * its own `created`/`joined` too.
+   * change (ADR-0049). Since the ADR-0063 2026-12-03 addendum the count is
+   * the ROSTER's headcount — PEOPLE, deduped by profile id (a device's two
+   * tabs are one person), each profile-less socket a Guest — not the
+   * socket count it was before.
    *
-   * ADR-0063 adds `members` — the FULL roster (people, not sockets:
-   * deduped by profile id), replacing whatever the receiver held. It
-   * rides the exact same fan-out occasions as the count, and the badge
-   * keeps counting SOCKETS. Older clients ignore the unknown field.
+   * ADR-0063 adds `members` — the FULL roster, replacing whatever the
+   * receiver held, riding the exact same fan-out occasions as the count.
+   * Count and members are built by the ONE `peersFrame` arithmetic, so
+   * they cannot disagree. Older clients ignore the unknown field.
    */
   | { type: 'peers'; count: number; members?: RosterMember[] }
   /** Fan-out of a peer's push, to every peer EXCEPT the sender. */

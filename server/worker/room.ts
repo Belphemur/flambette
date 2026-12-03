@@ -481,11 +481,13 @@ export class Room extends DurableObject<Env> {
   }
 
   /**
-   * Tell every hibernated peer how many of them there are (ADR-0049) and
-   * who exactly they are (ADR-0063).
+   * Tell every hibernated peer how many PEOPLE are in the room (ADR-0049,
+   * re-scoped by the ADR-0063 2026-12-03 addendum) and who exactly they
+   * are (ADR-0063).
    *
-   * The count itself is the CORE's (`livePeers + 1` on the admission
-   * verdict); walking the peer set is the adapter's, because
+   * The frame — count plus the DEDUPED people list, one arithmetic — is
+   * the CORE's `peersFrame`, so the badge and the sheet are the same
+   * number by construction; walking the peer set is the adapter's, because
    * `ctx.getWebSockets()` is the Durable Object's only notion of "live
    * peer" — the Bun relay walks a `Set` instead. The ROSTER is rebuilt
    * the same way, from each socket's serialized attachment, which is
@@ -496,10 +498,7 @@ export class Room extends DurableObject<Env> {
    */
   #broadcastPeers(): void {
     const sockets = this.ctx.getWebSockets()
-    const frame = peersFrame(
-      sockets.length,
-      sockets.map((ws) => this.#profileOf(ws)),
-    )
+    const frame = peersFrame(sockets.map((ws) => this.#profileOf(ws)))
     for (const peer of sockets) this.#send(peer, frame)
   }
 
@@ -574,6 +573,10 @@ export class Room extends DurableObject<Env> {
     if (verdict.kind === 'refuse') return this.#refuse(client, server, verdict.error)
 
     this.#acceptPeer(server, code, profile)
+    // `count` on the admission reply is a LEGACY wire field, not a
+    // headcount (ADR-0063's 2026-12-03 addendum): the authoritative
+    // PEOPLE number is the `#broadcastPeers` fan-out below, and a current
+    // client ignores `count` on admission frames.
     if (verdict.kind === 'establish') {
       // `created` carries the code's rev FLOOR, never the room's current
       // rev: the client seeds above it, so a re-created room cannot pass a
@@ -797,10 +800,11 @@ export class Room extends DurableObject<Env> {
    * keeps the room row until the clocks fire, so a phone that reloads
    * mid-cook comes back to its plan — which is also why `leave` is never
    * called on the core from here. The runtime has already removed this
-   * socket from the hibernation set by the time the handler runs, so
-   * `getWebSockets().length` is the headcount AFTER the departure
-   * (ADR-0049). With nobody left there is no recipient for the frame, and
-   * the DO will be evicted with the row still on its expiry clocks.
+   * socket from the hibernation set by the time the handler runs, so the
+   * fan-out below is built from the REMAINING sockets (the PEOPLE number
+   * after the departure, ADR-0049 + ADR-0063 addendum). With nobody left
+   * there is no recipient for the frame, and the DO will be evicted with
+   * the row still on its expiry clocks.
    */
   async webSocketClose(ws: WebSocket): Promise<void> {
     if (this.ctx.getWebSockets().length > 0) this.#broadcastPeers()

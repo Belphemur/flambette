@@ -671,12 +671,23 @@ describe('roster construction (ADR-0063)', () => {
 
   test('peersFrame carries the count AND the full roster (one frame, one truth)', () => {
     const device = { id: '018f1a2b-3c4d-7e8f-9a0b-1c2d3e4f5a6b', name: 'Brave Otter' }
-    // Two sockets, one person: the badge says 2, the roster lists 1.
-    const frame = peersFrame(2, [device, device])
+    // Two sockets, one person: the badge says 1 — the count IS the
+    // roster's headcount since the ADR-0063 2026-12-03 addendum.
+    const frame = peersFrame([device, device])
+    expect(frame).toEqual({
+      type: 'peers',
+      count: 1,
+      members: [{ id: device.id, name: 'Brave Otter' }],
+    })
+  })
+
+  test('a profile-less socket is its own Guest person in the count', () => {
+    const device = { id: '018f1a2b-3c4d-7e8f-9a0b-1c2d3e4f5a6b', name: 'Brave Otter' }
+    const frame = peersFrame([device, null])
     expect(frame).toEqual({
       type: 'peers',
       count: 2,
-      members: [{ id: device.id, name: 'Brave Otter' }],
+      members: [{ id: device.id, name: 'Brave Otter' }, { id: null, name: 'Guest' }],
     })
   })
 })
