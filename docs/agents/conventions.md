@@ -18,8 +18,11 @@ Cross-cutting rules for any change in this repo. Each rule names its ADR;
   ADR-0107; spoon/measure units
   keep ADR-0009's linear rule). One meal at its own servings keeps the
   authored text; merges render whole (`1 (142 g) pkg`) or fractional
-  (`1 1/2 small bunches`). Grocery display is the only thing that
-  changes: recipe/cooking step text stays authentic.
+  (`1 1/2 small bunches`). A positive amount that one decimal would round
+  to zero keeps an exact small fraction (`1/24`) or a nonzero decimal, so
+  the rendered grocery key still re-parses as a container (ADR-0107).
+  Grocery display is the only thing that changes: recipe/cooking step text
+  stays authentic.
 - **Diet chips (ADR-0018)**: `src/lib/dietFilter.ts` is a keyword
   heuristic over `variant_meta.ingredient_names` (the catalog has NO
   diet metadata), token-boundary matched and memoized per variant id.

@@ -96,6 +96,10 @@ all forced to "1 container" on any 1–5-serving render.
   remains the Auto-Plan ledger's concern.
 - 194 catalog line items change their rendered amount on 1–5-serving
   plans; every one of them was previously overstated.
+- Positive amounts that the 1-decimal fallback would print as `0` keep an
+  exact small fraction (`1/24` for a `¼ (142 g) pkg` at 1 of 6 servings)
+  or enough decimals to stay nonzero and parseable — the grocery key's
+  container basis must re-parse (`grocery.ts:1236`).
 - Existing unit specs that encode the old floor below base servings are
   rewritten to the new contract (the `containerContribution(0.25, 2) ===
   1` pin becomes `=== 0.5`); coverage for scale-UP cases is untouched.
@@ -124,3 +128,18 @@ all forced to "1 container" on any 1–5-serving render.
 - Coverage-over-equality for legacy claims trades exactness for
   monotonicity: a claim can hide a line it over-covers but never hide one
   it under-covers — the conservative direction for "already have it".
+
+## Change note (2026-12-03, PR #128 review)
+
+Qodo found that `formatFraction` sent sub-0.05 amounts through
+`formatAmount`'s one-decimal rounding, so a user-authored `¼ (142 g) pkg`
+scaled from six servings to one rendered `0 (142 g) pkgs` and its grocery
+key stopped parsing as a container quantity. The fraction grammar now
+keeps an exact small fraction (`1/24`) for such amounts, falling back to a
+nonzero decimal only when no denominator in `SMALL_FRACTION_DENOMINATORS`
+exactly represents the value. `UNICODE_FRACTIONS` also gained `⅙`/`⅚`
+(and all three Python `parseQuantity` mirrors) so the sixth-grid glyphs the
+formatter already emitted parse back into exact container claims. No change
+to the scaling rule, the merge, the Auto-Plan ledger or the clear-claim
+coverage rule — this repairs the display/key seam that Decision 5 assumed
+already existed.

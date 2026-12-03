@@ -12,6 +12,7 @@ import {
   type ClearedIngredient,
   type RestrictedDisplayLine,
 } from './grocery'
+import { parseContainerQuantity } from './containers'
 import type { LineItem, RecipeDoc } from './types'
 
 function doc(name: string, servingCount: number, lines: [string, string][]): RecipeDoc {
@@ -108,6 +109,33 @@ describe('aggregateGroceries container units (ADR-0017)', () => {
     expect(displays([input(cheese('A'), 1 / 6), input(cheese('B'), 1 / 6)], 'cheddar cheese')).toEqual([
       '¼ (227 g) blocks',
     ])
+  })
+
+  test('a quarter package at 1 of 6 servings keeps a parseable key (ADR-0107)', () => {
+    const docs = [input(doc('A', 6, [['¼ (142 g) pkg', 'spinach']]), 1 / 6)]
+    expect(displays(docs, 'spinach')).toEqual(['1/24 (142 g) pkgs'])
+    const item = aggregateGroceries(docs).find((i) => i.normalized === 'spinach')
+    const basis = item?.lines[0]?.key.slice('spinach||'.length) ?? ''
+    const parsed = parseContainerQuantity(basis)
+    expect(parsed).not.toBeNull()
+    expect(parsed?.count).toBeCloseTo(1 / 24, 9)
+    expect(parsed?.annotation).toBe('(142 g)')
+  })
+
+  test('an exact ⅙ container claim parses and hides its line (ADR-0107)', () => {
+    const d = doc('A', 6, [['1 (227 g) block', 'cheddar cheese']])
+    const docs = [input(d, 1 / 6)]
+    expect(displays(docs, 'cheddar cheese')).toEqual(['⅙ (227 g) blocks'])
+    const key = aggregateGroceries(docs)[0]?.lines[0]?.key ?? ''
+    expect(lineKeyIdentity(key)).toBe('cheddar cheese||block|(227 g)')
+    const claim = clearedEntryFromKey(key)
+    expect(claim?.unit).toEqual({
+      kind: 'container',
+      noun: 'blocks',
+      annotation: '(227 g)',
+      count: 1 / 6,
+    })
+    expect(displays([{ ...input(d, 1 / 6), cleared: claim ? [claim] : [] }], 'cheddar cheese')).toEqual([])
   })
 
   test('different annotations stay on separate lines', () => {
