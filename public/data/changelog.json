@@ -1,10 +1,18 @@
 {
-  "generatedAt": "2026-12-03T03:50:44Z",
+  "generatedAt": "2026-12-03T03:55:10Z",
   "versions": [
     {
       "version": "v2.16.2",
       "date": "2026-12-02",
-      "title": "Maintenance release"
+      "title": "Honest container quantities when scaling recipes down",
+      "fixes": [
+        {
+          "text": "honest container quantities when scaling recipes down",
+          "scope": null,
+          "pr": 128,
+          "adr": null
+        }
+      ]
     },
     {
       "version": "v2.16.1",
