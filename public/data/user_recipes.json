@@ -190,6 +190,404 @@
      "zinc": 0.84
     }
    }
+  },
+  {
+   "addedAt": 1796774400000,
+   "source": "user",
+   "meta": {
+    "id": 900002,
+    "name": "Liège Waffles",
+    "is_pro": false,
+    "is_secret": false,
+    "macros": {
+     "fats": 0.39112050739957716,
+     "carbs": 0.5434969853574505,
+     "protein": 0.06538250724297236
+    },
+    "rating": 0,
+    "rating_count": 0,
+    "popularity": {},
+    "calories": 517.6,
+    "sodium_mg": 266.92,
+    "cooking_minutes": 60,
+    "serving_count": 20,
+    "ingredient_names": [
+     "all-purpose flour",
+     "active yeast",
+     "whole milk",
+     "tap water",
+     "granulated sugar",
+     "egg",
+     "butter, unsalted",
+     "honey",
+     "salt",
+     "vanilla extract",
+     "baking soda",
+     "pearl sugar"
+    ],
+    "variety_tag_ids": [],
+    "price_per_serving": null,
+    "thumbnail_image_url": "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/thumbnail_user_recipe_liege-waffles_7d944a99.jpeg",
+    "presentation_image_url": "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/presentation_user_recipe_liege-waffles_7d944a99.jpeg",
+    "published_recipe_uuid": "",
+    "recipe_id": 900002,
+    "first_published_at": 1796774400000,
+    "ruleset": "breakfast"
+   },
+   "data": {
+    "category_name": "Breakfast",
+    "boost": 0,
+    "variety_tags": [],
+    "perishable_amounts": {},
+    "month_seasonalities": [],
+    "recipe_id": 900002
+   },
+   "doc": {
+    "id": 900002,
+    "recipe_id": 900002,
+    "serving_count": 20,
+    "cooking_minutes": 60,
+    "name": "Liège Waffles",
+    "slug": "liege-waffles",
+    "units": "Metric",
+    "thumbnail_image_url": "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/thumbnail_user_recipe_liege-waffles_7d944a99.jpeg",
+    "presentation_image_url": "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/presentation_user_recipe_liege-waffles_7d944a99.jpeg",
+    "cookwares": [
+     {
+      "id": 23,
+      "name": "mixing bowls",
+      "slug": "mixing-bowls"
+     },
+     {
+      "id": 42,
+      "name": "whisk or fork",
+      "slug": "whisk-or-fork"
+     },
+     {
+      "id": 200,
+      "name": "waffle iron",
+      "slug": "waffle-iron"
+     }
+    ],
+    "instructions": [
+     {
+      "id": 90000201,
+      "primary_message": "Warm the milk with the water until lukewarm — about 35°C (95°F), body temperature: hotter kills the yeast.",
+      "secondary_message": "250 ml whole milk\n250 ml tap water"
+     },
+     {
+      "id": 90000202,
+      "primary_message": "Make the yeast dough: knead 800 g of the flour with the yeast, the lukewarm liquid, the sugar and the eggs into a smooth dough.",
+      "secondary_message": "800 g all-purpose flour\n75 g active yeast\n50 g granulated sugar\n2 large eggs"
+     },
+     {
+      "id": 90000203,
+      "primary_message": "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of the dough ingredients and melt the butter gently so it is liquid and cooled by the time the rise is done.",
+      "secondary_message": "15 minutes rise\n500 g butter, unsalted\n50 g honey\n200 g all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking soda\n600 g pearl sugar"
+     },
+     {
+      "id": 90000204,
+      "primary_message": "Enrich the dough: work in the melted butter, the honey, the remaining 200 g of flour, the salt, the vanilla and the baking soda.",
+      "secondary_message": "500 g melted butter\n50 g honey\n200 g all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking soda"
+     },
+     {
+      "id": 90000205,
+      "primary_message": "Knead everything to a smooth dough — briefly: a short knead keeps the dough from turning elastic — and let it rise for 10 minutes in a lukewarm place. Meanwhile, preheat the waffle iron.",
+      "secondary_message": "10 minutes rise"
+     },
+     {
+      "id": 90000206,
+      "primary_message": "Fold in the pearl sugar, then divide the dough into pieces of 90 to 140 g, depending on your waffle iron (20 pieces of about 115 g for this batch).",
+      "secondary_message": "600 g pearl sugar\n90-140 g per piece"
+     },
+     {
+      "id": 90000207,
+      "primary_message": "Place a dough piece in the iron, let it rise in place for a moment, then bake until deep golden and caramelized — low heat for the large irons, high heat for irons with shallow grids. Serve warm straight from the iron.",
+      "secondary_message": "90-140 g per waffle"
+     }
+    ],
+    "line_items": [
+     {
+      "id": 900002001,
+      "quantity": "1000 g",
+      "ingredient_name": "all-purpose flour"
+     },
+     {
+      "id": 900002002,
+      "quantity": "75 g",
+      "ingredient_name": "active yeast"
+     },
+     {
+      "id": 900002003,
+      "quantity": "250 ml",
+      "ingredient_name": "whole milk"
+     },
+     {
+      "id": 900002004,
+      "quantity": "250 ml",
+      "ingredient_name": "tap water"
+     },
+     {
+      "id": 900002005,
+      "quantity": "50 g",
+      "ingredient_name": "granulated sugar"
+     },
+     {
+      "id": 900002006,
+      "quantity": "2 large eggs",
+      "ingredient_name": "egg"
+     },
+     {
+      "id": 900002007,
+      "quantity": "500 g",
+      "ingredient_name": "butter, unsalted"
+     },
+     {
+      "id": 900002008,
+      "quantity": "50 g",
+      "ingredient_name": "honey"
+     },
+     {
+      "id": 900002009,
+      "quantity": "10 g",
+      "ingredient_name": "salt"
+     },
+     {
+      "id": 900002010,
+      "quantity": "10 ml",
+      "ingredient_name": "vanilla extract"
+     },
+     {
+      "id": 900002011,
+      "quantity": "3 g",
+      "ingredient_name": "baking soda"
+     },
+     {
+      "id": 900002012,
+      "quantity": "600 g",
+      "ingredient_name": "pearl sugar"
+     }
+    ],
+    "nutrition": {
+     "alcohol": 0.16,
+     "b1_thiamine": 0.15,
+     "b2_riboflavin": 0.13,
+     "b3_niacin": 1.14,
+     "b5_pantothenic_acid": 0.56,
+     "b6_pyridoxine": 0.08,
+     "carbs": 69.41,
+     "copper": 0.27,
+     "energy": 517.6,
+     "fat": 22.2,
+     "fiber": 2.02,
+     "folate": 46.51,
+     "iron": 0.89,
+     "magnesium": 19.76,
+     "manganese": 0.42,
+     "phosphorus": 102.79,
+     "potassium": 148.74,
+     "protein": 8.35,
+     "sodium": 266.92,
+     "water": 41.31,
+     "zinc": 0.8
+    }
+   }
+  },
+  {
+   "addedAt": 1796774400000,
+   "source": "user",
+   "meta": {
+    "id": 900003,
+    "name": "Liège Waffles (Dairy-Free)",
+    "is_pro": false,
+    "is_secret": false,
+    "macros": {
+     "fats": 0.3830557566980449,
+     "carbs": 0.5537050446536326,
+     "protein": 0.06323919864832248
+    },
+    "rating": 0,
+    "rating_count": 0,
+    "popularity": {},
+    "calories": 503.79,
+    "sodium_mg": 294.59,
+    "cooking_minutes": 60,
+    "serving_count": 20,
+    "ingredient_names": [
+     "all-purpose flour",
+     "active yeast",
+     "tap water",
+     "granulated sugar",
+     "egg",
+     "margarine, unsalted",
+     "honey",
+     "salt",
+     "vanilla extract",
+     "baking soda",
+     "pearl sugar"
+    ],
+    "variety_tag_ids": [],
+    "price_per_serving": null,
+    "thumbnail_image_url": "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/thumbnail_user_recipe_liege-waffles_7d944a99.jpeg",
+    "presentation_image_url": "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/presentation_user_recipe_liege-waffles_7d944a99.jpeg",
+    "published_recipe_uuid": "",
+    "recipe_id": 900003,
+    "first_published_at": 1796774400000,
+    "ruleset": "breakfast"
+   },
+   "data": {
+    "category_name": "Breakfast",
+    "boost": 0,
+    "variety_tags": [],
+    "perishable_amounts": {},
+    "month_seasonalities": [],
+    "recipe_id": 900003
+   },
+   "doc": {
+    "id": 900003,
+    "recipe_id": 900003,
+    "serving_count": 20,
+    "cooking_minutes": 60,
+    "name": "Liège Waffles (Dairy-Free)",
+    "slug": "liege-waffles-dairy-free",
+    "units": "Metric",
+    "thumbnail_image_url": "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/thumbnail_user_recipe_liege-waffles_7d944a99.jpeg",
+    "presentation_image_url": "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/presentation_user_recipe_liege-waffles_7d944a99.jpeg",
+    "cookwares": [
+     {
+      "id": 23,
+      "name": "mixing bowls",
+      "slug": "mixing-bowls"
+     },
+     {
+      "id": 42,
+      "name": "whisk or fork",
+      "slug": "whisk-or-fork"
+     },
+     {
+      "id": 200,
+      "name": "waffle iron",
+      "slug": "waffle-iron"
+     }
+    ],
+    "instructions": [
+     {
+      "id": 90000301,
+      "primary_message": "Warm the water until lukewarm — about 35°C (95°F), body temperature: hotter kills the yeast.",
+      "secondary_message": "500 ml tap water"
+     },
+     {
+      "id": 90000302,
+      "primary_message": "Make the yeast dough: knead 800 g of the flour with the yeast, the lukewarm water, the sugar and the eggs into a smooth dough.",
+      "secondary_message": "800 g all-purpose flour\n75 g active yeast\n50 g granulated sugar\n2 large eggs"
+     },
+     {
+      "id": 90000303,
+      "primary_message": "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of the dough ingredients and melt the margarine gently so it is liquid and cooled by the time the rise is done.",
+      "secondary_message": "15 minutes rise\n500 g margarine, unsalted\n50 g honey\n200 g all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking soda\n600 g pearl sugar"
+     },
+     {
+      "id": 90000304,
+      "primary_message": "Enrich the dough: work in the melted margarine, the honey, the remaining 200 g of flour, the salt, the vanilla and the baking soda.",
+      "secondary_message": "500 g melted margarine\n50 g honey\n200 g all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking soda"
+     },
+     {
+      "id": 90000305,
+      "primary_message": "Knead everything to a smooth dough — briefly: a short knead keeps the dough from turning elastic — and let it rise for 10 minutes in a lukewarm place. Meanwhile, preheat the waffle iron.",
+      "secondary_message": "10 minutes rise"
+     },
+     {
+      "id": 90000306,
+      "primary_message": "Fold in the pearl sugar, then divide the dough into pieces of 90 to 140 g, depending on your waffle iron (20 pieces of about 115 g for this batch).",
+      "secondary_message": "600 g pearl sugar\n90-140 g per piece"
+     },
+     {
+      "id": 90000307,
+      "primary_message": "Place a dough piece in the iron, let it rise in place for a moment, then bake until deep golden and caramelized — low heat for the large irons, high heat for irons with shallow grids. Serve warm straight from the iron.",
+      "secondary_message": "90-140 g per waffle"
+     }
+    ],
+    "line_items": [
+     {
+      "id": 900003001,
+      "quantity": "1000 g",
+      "ingredient_name": "all-purpose flour"
+     },
+     {
+      "id": 900003002,
+      "quantity": "75 g",
+      "ingredient_name": "active yeast"
+     },
+     {
+      "id": 900003003,
+      "quantity": "500 ml",
+      "ingredient_name": "tap water"
+     },
+     {
+      "id": 900003004,
+      "quantity": "50 g",
+      "ingredient_name": "granulated sugar"
+     },
+     {
+      "id": 900003005,
+      "quantity": "2 large eggs",
+      "ingredient_name": "egg"
+     },
+     {
+      "id": 900003006,
+      "quantity": "500 g",
+      "ingredient_name": "margarine, unsalted"
+     },
+     {
+      "id": 900003007,
+      "quantity": "50 g",
+      "ingredient_name": "honey"
+     },
+     {
+      "id": 900003008,
+      "quantity": "10 g",
+      "ingredient_name": "salt"
+     },
+     {
+      "id": 900003009,
+      "quantity": "10 ml",
+      "ingredient_name": "vanilla extract"
+     },
+     {
+      "id": 900003010,
+      "quantity": "3 g",
+      "ingredient_name": "baking soda"
+     },
+     {
+      "id": 900003011,
+      "quantity": "600 g",
+      "ingredient_name": "pearl sugar"
+     }
+    ],
+    "nutrition": {
+     "alcohol": 0.16,
+     "b1_thiamine": 0.14,
+     "b2_riboflavin": 0.11,
+     "b3_niacin": 1.11,
+     "b5_pantothenic_acid": 0.51,
+     "b6_pyridoxine": 0.08,
+     "carbs": 68.82,
+     "copper": 0.25,
+     "energy": 503.79,
+     "fat": 21.16,
+     "fiber": 2.02,
+     "folate": 44.76,
+     "iron": 0.91,
+     "magnesium": 19.06,
+     "manganese": 0.42,
+     "phosphorus": 87.86,
+     "potassium": 132.45,
+     "protein": 7.86,
+     "sodium": 294.59,
+     "water": 42.9,
+     "zinc": 0.74
+    }
+   }
   }
  ]
 }

@@ -63,6 +63,39 @@ it is exactly the fabrication ADR-0054 forbids.
    through `recipe_nutrition()` (never transcribe). `meta.macros` are
    CALORIE FRACTIONS summing to 1.0, not grams.
    Completion criterion: script exits 0; fractions sum to 1.0.
+4a. **Dietary-restriction substitution check (MANDATORY, every recipe).**
+   The recipe's ingredient lines decide what the restriction runtime can
+   do with it, so this is a recipe-authoring step, not an afterthought:
+   - Run the dictionary grep against the FINAL line-item names:
+     `jq -r '.swaps[].from' public/data/restrictions/swaps.json | sort -u`
+     (pipe through `grep -i` for your ingredients). Every hit is a line the
+     runtime can substitute when a restriction is active.
+   - PREFER a covered name over a synonymous one ("butter, unsalted" not
+     "unsalted butter"; "all-purpose flour" not "flour") when both name the
+     same thing — the swap then applies for free.
+   - If the recipe is MEANT to work under a restriction (dairy-free,
+     gluten-free, …), author the restricted variant as a SEPARATE recipe
+     (own id, own doc, same steps) whose line items use the dictionary's
+     `to` ingredients — a runtime transform can never produce a user-recipe
+     variant (ADR-0056 option C). Do NOT invent a substitution hardcoded
+     in one recipe: a new substitution belongs in the dictionary (see the
+     Dietary Restrictions section below).
+   Completion criterion: you can state, for every line item, whether the
+   dictionary covers it — and either it does, or you recorded why not.
+4b. **Parallel steps (write dead time as prep time).** Recipes wait —
+   dough rises, ovens preheat, things chill. A step that is 90% waiting
+   must SAY what to do meanwhile instead of leaving dead air the cook
+   fills by guessing:
+   - Fold the overlap into the prose: "Let the dough rise for 15 minutes.
+     Meanwhile, weigh out the rest of the ingredients and melt the
+     butter."
+   - A waiting step's secondary line still carries the wait itself
+     ("15 minutes rise") so the cooking view's timers stay honest.
+   - One action per step still holds: the "meanwhile" clause moves the
+     NEXT step's prep INTO the wait, it does not merge two cooking
+     actions into one step.
+   Completion criterion: no step is pure waiting with nothing to do
+   alongside it when a real parallel task exists.
 5. **Images**: center-crop square → `300×300` thumbnail and `600×600`
    presentation, RGB, lossy webp q80-82, filenames
    `{thumbnail,presentation}_user_recipe_<slug>_<hash>.webp` under
@@ -140,7 +173,7 @@ The covered from ingredients are listed across `public/data/restrictions/
 swaps.json` (every restriction's swaps[].from). To check whether an ingredient is
 covered, grep the dictionary:
 ```bash
-jq -r '.[].swaps[].from' public/data/restrictions/swaps.json | sort -u
+jq -r '.swaps[].from' public/data/restrictions/swaps.json | sort -u
 ```
 Prefer a name that already appears there (any restriction's swap — the runtime
 considers ALL active restrictions' swaps together). For example, `soy sauce`

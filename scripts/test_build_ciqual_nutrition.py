@@ -187,9 +187,17 @@ class NutrientMap(unittest.TestCase):
 
     def test_confidence_d_is_refused_by_default(self):
         self.assertNotIn("D", ciqual.ACCEPTED_CONFIDENCE)
-        # Only granulated sugar opts in, and only with a reason.
+        # Opt-ins, each with a recorded reason: granulated sugar's sucrose
+        # (the D grade is a database label on a pure food), pearl sugar
+        # (the same food under its crystal name), and tap water + baking
+        # soda's protein rows (real zero / a label on <0.2% of the dough —
+        # refusing either would drop the protein KEY from every recipe the
+        # coverage rule sums).
         admitting = [k for k, f in load_table()["foods"].items() if f["confidence"] == "D"]
-        self.assertEqual(admitting, ["granulated sugar"])
+        self.assertEqual(
+            admitting,
+            ["baking soda", "granulated sugar", "pearl sugar", "tap water"],
+        )
 
     def test_sugars_are_on_the_apps_basis(self):
         # CIQUAL's `sucres` row excludes lactose (whole milk publishes none at

@@ -87,8 +87,9 @@ test.describe('user recipes and the source filter (ADR-0054)', () => {
     await openSourceMenu(page)
     await page.getByTestId('source-option-new').click()
     await expect(trigger).toContainText('New')
+    // 3: the pancake + the two Liège waffle variants (900002/900003).
     const cards = page.locator('main article[data-test="recipe-card"]')
-    await expect(cards).toHaveCount(1)
+    await expect(cards).toHaveCount(3)
     await expect(cards.first()).toHaveAttribute('data-variant-id', String(PANCAKE_ID))
 
     // ADR-0105: the PRO option is retired — the menu offers exactly two
@@ -192,9 +193,10 @@ test.describe('user recipes and the source filter (ADR-0054)', () => {
     await page.getByTestId('mealtype-button').click()
     const menu = page.getByTestId('mealtype-menu')
     await expect(menu).toBeVisible()
-    // The committed recipe_types.json regenerated with the pancake: 152.
+    // The committed recipe_types.json regenerated with the household's
+    // recipes: the pancake + the two Liège waffle variants = 154.
     const breakfast = page.getByTestId('mealtype-option-Breakfast')
-    await expect(breakfast).toContainText('152')
+    await expect(breakfast).toContainText('154')
     await breakfast.click()
     await searchPancake(page)
     await expectZeroMealimeRequests(page)

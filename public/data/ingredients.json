@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-10-05T18:28:54",
- "count": 871,
+ "generatedAt": "2026-12-09T08:23:10",
+ "count": 875,
  "ingredients": [
   {
    "name": "2% milk",
@@ -19,6 +19,12 @@
    "nameKey": "active dry yeast",
    "category": "Baking & Spices",
    "unit": null
+  },
+  {
+   "name": "active yeast",
+   "nameKey": "active yeast",
+   "category": "Baking & Spices",
+   "unit": "g"
   },
   {
    "name": "agave nectar",
@@ -240,7 +246,7 @@
    "name": "baking soda",
    "nameKey": "baking soda",
    "category": "Baking & Spices",
-   "unit": null
+   "unit": "g"
   },
   {
    "name": "balsamic glaze",
@@ -2502,7 +2508,7 @@
    "name": "honey",
    "nameKey": "honey",
    "category": "Nut Butters, Honey & Jams",
-   "unit": null
+   "unit": "g"
   },
   {
    "name": "honey mustard",
@@ -2917,6 +2923,12 @@
    "nameKey": "margarine",
    "category": "Dairy, Cheese & Eggs",
    "unit": null
+  },
+  {
+   "name": "margarine, unsalted",
+   "nameKey": "margarine, unsalted",
+   "category": "Other",
+   "unit": "g"
   },
   {
    "name": "marinara sauce",
@@ -3433,6 +3445,12 @@
    "nameKey": "pear",
    "category": "Produce",
    "unit": null
+  },
+  {
+   "name": "pearl sugar",
+   "nameKey": "pearl sugar",
+   "category": "Baking & Spices",
+   "unit": "g"
   },
   {
    "name": "pecan halves",
@@ -4717,6 +4735,12 @@
    "nameKey": "tamari soy sauce",
    "category": "Oils, Sauces & Condiments",
    "unit": null
+  },
+  {
+   "name": "tap water",
+   "nameKey": "tap water",
+   "category": "Other",
+   "unit": "ml"
   },
   {
    "name": "tapioca starch",

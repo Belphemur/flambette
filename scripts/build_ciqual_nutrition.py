@@ -278,6 +278,75 @@ INGREDIENT_MAP = {
         "alim_code": "11065",
         "choice": "Vanille, extrait alcoolique — the alcohol-based vanilla extract the recipe calls for.",
     },
+    "active yeast": {
+        "alim_code": "11010",
+        "choice": (
+            "Levure de boulanger, compressée — FRESH compressed baker's yeast, "
+            "what a Liège dough actually uses (75 g of it is a fresh-yeast "
+            "quantity; dry yeast would be ~1/3 of that). NOT 11045 "
+            "(déshydratée) and NOT 11009 (alimentaire/nutritional yeast)."
+        ),
+    },
+    "honey": {
+        "alim_code": "31008",
+        "choice": "Miel — the honey the Liège dough is sweetened with.",
+    },
+    "baking soda": {
+        "alim_code": "11507",
+        "choice": "Bicarbonate de soude — sodium bicarbonate itself, so its sodium is counted once.",
+        # CIQUAL grades baking soda's protein row D (0.1 g estimated) — but
+        # refusing it would drop the protein KEY from every recipe that
+        # leans on baking soda (the coverage rule omits a key any
+        # contributor fails to publish). Leavening is ~0.15% of this dough;
+        # the row is per-food, explicit, and recorded in the artifact.
+        "admit_confidence": ["D"],
+        "admit_reason": (
+            "CIQUAL grades bicarbonate's protein row D (0.1 g estimated); "
+            "the leavening is under 0.2% of the dough, so the label is a "
+            "database formality rather than a real estimate. Admitted so the "
+            "protein key survives the every-contributor coverage rule."
+        ),
+    },
+    "pearl sugar": {
+        "alim_code": "31016",
+        "choice": (
+            "Sucre blanc — pearl sugar (sucre perlé) is refined white sucrose "
+            "in coarse crystals; chemically and nutritionally the same food, "
+            "so the granulated-sugar row stands in. Same D-grade sugars "
+            "admission as the granulated entry above."
+        ),
+        "admit_confidence": ["D"],
+        "admit_reason": (
+            "Pearl sugar is 100% sucrose; CIQUAL grades sucrose's sugars rows "
+            "D for the same database-label reason recorded on the granulated entry."
+        ),
+    },
+    "margarine, unsalted": {
+        "alim_code": "16615",
+        "choice": (
+            "Matière grase végétale ou margarine, 80% MG, doux — UNSALTED "
+            "80%-fat margarine, the fat the original Liège recipe names, "
+            "matching the lactose-intolerant variant (a salted fat would "
+            "double-count the salt line, same rule as the butter entry)."
+        ),
+    },
+    "tap water": {
+        "alim_code": "18066",
+        "choice": "Eau du robinet — the tap water half of the lukewarm milk-and-water liquid.",
+        # CIQUAL grades tap water's protein row D (0 g). It is a REAL ZERO —
+        # water contains no protein — so the grade is a label, not an
+        # estimate; refusing it would drop the protein KEY from every recipe
+        # that dilutes with water (the coverage rule omits a key any
+        # contributor fails to publish). The admission is per-food, explicit,
+        # and recorded in the artifact.
+        "admit_confidence": ["D"],
+        "admit_reason": (
+            "CIQUAL grades tap water's protein row D (0 g); water's protein "
+            "is a real zero, so the grade is a database label rather than an "
+            "estimate. Admitted so the protein key survives the "
+            "every-contributor coverage rule."
+        ),
+    },
 }
 
 # Count units -> grams per count. CIQUAL is per 100 g, so a recipe's "3 large
