@@ -6,6 +6,7 @@ import { usePlanStore } from '../stores/plan'
 import { useRatingStore } from '../stores/rating'
 import { useIdentityStore } from '../stores/identity'
 import { useOnboardingStore } from '../stores/onboarding'
+import { useSubstitutionChoicesStore } from '../stores/substitutionChoices'
 
 /** read() of the settings slice also carries the theme override, which
  *  lives in localStorage under a non-Pinia key (useDark). */
@@ -880,5 +881,34 @@ describe('onboarding slice (ADR-0097, qodo #6)', () => {
     onboarding.start()
     expect(onboarding.active).toBe(true)
     expect(onboarding.currentStep).toBe(0)
+  })
+})
+
+describe('substitution choices backup slice (ADR-0108)', () => {
+  beforeEach(() => {
+    setActivePinia(createPinia())
+    ;(globalThis as Record<string, unknown>).localStorage = memoryStorage()
+  })
+
+  function slice() {
+    const found = STORE_SLICES.find((s) => s.file === 'substitution-choices.json')
+    if (!found) throw new Error('substitution-choices.json slice missing from STORE_SLICES')
+    return found
+  }
+
+  test('is registered and validates only base-key → non-empty-string maps', () => {
+    expect(slice().persistKeys).toContain('mealime-planner:v1:substitutionChoices')
+    expect(slice().validate({ 'butter, unsalted': 'margarine, unsalted' })).toBeNull()
+    expect(slice().validate({ butter: 7 })).toContain('non-empty strings')
+    expect(slice().validate([1])).toContain('must be an object')
+  })
+
+  test('write runs the same funnel; an absent slice leaves choices untouched', () => {
+    const store = useSubstitutionChoicesStore()
+    slice().write({ 'BUTTER, UNSALTED': 'margarine, unsalted' })
+    expect(store.map).toEqual({ 'butter, unsalted': 'margarine, unsalted' })
+    // The registry's default onAbsent path is write(read()) — a restoring no-op.
+    slice().write(slice().read())
+    expect(store.map).toEqual({ 'butter, unsalted': 'margarine, unsalted' })
   })
 })

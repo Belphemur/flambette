@@ -216,6 +216,7 @@ import { MIGRATION_002 } from './migrations/002_split_state_blobs'
 import { MIGRATION_003 } from './migrations/003_pantry'
 import { MIGRATION_004 } from './migrations/004_qty_overrides'
 import { MIGRATION_005 } from './migrations/005_push_subscriptions'
+import { MIGRATION_006 } from './migrations/006_substitution_choices'
 
 /** The ordered migration list — append-only; never renumber a shipped step. */
 export const MIGRATIONS: readonly MigrationStep[] = [
@@ -224,6 +225,7 @@ export const MIGRATIONS: readonly MigrationStep[] = [
   MIGRATION_003,
   MIGRATION_004,
   MIGRATION_005,
+  MIGRATION_006,
 ]
 
 /** Apply every pending step, ascending, and verify what the ledger claims. */

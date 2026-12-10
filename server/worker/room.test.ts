@@ -741,7 +741,7 @@ describe('per-store schema (ADR-0088 §2/§4)', () => {
     // 001's guarded ALTER backfilled updated_at from last_activity.
     expect(split.updated).toEqual([{ updated_at: 222 }])
     expect(split.planMeta).toEqual([{ created_at: 111, updated_at: 222 }])
-    expect(split.ledger).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }])
+    expect(split.ledger).toEqual([{ version: 1 }, { version: 2 }, { version: 3 }, { version: 4 }, { version: 5 }, { version: 6 }])
 
     // The split is a round-trip: the joiner adopts the blob's stores.
     const a = await dial(`/?op=join&room=${room}`)

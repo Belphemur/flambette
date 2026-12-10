@@ -36,7 +36,7 @@ describe('pending detection from the recorded version (ADR-0088 §4)', () => {
   test('a fresh database runs every step and records each', () => {
     const db = bunDb()
     applyMigrations(db, () => 1_000)
-    expect(ledger(db).map((r) => Number(r.version))).toEqual([1, 2, 3, 4, 5])
+    expect(ledger(db).map((r) => Number(r.version))).toEqual([1, 2, 3, 4, 5, 6])
     db.close()
   })
 
@@ -70,6 +70,7 @@ describe('pending detection from the recorded version (ADR-0088 §4)', () => {
       { version: 3, applied_at: 2_000 },
       { version: 4, applied_at: 2_000 },
       { version: 5, applied_at: 2_000 },
+      { version: 6, applied_at: 2_000 },
     ])
     // ...and the pending tail did its work: the blob was split into rows.
     const row = db.all('SELECT value FROM store_plan WHERE code = ? OR code = ?', 'c1', 'C1')
@@ -102,6 +103,7 @@ describe('migration 004 — the quantity overrides become a synchronized store (
       { version: 3, applied_at: 1_000 },
       { version: 4, applied_at: 9_000 },
       { version: 5, applied_at: 9_000 },
+      { version: 6, applied_at: 9_000 },
     ])
     const objects = db
       .all("SELECT name FROM sqlite_master WHERE type = 'table'")
@@ -111,6 +113,38 @@ describe('migration 004 — the quantity overrides become a synchronized store (
     // the value CHECK refuses non-JSON upserts.
     expect(() =>
       db.exec(storeUpsertSql('qtyOverrides'), 'c1', 'not json', 1, 1),
+    ).toThrow(/CHECK constraint failed/)
+    db.close()
+  })
+})
+
+describe('migration 006 — substitution choices become a synchronized store (ADR-0108)', () => {
+  test('an UPGRADE from version 5 creates store_substitution_choices with the shared CHECK', () => {
+    const db = bunDb()
+    applyMigrations(db, () => 1_000)
+    rollbackTo(db, 5)
+    expect(
+      db
+        .all("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .map((row) => String(row.name)),
+    ).not.toContain(storeTableName('substitutionChoices'))
+
+    applyMigrations(db, () => 9_000)
+    expect(ledger(db).map((r) => Number(r.version))).toEqual([1, 2, 3, 4, 5, 6])
+    expect(
+      db
+        .all("SELECT name FROM sqlite_master WHERE type = 'table'")
+        .map((row) => String(row.name)),
+    ).toContain(storeTableName('substitutionChoices'))
+    db.exec(
+      storeUpsertSql('substitutionChoices'),
+      'c1',
+      JSON.stringify({ 'butter, unsalted': 'margarine, unsalted' }),
+      100,
+      100,
+    )
+    expect(() =>
+      db.exec(storeUpsertSql('substitutionChoices'), 'c1', 'not json', 1, 1),
     ).toThrow(/CHECK constraint failed/)
     db.close()
   })
@@ -198,7 +232,7 @@ describe('the explicit rollback entry point (down runs ONLY here)', () => {
     rollbackTo(db, 1)
 
     applyMigrations(db, () => 2_000)
-    expect(ledger(db).map((r) => Number(r.version))).toEqual([1, 2, 3, 4, 5])
+    expect(ledger(db).map((r) => Number(r.version))).toEqual([1, 2, 3, 4, 5, 6])
     // 002's INSERT OR IGNORE re-inserts nothing over the surviving rows;
     // the fold (rollback) left a valid JSON blob and the re-apply's split
     // keeps it — the grace mirror's POST-migration shape (ADR-0088's
