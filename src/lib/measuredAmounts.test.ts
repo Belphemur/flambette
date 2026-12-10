@@ -287,6 +287,21 @@ describe('checklistChipsForLines match fallbacks (PR #133 generalized guarantee)
     })
   })
 
+  /**
+   * CodeRabbit PRRT_kwDOUce2Ss7CnUwC: `heavy` is the candidate item's OWN
+   * modifier, not a different ingredient. Rejecting the `cream`/`heavy`
+   * shortened spellings erased recipe 13323's checklist row entirely.
+   */
+  test('a modifier from the candidate item does not block its own mention (recipe 13323)', () => {
+    const d = doc([{ ...item('355 ml', 'heavy whipping cream'), id: 13323 }])
+    expect(
+      matchLineItems('118 ml (½ cup) heavy cream', d.line_items).map((i) => i.ingredient_name),
+    ).toEqual(['heavy whipping cream'])
+    const chips = checklistChipsForLines(d, ['118 ml (½ cup) heavy cream'], 1)
+    expect(chips.map((c) => c.itemId)).toEqual([13323])
+    expect(chips[0]?.ingredient).toBe('heavy whipping cream')
+  })
+
   test('NEGATIVE: a shortened fragment matching two items yields no row', () => {
     const d = doc([
       { ...item('3 (2 ½ cm) pieces', 'ginger root'), id: 1 },

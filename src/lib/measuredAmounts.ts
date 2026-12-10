@@ -106,16 +106,20 @@ const DISTINCT_FOOD_NOUNS: ReadonlySet<string> = new Set([
 
 /**
  * A shortened spelling is only a REAL mention when it stands on its own in
- * the detail line. A word from another ingredient in this recipe (or a
- * distinct food noun above) immediately before/after the candidate turns
- * the span into a different ingredient phrase: `coconut` next to `oil` is
- * not `coconut milk`, and `pepper` next to `black` is not `yellow bell
- * peppers`. This keeps valid standalone matches (`ginger root` → `ginger`,
- * `zucchini squash` → `zucchini`).
+ * the detail line. A word from ANOTHER ingredient in this recipe
+ * immediately before/after the candidate turns the span into a different
+ * ingredient phrase: `coconut` next to `milk` is not `virgin coconut oil`,
+ * and `pepper` next to `black` is not `yellow bell peppers`. The candidate
+ * item's OWN modifiers are exempt (CodeRabbit PRRT_kwDOUce2Ss7CnUwC): in
+ * `118 ml (½ cup) heavy cream`, `heavy` belongs to `heavy whipping cream`
+ * and must not disqualify its `cream` head noun. This keeps valid
+ * standalone matches (`ginger root` → `ginger`, `zucchini squash` →
+ * `zucchini`).
  */
 function embeddedInOtherIngredient(
   line: string,
   candidate: string,
+  item: LineItem,
   items: readonly LineItem[],
 ): boolean {
   const key = nameKey(candidate)
@@ -132,13 +136,18 @@ function embeddedInOtherIngredient(
       if (word.length >= 3) words.add(word)
     }
   }
+  const ownWords = new Set(
+    nameKey(item.ingredient_name).split(/\s+/).filter((word) => word.length >= 3),
+  )
+  const isOtherIngredientWord = (word: string): boolean =>
+    word.length >= 3 && words.has(word) && !ownWords.has(word)
   const adjacent = (fragment: string): string =>
     nameKey(fragment.trim().split(/[\s,;:()–—-]+/u).filter(Boolean).at(-1) ?? '')
   const before = adjacent(line.slice(0, at.index))
   const after = nameKey(
     line.slice(at.index + at[0].length).trim().split(/[\s,;:()–—-]+/u).filter(Boolean)[0] ?? '',
   )
-  return words.has(before) || words.has(after)
+  return isOtherIngredientWord(before) || isOtherIngredientWord(after)
 }
 
 /**
@@ -215,7 +224,10 @@ export function matchLineItems(
       // not a mention of this item (recipe 10018's `coconut milk` vs
       // `virgin coconut oil`). Full names are exempt: `mentionsIngredient`
       // already checked the whole name on the measured-exact path.
-      if (token !== nameKey(item.ingredient_name) && embeddedInOtherIngredient(line, token, items)) {
+      if (
+        token !== nameKey(item.ingredient_name) &&
+        embeddedInOtherIngredient(line, token, item, items)
+      ) {
         continue
       }
       byToken.set(token, byToken.has(token) ? null : item)
