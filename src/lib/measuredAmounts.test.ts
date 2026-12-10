@@ -211,7 +211,7 @@ describe('checklistChipsForLines (ADR-0103: the detail lines ARE the checklist)'
     expect(chip.keyIngredient).toBe('carrots')
   })
 
-  test('household docs use the detail line's own amount, catalog docs do not', () => {
+  test("household docs use the detail line's own amount, catalog docs do not", () => {
     const split = {
       ...doc([{ ...item('1000 g', 'all-purpose flour'), id: 900002001 }], 25),
       id: 900002,
