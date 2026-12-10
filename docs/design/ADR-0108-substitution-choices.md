@@ -32,7 +32,8 @@ Today both dictionary views (`restrictedDocView`, `groceryDisplayLines`) call
    works with either coconut oil or a dairy-free margarine; only the first is
    offered.
 3. The noise pairings are one row-order change away from being shown.
-4. `margarine` is not in the dictionary at all, so no recipe can currently be
+4. `margarine` is a keyword/ingredient in the dictionary today, but the exact
+   substitute name `margarine, unsalted` is not, so no recipe can currently be
    swapped to it.
 
 ## TL;DR
