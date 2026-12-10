@@ -201,3 +201,26 @@ scaled through `scaleStepLine` — the same step-text vocabulary — and keeps t
 Catalog docs (id < 900 000) keep the original line-item-total behavior byte-for-byte; this is
 not a new rendering surface and does not relax the no-invented-quantity rule (a row still
 exists only when a line item matches).
+
+## Amendment (2026-12-09, PR #133 — the generalized checklist guarantee)
+
+The owner's soak of `/cooking/4968` (step 2's ginger had no row while onion and garlic did)
+exposed two MATCH-FAILURE classes that withdrew a row for an ingredient the step detail line
+plainly names. Decision 3 is widened for ALL recipes (catalog and household alike):
+
+1. **Loose name mismatch.** `matchLineItems` now retries its fallback with trailing qualifier
+   words stripped from the ITEM name (`ginger root` → `ginger`, `brown lentils, dried` →
+   `brown lentils`, `spring mix (mixed greens)` → `spring mix`) while the remaining name is
+   ≥3 chars and the step line mentions it. The existing ambiguity rule still governs: a
+   spelling claimed by more than one line item yields no row, so a shortened fragment matching
+   two items never attributes the mention to the wrong ingredient.
+2. **Unmeasured line-item quantity.** A snapshot-style "to taste" item (empty / unparseable
+   quantity) still earns a row when the line names it EXACTLY — the amount then comes from the
+   DETAIL LINE's own amount words, verbatim (never invented). This is applied only to an
+   IMPRECISE detail line: a precise line (`¾ tsp salt`) keeps its prose instead of duplicating
+   it in a row. The matched item's `itemId` / base `keyIngredient` are unchanged, so the
+   `stepIndex:lineIndex:base-nameKey` tick key stays stable across the fallback.
+
+Both surfaces (cooking mode and the detail sheet) read the ONE `checklistChipsForLines`
+derivation, so the guarantee cannot disagree between them. The no-invented-quantity rule is
+untouched — a row still exists only because a line item matched.
