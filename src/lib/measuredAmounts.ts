@@ -92,6 +92,56 @@ function isImpreciseLine(line: string): boolean {
 }
 
 /**
+ * Distinct food nouns that turn an adjacent shortened candidate into a
+ * different ingredient phrase (`coconut` + `oil` is not `coconut milk`).
+ * The recipe's own line items are the primary lexicon; this small tail set
+ * covers an adjacent food with no line item of its own (a step that says
+ * `coconut oil` in a recipe that only lists `coconut milk`).
+ */
+const DISTINCT_FOOD_NOUNS: ReadonlySet<string> = new Set([
+  'oil', 'milk', 'butter', 'cheese', 'cream', 'sugar', 'flour', 'sauce',
+  'vinegar', 'water', 'juice', 'broth', 'powder', 'extract', 'syrup',
+  'dressing', 'yogurt', 'bread', 'rice', 'honey',
+])
+
+/**
+ * A shortened spelling is only a REAL mention when it stands on its own in
+ * the detail line. A word from another ingredient in this recipe (or a
+ * distinct food noun above) immediately before/after the candidate turns
+ * the span into a different ingredient phrase: `coconut` next to `oil` is
+ * not `coconut milk`, and `pepper` next to `black` is not `yellow bell
+ * peppers`. This keeps valid standalone matches (`ginger root` → `ginger`,
+ * `zucchini squash` → `zucchini`).
+ */
+function embeddedInOtherIngredient(
+  line: string,
+  candidate: string,
+  items: readonly LineItem[],
+): boolean {
+  const key = nameKey(candidate)
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (key.length < 2) return true
+  const at = new RegExp(`\\b${escapeRegExp(key)}(?:e?s)?\\b`, 'i').exec(line)
+  if (!at) return true
+  const words = new Set<string>()
+  for (const word of DISTINCT_FOOD_NOUNS) words.add(word)
+  for (const item of items) {
+    for (const word of nameKey(item.ingredient_name).split(/\s+/)) {
+      if (word.length >= 3) words.add(word)
+    }
+  }
+  const adjacent = (fragment: string): string =>
+    nameKey(fragment.trim().split(/[\s,;:()–—-]+/u).filter(Boolean).at(-1) ?? '')
+  const before = adjacent(line.slice(0, at.index))
+  const after = nameKey(
+    line.slice(at.index + at[0].length).trim().split(/[\s,;:()–—-]+/u).filter(Boolean)[0] ?? '',
+  )
+  return words.has(before) || words.has(after)
+}
+
+/**
  * Name spellings one line item may legitimately be referred to by, most
  * specific first: the full name, then a trailing-qualifier-stripped base
  * name (`ginger root` → `ginger`, `brown lentils, dried` → `brown
@@ -125,7 +175,9 @@ function nameCandidates(name: string): string[] {
  *
  * `allowUnmeasured` (the ADR-0103 checklist) additionally matches snapshot-
  * style "to taste" items by EXACT full name, so an imprecise line can still
- * render a row from its own words (`chipsForLines`). The default keeps
+ * render a row from its own words (`chipsForLines`). An exact unmeasured
+ * name outranks every loose measured spelling — otherwise `coconut milk`
+ * would steal `3 tbsp virgin coconut oil` (recipe 10018). The default keeps
  * ADR-0022's narrow rule: only items with a measured quantity match.
  */
 export function matchLineItems(
@@ -133,7 +185,8 @@ export function matchLineItems(
   items: LineItem[],
   allowUnmeasured = false,
 ): LineItem[] {
-  const measurable = items.filter((i) => i.quantity.trim() && parseQuantity(i.quantity))
+  const measured = (i: LineItem) => Boolean(i.quantity.trim() && parseQuantity(i.quantity))
+  const measurable = items.filter(measured)
   const dedupe = (list: LineItem[]) => {
     const seen = new Map<string, LineItem>()
     for (const item of list) seen.set(nameKey(item.ingredient_name), item)
@@ -141,26 +194,43 @@ export function matchLineItems(
   }
   const exact = measurable.filter((i) => mentionsIngredient(line, i.ingredient_name))
   if (exact.length > 0) return dedupe(exact)
+  // ADR-0103 checklist: a snapshot-style "to taste" item (no measurable
+  // quantity) still earns a row when the line names it EXACTLY. This is
+  // checked BEFORE the loose fallback below: an exact item name is a
+  // stronger claim than a shared modifier, and the fallback must never
+  // replace it with a different ingredient.
+  const exactUnmeasured = allowUnmeasured
+    ? items.filter(
+        (i) => i.ingredient_name.trim() && !measured(i) && mentionsIngredient(line, i.ingredient_name),
+      )
+    : []
+  if (exactUnmeasured.length > 0) return dedupe(exactUnmeasured)
   // Shortened-spelling fallback, still only when EXACTLY ONE line item
   // claims the matched spelling.
   const byToken = new Map<string, LineItem | null>()
   for (const item of measurable) {
     for (const token of nameCandidates(item.ingredient_name)) {
       if (!mentionsIngredient(line, token)) continue
+      // A shortened spelling embedded in a DIFFERENT ingredient phrase is
+      // not a mention of this item (recipe 10018's `coconut milk` vs
+      // `virgin coconut oil`). Full names are exempt: `mentionsIngredient`
+      // already checked the whole name on the measured-exact path.
+      if (token !== nameKey(item.ingredient_name) && embeddedInOtherIngredient(line, token, items)) {
+        continue
+      }
       byToken.set(token, byToken.has(token) ? null : item)
     }
   }
   const found = dedupe([...byToken.values()].filter((i): i is LineItem => i !== null))
   if (found.length > 0 || !allowUnmeasured) return found
-  // ADR-0103 checklist: a snapshot-style "to taste" item (no measurable
-  // quantity) still earns a row when the line names it EXACTLY, so an
-  // imprecise line can render the row from its own words. Never through the
-  // loose spellings: with no amount to check against, a head-noun guess is
-  // exactly the wrong-ingredient class this function refuses.
-  const unmeasured = items.filter(
-    (i) => i.ingredient_name.trim() && !(i.quantity.trim() && parseQuantity(i.quantity)),
+  // Loose spellings are NEVER used for an unmeasured item: with no amount
+  // to check against, a head-noun guess is exactly the wrong-ingredient
+  // class this function refuses.
+  return dedupe(
+    items.filter(
+      (i) => i.ingredient_name.trim() && !measured(i) && mentionsIngredient(line, i.ingredient_name),
+    ),
   )
-  return dedupe(unmeasured.filter((i) => mentionsIngredient(line, i.ingredient_name)))
 }
 
 /**

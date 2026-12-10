@@ -83,6 +83,18 @@ describe('matchLineItems', () => {
     // head-noun guess is exactly the wrong-ingredient class.
     expect(matchLineItems('add a splash of oil', [item('', 'virgin coconut oil')], true)).toEqual([])
   })
+
+  test('an exact unmeasured name outranks a loose measured modifier', () => {
+    // Recipe 10018 step 5: `coconut milk` used to win via its `coconut`
+    // prefix and replace the oil instruction with a can of milk.
+    const items = [
+      item('1 ½ (398 ml) cans', 'coconut milk'),
+      item('', 'virgin coconut oil'),
+    ]
+    expect(
+      matchLineItems('3 tbsp virgin coconut oil', items, true).map((i) => i.ingredient_name),
+    ).toEqual(['virgin coconut oil'])
+  })
 })
 
 describe('measuredQuantity', () => {
@@ -281,6 +293,23 @@ describe('checklistChipsForLines match fallbacks (PR #133 generalized guarantee)
       { ...item('1 tsp', 'ginger powder'), id: 2 },
     ])
     expect(checklistChipsForLines(d, ['add ginger'], 1)).toEqual([])
+  })
+
+  test('a shared modifier never claims a different ingredient (recipe 10018)', () => {
+    const d = doc([item('1 ½ (398 ml) cans', 'coconut milk')])
+    expect(checklistChipsForLines(d, ['3 tbsp coconut oil'], 1)).toEqual([])
+    // A standalone shortened name still matches: `ginger root` -> `ginger`.
+    const ginger = doc([{ ...item('3 (2 ½ cm) pieces', 'ginger root'), id: 63911 }])
+    expect(checklistChipsForLines(ginger, ['3 (2 ½ cm) pieces ginger'], 1)[0]?.itemId).toBe(63911)
+  })
+
+  test('black pepper does not become bell pepper or red onion', () => {
+    const d = doc([
+      item('3', 'yellow bell peppers'),
+      item('1 ½ medium', 'red onions'),
+      item('', 'black pepper'),
+    ])
+    expect(checklistChipsForLines(d, ['½ tsp black pepper'], 1)).toEqual([])
   })
 
   test('a precise line with an unmeasured item keeps its prose (no row)', () => {
