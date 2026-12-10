@@ -210,4 +210,30 @@ describe('checklistChipsForLines (ADR-0103: the detail lines ARE the checklist)'
     expect(chip.ingredient).toBe('purple carrots')
     expect(chip.keyIngredient).toBe('carrots')
   })
+
+  test('household docs use the detail line's own amount, catalog docs do not', () => {
+    const split = {
+      ...doc([{ ...item('1000 g', 'all-purpose flour'), id: 900002001 }], 25),
+      id: 900002,
+    } as RecipeDoc
+    const lines = ['800 g all-purpose flour', '200 g all-purpose flour']
+    expect(checklistChipsForLines(split, lines, 1).map((c) => c.quantity)).toEqual([
+      '800 g',
+      '200 g',
+    ])
+    // The identity stays on the line item, so ticks do not move.
+    expect(checklistChipsForLines(split, lines, 1).map((c) => c.itemId)).toEqual([
+      900002001,
+      900002001,
+    ])
+    // Catalog docs (id < 900000) keep ADR-0103's line-item-total behavior.
+    const catalog = {
+      ...split,
+      id: 5995,
+    } as RecipeDoc
+    expect(checklistChipsForLines(catalog, lines, 1).map((c) => c.quantity)).toEqual([
+      '1000 g',
+      '1000 g',
+    ])
+  })
 })

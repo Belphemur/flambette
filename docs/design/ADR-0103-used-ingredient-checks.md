@@ -188,3 +188,16 @@ state-semantics change over an accepted design, not a new surface.
 - **SOLID** — the clear lives on the one `recordCook()` path (ADR-0083's
   convergence ruling), so the session-finish rule has exactly one
   owner; the TTL check has one owner (the shared accessor).
+
+## Amendment (2026-12-09, PR #133 severity fixes — household per-step amounts)
+
+Decision 3's "amount ALWAYS comes from the line item" is narrowed for HOUSEHOLD recipes only
+(`RecipeDoc.id >= USER_RECIPE_ID_BASE`, 900 000). A user recipe can author ONE line item that is
+split over several steps (the Liège waffles' `1000 g all-purpose flour` is used as `800 g` +
+`200 g` + `200 g`); ADR-0022's per-step detail lines are that recipe's measured contract. When a
+matched detail line carries its own leading amount, the check row renders THAT line's amount,
+scaled through `scaleStepLine` — the same step-text vocabulary — and keeps the matched item's
+`itemId` / base `keyIngredient`, so the `stepIndex:lineIndex:base-nameKey` identity is unchanged.
+Catalog docs (id < 900 000) keep the original line-item-total behavior byte-for-byte; this is
+not a new rendering surface and does not relax the no-invented-quantity rule (a row still
+exists only when a line item matches).

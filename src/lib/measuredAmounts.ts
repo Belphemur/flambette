@@ -15,6 +15,12 @@
  * - ADR-0022's original narrow rule (imprecise prose only) stays in
  *   `measuredChipsForLines`; ADR-0103's interactive checklist widens it to
  *   every matched line via `checklistChipsForLines`.
+ * - For HOUSEHOLD recipes only, a matched detail line that carries its own
+ *   leading amount wins over the line-item total (ADR-0022's per-step
+ *   measured contract): a user recipe splits one line item across steps
+ *   (800 g + 200 g + 200 g flour out of a 1000 g line item), and the line
+ *   item's total is NOT the amount used by that step. Catalog docs keep
+ *   ADR-0103's line-item-total behavior byte-for-byte.
  * - Container units take ADR-0017's path (ceil-merged, not divided);
  *   spoon/count units keep ADR-0009's linear (seasoning-aware) scaling.
  *   Both are imported, never re-implemented here.
@@ -23,9 +29,10 @@
 import { containerContribution, formatContainerQuantity, parseContainerQuantity } from './containers'
 import { nameKey } from './grocery'
 import { formatMetricAmount, parseQuantity } from './quantity'
-import { scaleSeasoningAware } from './recipe'
+import { scaleSeasoningAware, scaleStepLine } from './recipe'
 import { localizeQuantity, type UnitSystem } from './units'
 import type { LineItem, RecipeDoc } from './types'
+import { USER_RECIPE_ID_BASE } from './userRecipes'
 
 export interface MeasuredChip {
   /** Index of the step's detail line this chip belongs to. */
@@ -111,6 +118,30 @@ export function matchLineItems(line: string, items: LineItem[]): LineItem[] {
   return [...byHead.values()].filter((i): i is LineItem => i !== null)
 }
 
+/** The matched detail line's own amount at factor 1, or null when it opens
+ * with no parseable quantity (`juice of ¾ lemon`, `Rise: 15 minutes`).
+ * `scaleStepLine` keeps the authored text verbatim at factor 1; only the
+ * amount token (not the ingredient name that follows it) is needed here.
+ */
+function ownStepQuantity(text: string, factor: number): string | null {
+  const parsed = parseQuantity(text)
+  if (!parsed) return null
+  const scaled = scaleStepLine(text, 1, factor, factor)
+  // `parsed.unit` is the REST of the line (e.g. `tsp salt`); `scaleStepLine`
+  // prints only the FIRST token as the unit, so recover the amount by
+  // stripping the rest verbatim, not by subtracting its full length.
+  const rest = parsed.unit.split(/\s+/).slice(1).join(' ')
+  if (!rest) return scaled.trim()
+  const suffix = ` ${rest}`
+  return scaled.trimEnd().endsWith(suffix)
+    ? scaled.trimEnd().slice(0, -suffix.length)
+    : scaled.trim()
+}
+
+function stepLineIsMeasured(text: string): boolean {
+  return parseQuantity(text) !== null
+}
+
 /**
  * A line item's measured quantity at the current servings factor. At the
  * authored servings the AUTHORED text is kept verbatim (ADR-0017); above
@@ -144,9 +175,15 @@ export function measuredQuantity(item: LineItem, factor: number, base: number): 
  * ingredient with a measured line item. Detail lines keep their order,
  * and a line naming TWO imprecise ingredients yields two chips.
  *
- * `system` (ADR-0047) localizes the chip's quantity for DISPLAY only — the
- * quantity itself is derived from `doc.line_items`, which stays canonical
+ * `system` (ADR-0047) localizes the chip's quantity for DISPLAY only —
+ * the quantity itself is derived from `doc.line_items`, which stays canonical
  * metric. `dual` (the default) keeps the transform the identity.
+ *
+ * The `household` flag (ADR-0022): for a user-recipe doc, a matched detail
+ * line that parses a leading amount supplies the chip's quantity — scaled
+ * through `scaleStepLine`, the SAME grammar the cooking view applies to the
+ * detail line itself. The matched line item still supplies the name, id and
+ * base identity, so a tick keeps its `stepIndex:lineIndex:base-nameKey` key.
  */
 function chipsForLines(
   doc: RecipeDoc,
@@ -155,6 +192,7 @@ function chipsForLines(
   system: UnitSystem,
   baseDoc: RecipeDoc | undefined,
   impreciseOnly: boolean,
+  household = false,
 ): MeasuredChip[] {
   const items = doc.line_items ?? []
   if (items.length === 0) return []
@@ -170,8 +208,16 @@ function chipsForLines(
   detailLines.forEach((line, lineIndex) => {
     const text = line.trim()
     if (!text || (impreciseOnly && !isImpreciseLine(text))) return
+    // ADR-0022: a household recipe's per-step detail line is its measured
+    // contract. When it carries a leading amount, render THAT (scaled) rather
+    // than the line-item total — the split flour lines are the motivating
+    // case. Catalog docs (id < base) never enter this branch.
+    const ownQuantity =
+      household && stepLineIsMeasured(text)
+        ? ownStepQuantity(text, factor)
+        : null
     for (const item of matchLineItems(text, items)) {
-      const quantity = measuredQuantity(item, factor, doc.serving_count)
+      const quantity = ownQuantity ?? measuredQuantity(item, factor, doc.serving_count)
       if (!quantity) continue
       const rendered = localizeQuantity(quantity, system)
       const name = item.ingredient_name.trim()
@@ -218,5 +264,5 @@ export function checklistChipsForLines(
   system: UnitSystem = 'dual',
   baseDoc?: RecipeDoc,
 ): MeasuredChip[] {
-  return chipsForLines(doc, detailLines, factor, system, baseDoc, false)
+  return chipsForLines(doc, detailLines, factor, system, baseDoc, false, doc.id >= USER_RECIPE_ID_BASE)
 }
