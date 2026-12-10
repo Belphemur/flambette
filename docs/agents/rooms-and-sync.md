@@ -89,9 +89,9 @@
   copy, cooked-history toggle, leave); there is no size ceiling, because
   a room link is the same length for any plan.
 - **Room sync**: whole-state last-write-wins keyed by `rev`; shared
-  state = `{plan, customItems, checked, cleared, customs, pantry,
+  state = `{plan, customItems, checked, cleared, clearedV2, customs, pantry,
   cookedHistory, filters, favorites, ratings, ratingTombstones,
-  qtyOverrides, planIdentity}` — the SAME THIRTEEN keys the relay's per-store storage
+  qtyOverrides, substitutionChoices, planIdentity}` — the SAME FIFTEEN keys the relay's per-store storage
   knows as `SYNCED_STORES`
   (ADR-0088 §6 cross-checks the two vocabularies; adding a key without a
   migration and a `SYNCED_STORES` entry is exactly the drift the gate
@@ -123,6 +123,14 @@
   empty map IS the household's answer), OPTIONAL on the wire (an older
   peer sends no key and keeps its own — absence is never a wipe), and
   the receiver re-runs `normalizeQtyOverrides` through `replaceAll`.
+  `substitutionChoices` is the ADR-0108 household pick map (base-name key →
+  chosen substitute name): plain whole-state LWW like `customs`/`pantry`,
+  emitted ALWAYS (an empty map is a real answer, so every ingredient shows
+  its default), OPTIONAL on the wire (an older peer sends no key and keeps
+  its own — absence is never a wipe), and adopted through the store's
+  normalization funnel. A pick pushes immediately like the preference
+  stores; there are no tombstones because clearing a pick is a deleted key
+  in the whole map.
   The render side OWNS the orphan sweep: `useGroceryList` keeps each
   device's map aligned with the lines its OWN render still knows (a
   line that left every contributing meal releases its override; a line
@@ -189,4 +197,6 @@
   whose import RECONCILES per record, so an older backup cannot roll
   back a newer rating), `rating_tombstones.json` (ADR-0082) and
   `grocery-qty-overrides.json` (ADR-0100: the per-line quantity-override
-  map, validated as a non-empty key → non-empty string record).
+  map, validated as a non-empty key → non-empty string record) and
+  `substitution-choices.json` (ADR-0108: base-name key → non-empty chosen
+  substitute name; a backup without this file leaves current picks alone).

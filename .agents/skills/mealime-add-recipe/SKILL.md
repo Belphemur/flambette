@@ -205,8 +205,9 @@ while displaying the swapped name with a base-derived key (ADR-0103).
 
 MANDATORY PROBE (not just a grep): after regenerating, load the real doc and
 the real `swaps.json` in a scratch bun script, call
-`restrictedDocView(doc, index, [restrictionId])` and
-`groceryDisplayLines(doc, index, [restrictionId])`, and assert the expected
+`restrictedDocView(doc, index, {}, [restrictionId])` and
+`groceryDisplayLines(doc, index, {}, [restrictionId])` (ADR-0108: the grouped
+dictionary plus the household choice map), and assert the expected
 `to` names are displayed and the `from` names are gone while the quantity,
 line id and `keyName`/`keyIngredient` stay base-derived. Delete the scratch
 script afterwards. The grep is the coverage census:
@@ -233,7 +234,10 @@ under ../mealime-media/raw_profiles/restrictions/), rebuild with
 ArchiveFaithfulness golden classes — well-formedness and symmetry). Never
 hand-edit `swaps.json`: the updated `public/data/restrictions/` tree must be
 committed alongside the recipe so the runtime applies the substitution
-uniformly across every catalog doc and the household recipe.
+uniformly across every catalog doc and the household recipe. A substitute
+that does NOT exist upstream is added through the `curated` list of
+`scripts/substitution_review.json` (never by editing `swaps.json`), and it
+names the restriction slugs it is for.
 
 ## Pitfalls
 

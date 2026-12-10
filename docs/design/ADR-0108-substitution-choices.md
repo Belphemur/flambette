@@ -68,6 +68,16 @@ for (`restrictions`), and the Settings list and the views offer it only when
 one of those is active. Upstream pairings keep applying under any active
 restriction, as they do now.
 
+> Open question for the owner (2026-12-10, found while verifying this
+> record's implementation): because upstream pairings are not tied to a
+> restriction, a household whose ONLY active restriction is gluten-free sees
+> the Liège waffles with almond milk for milk and maple syrup for honey, which
+> are dairy-free and vegan substitutes. This is the behaviour the app already
+> had before this record. The build script reads the archive one restriction
+> at a time, so it can record on each substitute which restriction it came
+> from. Doing so would offer each substitute only under a restriction it
+> belongs to. Not decided; not part of this record's implementation.
+
 - Built by `scripts/build_restriction_dict.py`; never hand-edited.
 - An upstream pairing is emitted when it was used in at least 3 recipes, or
   when the reviewed source file lists it as a keep-exception. The reviewed
@@ -102,10 +112,13 @@ resolveSwap(index, fromName, choiceFor: (fromKey) => string | undefined): Substi
 
 ### 3. Storage: a household preference
 
-`src/stores/ui.ts` gains `substitutionChoices: Record<string, string>`
-(base-name key → chosen substitute name). It persists with the other ui
-settings and is registered in `STORE_SLICES` (`src/lib/backup.ts`,
-ADR-0013/0026) so it backs up and syncs across the household's devices.
+A new synced store, `src/stores/substitutionChoices.ts`, owns
+`substitutionChoices: Record<string, string>` (base-name key → chosen
+substitute name). It persists under `mealime-planner:v1:substitutionChoices`,
+is registered in `STORE_SLICES` (`src/lib/backup.ts`, ADR-0013/0026), and
+rides the room payload as an optional, whole-state-last-writer-wins key so
+the choice backs up AND syncs across the household's devices. The `ui`
+store is deliberately NOT the owner: it is not a synced store.
 
 ### 4. UI: choose where the restriction is set
 
@@ -128,6 +141,17 @@ flowchart LR
   F --> H["Shown on recipe, cooking, grocery"]
   G --> H
 ```
+
+### 2026-12-10 implementation note
+
+- Section 3 originally placed the choices in `src/stores/ui.ts`. That would
+  have made a household preference device-local: the ui store does not ride
+  the room payload. The implemented store is
+  `src/stores/substitutionChoices.ts` (persisted, backed up, synced via
+  `SharedState.substitutionChoices` and migration 006); the decision-log
+  line about reusing the ui settings store is superseded by that.
+- The resolver is called with the active ids by both dictionary views;
+  curated usability is checked against the slugs named in the data.
 
 ## Consequences
 
