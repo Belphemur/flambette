@@ -69,6 +69,15 @@ class IngredientDetailGoldens(unittest.TestCase):
                 f"empty entry for {nk}",
             )
 
+    def test_every_index_nameKey_is_accounted_for(self):
+        # CodeRabbit PRRT_kwDOUce2Ss7CnUvq: an index name may sit in `entries`
+        # (image and/or curated substitutes) or in `unmatched` (glyph
+        # fallback), but NEVER in neither — the generator's freshness check
+        # requires every indexed name to be accounted for. A name in both
+        # buckets is legacy baggage, not a failure of this coverage rule.
+        missing = self.index_keys - set(self.entries) - set(self.artifact["unmatched"])
+        self.assertEqual(missing, set(), f"index names missing from both buckets: {sorted(missing)[:10]}")
+
     def test_every_entry_key_is_a_real_index_nameKey(self):
         stray = set(self.entries) - self.index_keys
         self.assertEqual(stray, set(), f"entries with unknown nameKeys: {sorted(stray)[:10]}")

@@ -44,6 +44,12 @@ Usage:
     python3 scripts/fetch_ingredient_images.py           # fetch + derive
     python3 scripts/fetch_ingredient_images.py --offline # derive from raws only
     python3 scripts/fetch_ingredient_images.py --check   # committed artifact freshness
+    python3 scripts/fetch_ingredient_images.py --top-up --offline  # add only index keys missing from the committed artifact
+
+The committed artifact since the transparent-image campaign is a CURATED
+superset of this script's MealDB derivation (872 entries / 858 local webps).
+A full re-derive would delete those owner-authored images, so `--top-up`
+uses the same matcher/deriver but preserves every existing row and file.
 """
 
 from __future__ import annotations
@@ -257,7 +263,14 @@ def main() -> int:
         action="store_true",
         help="verify the committed artifact matches a fresh derivation",
     )
+    ap.add_argument(
+        "--top-up",
+        action="store_true",
+        help="add only index keys missing from the committed artifact, preserving curated rows/webps",
+    )
     args = ap.parse_args()
+    if args.check and args.top_up:
+        ap.error("--check and --top-up are mutually exclusive")
 
     os.makedirs(RAW_DIR, exist_ok=True)
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -306,6 +319,64 @@ def main() -> int:
     print(f"unmatched (glyph fallback): {len(unmatched)}")
     print(f"distinct mealdb images needed: {len(sources)}")
     print(f"review (first-token fallback, curate): {len(review)}")
+
+    if args.top_up:
+        # The artifact is the authority for EXISTING rows: the owner-curated
+        # transparent images are not reproducible from the MealDB raws. Only
+        # index keys in NEITHER bucket are derived here, so every indexed
+        # name ends up accounted for without rewriting curated work.
+        with open(ARTIFACT) as f:
+            committed = json.load(f)
+        with open(SUBS_TABLE) as f:
+            subs_table = json.load(f)["substitutions"]
+        accounted = set(committed.get("entries", {})) | set(committed.get("unmatched", []))
+        missing = [nk for nk in name_keys if nk not in accounted]
+        if not missing:
+            print("ingredient_detail.json already accounts for every index nameKey")
+            return 0
+        wanted = sorted({matched[nk][0] for nk in missing if nk in matched})
+        ok_sources: set[str] = set()
+        for source in wanted:
+            raw_path = os.path.join(RAW_DIR, f"{source}.png")
+            out_path = os.path.join(OUT_DIR, f"{source}.webp")
+            if os.path.exists(out_path):
+                # Already referenced by a curated row — never overwrite it.
+                ok_sources.add(source)
+                continue
+            if not os.path.exists(raw_path) and not args.offline:
+                fetch(IMG_URL.format(name=urllib.parse.quote(source)), raw_path)
+            if derive_webp(raw_path, out_path):
+                ok_sources.add(source)
+        new_entries: dict[str, dict] = {}
+        new_unmatched: list[str] = []
+        for nk in missing:
+            entry: dict = {}
+            hit = matched.get(nk)
+            if hit and hit[0] in ok_sources:
+                entry["image"] = f"img/ingredients/{hit[0]}.webp"
+            if nk in subs_table:
+                entry["substitutes"] = subs_table[nk]["subs"]
+            if entry:
+                new_entries[nk] = entry
+            else:
+                new_unmatched.append(nk)
+        committed["entries"] = {**committed.get("entries", {}), **new_entries}
+        entries = committed["entries"]
+        committed["unmatched"] = sorted(
+            set(committed.get("unmatched", [])) | set(new_unmatched)
+        )
+        committed["count"] = len(entries)
+        committed["withImages"] = sum(1 for e in entries.values() if "image" in e)
+        committed["withSubstitutes"] = sum(1 for e in entries.values() if "substitutes" in e)
+        committed["generatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with open(ARTIFACT, "w") as f:
+            json.dump(committed, f, indent=1, sort_keys=True)
+            f.write("\n")
+        print(
+            f"top-up: {len(new_entries)} entries, {len(new_unmatched)} glyph fallbacks "
+            f"({', '.join(missing)})"
+        )
+        return 0
 
     if not args.check:
         failed: list[str] = []

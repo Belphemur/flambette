@@ -8,6 +8,7 @@ artifact is a broken build).
 | Script | Output | Purpose |
 | --- | --- | --- |
 | `extract_ingredients.py` | `public/data/ingredients.json` | autocomplete index; census of the catalog PLUS a curated supplemental table (`gluten-free`, `lactose-free`, `dairy-free`, plant milks, everyday staples the recipes never name). A supplemental row is a filler, never an override: rows whose nameKey the catalog already produces are skipped. `--check` exits 1 on a stale/missing artifact; goldens: `scripts/test_extract_ingredients.py` (ADR-0052) |
+| `fetch_ingredient_images.py` | `public/data/ingredient_detail.json`, `public/img/ingredients/*.webp` | MealDB-derived image/substitute corpus (ADR-0099/0100). `--offline` re-derives from the raw archive; `--check` verifies a pure MealDB derivation; `--top-up --offline` adds ONLY index keys missing from the committed artifact using the same matcher/deriver, preserving owner-curated transparent images (the committed artifact is a curated SUPERSET of a fresh derivation). Goldens: `scripts/test_ingredient_detail.py` |
 | `fetch_ciquel.py` | `data/reference/` (gitignored) | dev tool: fetches the ANSES CIQUAL food-composition table (Zenodo 4770202) and diffs it against the index so the supplemental table can be reviewed. NOT consumed by the app; `bun run data:ciquel` prints the shoppable gaps (`uv run --with xlrd` — the English XLS is legacy BIFF8, unparseable by stdlib) |
 | `build_pack_index.py` | `public/data/pack_index.json` | planner ingredient footprint (ADR-0024) |
 | `verify_pack_index_parity.ts` | — | gates the Python builder against the TS it mirrors |
@@ -23,12 +24,21 @@ bun run data:ingredients  # rebuild ingredients.json (census + supplemental tabl
 bun run data:adr-index    # rebuild docs/design/index.md (the ADR index)
 bun run test:data         # goldens on every committed generated artifact
 python3 scripts/extract_ingredients.py --check   # stale-artifact gate (CI)
+python3 scripts/fetch_ingredient_images.py --top-up --offline  # account for new index keys without rewriting curated images
 python3 scripts/build_adr_index.py --check        # stale-index gate (CI)
 python3 scripts/build_adr_index.py --next         # next free ADR number
 python3 scripts/extract_timer_hints.py   # regen per-recipe .timer.json sidecars (idempotent, deletes stale)
 python3 scripts/test_extract_timer_hints.py  # 15 golden extraction cases
 python3 scripts/extract_recipe_types.py --check  # stale recipe_types.json gate
 ```
+
+Ingredient-detail top-up: a new `ingredients.json` nameKey must land in
+`ingredient_detail.json`'s `entries` or `unmatched` (golden-enforced). Do NOT
+hand-edit the artifact; run `--top-up --offline` (or the full derivation when
+the curated-image superset is intentionally being replaced). A full re-derive
+today would delete the owner-curated transparent webps, so `--top-up` is the
+safe path for index growth; it reuses existing webps instead of overwriting
+them.
 
 Catalog refresh (ADR-0043): `python3 scripts/sync_catalog.py` is the ONLY way
 the catalog grows. It pulls `get_builder_data` (token read from a FILE —
