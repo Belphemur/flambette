@@ -129,12 +129,19 @@
  },
  "unit": "per 100 g edible portion",
  "unitGrams": {
-  "baking soda": 4.8,
   "egg": 50.0,
   "large egg": 50.0,
-  "large eggs": 50.0,
+  "large eggs": 50.0
+ },
+ "spoonGrams": {
+  "baking soda": 4.8,
   "salt": 6.0
  },
+ "spoonUnits": [
+  "teaspoon",
+  "teaspoons",
+  "tsp"
+ ],
  "liquidDensity": {
   "cl": 10.0,
   "l": 1000.0,

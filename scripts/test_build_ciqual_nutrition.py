@@ -344,6 +344,33 @@ class NameKeyParity(unittest.TestCase):
             self.assertEqual(ciqual.name_key(key), key)
 
 
+class UnitConversions(unittest.TestCase):
+    """Spoon weights belong to `tsp` only; count/g conversions stay intact."""
+
+    def grams(self, quantity, name):
+        table = load_table()
+        return ciqual.line_item_grams(
+            {"quantity": quantity, "ingredient_name": name},
+            table["unitGrams"],
+            table["liquidDensity"],
+            table["spoonGrams"],
+        )
+
+    def test_teaspoon_weights_are_bound_to_tsp(self):
+        self.assertEqual(self.grams("2 tsp", "salt"), 12.0)
+        self.assertEqual(self.grams("½ tsp", "baking soda"), 2.4)
+
+    def test_unsupported_units_are_refused(self):
+        # A name-key weight must never silently convert a tablespoon.
+        self.assertIsNone(self.grams("1 tbsp", "salt"))
+        self.assertIsNone(self.grams("1 tbsp", "baking soda"))
+        self.assertIsNone(self.grams("1 tsp", "egg"))
+
+    def test_gram_and_count_conversions_are_unchanged(self):
+        self.assertEqual(self.grams("400 g", "all-purpose flour"), 400.0)
+        self.assertEqual(self.grams("3 large eggs", "egg"), 150.0)
+
+
 class CommittedArtifact(unittest.TestCase):
     """The artifact and the recipe agree, and `--check` is the gate that says so."""
 
