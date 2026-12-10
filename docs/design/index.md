@@ -12,7 +12,7 @@ flips the old one's Status; accepted records are never rewritten in place.
 
 ## In force
 
-The 88 accepted records below all still govern. Skim the ones
+The 89 accepted records below all still govern. Skim the ones
 near your change before proposing anything -- they encode *why* the
 architecture is shaped the way it is.
 
@@ -106,6 +106,7 @@ architecture is shaped the way it is.
 | [0105](ADR-0105-retire-pro-filter-and-branding.md) | The PRO filter and PRO branding are retired _(supersedes ADR-0054)_ | 2026-11-26 |
 | [0106](ADR-0106-restriction-dictionary-drops-fallback.md) | the restriction dictionary's drops no longer hide recipe lines | 2026-11-30 |
 | [0107](ADR-0107-container-fractions-below-base.md) | Container quantities scale fractionally below the authored servings | 2026-12-02 |
+| [0108](ADR-0108-substitution-choices.md) | Substitution choices — let a household pick among several substitutes | 2026-12-10 |
 
 ## Not in force
 
@@ -139,7 +140,6 @@ understand why the current shape is the shape.
 | [0083](ADR-0083-post-cook-prompt.md) | The post-cook prompt — rate and favourite when the meal is done | accepted (superseded in part) | 2026-10-12 |
 | [0087](ADR-0087-pantry-ingredient-search.md) | "Cook with what I have" — pantry ingredient search, Variant A inline row | accepted (superseded in part) | 2026-10-14 |
 | [0093](ADR-0093-timer-alarm-recurring-pitch.md) | Timer alarm — recurring escalating alert with per-timer pitch | accepted (superseded in part) | 2026-10-18 |
-| [0108](ADR-0108-substitution-choices.md) | Substitution choices — let a household pick among several substitutes | proposed | 2026-12-10 |
 
 ## Known numbering collisions
 

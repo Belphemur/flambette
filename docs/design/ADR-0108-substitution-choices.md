@@ -1,6 +1,6 @@
 # ADR-0108: Substitution choices — let a household pick among several substitutes
 
-Status: proposed (2026-12-10)
+Status: accepted (2026-12-10)
 
 ## Context
 
@@ -55,20 +55,30 @@ carries an ordered list of substitutes:
   "from": "butter, unsalted",
   "swaps": [
     { "to": "virgin coconut oil", "quantityRule": "verbatim", "count": 23 },
-    { "to": "extra virgin olive oil", "quantityRule": "verbatim", "count": 9 }
+    { "to": "extra virgin olive oil", "quantityRule": "verbatim", "count": 9 },
+    { "to": "margarine, unsalted", "quantityRule": "verbatim", "count": 0, "curated": true, "restrictions": ["dairy-free"] }
   ]
 }
 ```
 
+Today every substitute applies whenever ANY restriction is active: the list is
+not tied to a restriction. A curated substitute names the restrictions it is
+for (`restrictions`), and the Settings list and the views offer it only when
+one of those is active. Upstream pairings keep applying under any active
+restriction, as they do now.
+
 - Built by `scripts/build_restriction_dict.py`; never hand-edited.
-- A pairing is emitted only if it satisfies a real-substitute rule decided in
-  Q2 (count threshold and/or an explicit allowlist). The upstream noise
-  pairings are dropped at build time.
-- Curated additions (Q3) are entries the build script merges in from a
+- An upstream pairing is emitted when it was used in at least 3 recipes, or
+  when the reviewed source file lists it as a keep-exception. The reviewed
+  file also names pairings to remove whatever their count and curated
+  additions. The upstream noise pairings are dropped at build time.
+- A curated addition (Q3) is an entry the build script merges in from the
   reviewed source file, with a count of 0 and flagged `curated: true`.
-- The first entry in the list is the DEFAULT. It is the pairing upstream used
-  most, which is what the app shows today, so no household sees a change until
-  it picks.
+- The first entry in the list is the DEFAULT: the most-used substitute that
+  survives the rule above. For every ingredient where that is also the first
+  upstream row today, a household that has not picked sees no change. Where
+  the first upstream row was noise (today `vanilla extract`), the default
+  becomes the first real substitute.
 
 ### 2. Runtime: a substitution-choice override
 
@@ -99,8 +109,9 @@ ADR-0013/0026) so it backs up and syncs across the household's devices.
 ### 4. UI: choose where the restriction is set
 
 In `SettingsTab.vue`, under the dietary-restriction chips, a "Substitutes"
-list shows one row per ingredient that has more than one substitute for the
-ACTIVE restrictions. Each row is the ingredient name plus the alternatives as
+list shows one row per ingredient that has more than one usable substitute
+under the ACTIVE restrictions, curated ones included when one of their
+restrictions is active. Each row is the ingredient name plus the alternatives as
 segmented options; the default is selected first. Nothing is shown when no
 restriction is active or when every covered ingredient has a single option.
 
@@ -119,8 +130,8 @@ flowchart LR
 
 ## Consequences
 
-- A household can make the waffles with margarine or with coconut oil under
-  the same restriction.
+- A household with the Dairy-Free restriction can choose margarine instead of
+  coconut oil for butter, in every recipe that uses unsalted butter.
 - The grocery list and the cooking checklist follow the pick, because they
   read the same resolver.
 - The data format change touches every reader of `swaps.json`: the build
@@ -136,50 +147,53 @@ flowchart LR
 - The events path (catalog recipes that have an archived upstream rework) is
   unchanged.
 
-## Open questions
+## Resolved questions
 
-**Q1. Where does the household pick the substitute?**
-- (A) Settings only, next to the restriction chips — one place, one pick that
-  applies everywhere. Cost: you cannot change it while cooking.
-- (B) Also inline, on the recipe and in the cooking view, as a tap on the
-  substituted name that opens the same options. Cost: a second entry point to
-  build and test on three surfaces.
-- Recommendation: (A) now, with the resolver already centralised so (B) can be
-  added later without touching the data or the views.
+Decided by the owner on 2026-12-10.
 
-**Q2. What counts as a real substitute in the built list?**
-- (A) Keep every pairing with `count >= N` (proposed N = 3), ordered by count.
-  Cost: a few odd pairings with a count of 3 or more may remain.
-- (B) An explicit reviewed allowlist per `from` name in a source file; the
-  build keeps only listed pairings. Cost: every new pairing needs a review
-  line.
-- (C) Both: threshold by default, plus the allowlist for exceptions and
-  removals.
-- Recommendation: (C). It drops the measured noise (`salt`, `black pepper`,
-  `pure maple syrup` for fish sauce are all count 1) and keeps the common
-  alternates without a maintenance list.
+**Q1. Where does the household pick the substitute?** A preference setting in
+Settings, under the dietary-restriction chips. It is the only place the choice
+is made; the recipe, the cooking view and the grocery list show the result.
+The resolver is centralised, so an inline control can be added later without
+changing the data or the views.
 
-**Q3. Which curated entries are added for this release?**
-- Proposed: `butter, unsalted → margarine, unsalted` (dairy-free; the original
-  Liège waffle recipe is made with margarine) and `whole milk → lactose-free
-  milk`. Nothing else.
-- Cost: each curated name must exist in the ingredient dictionary so the
-  grocery aisle and the detail sheet resolve; unknown names land in "Other".
-  Measured now: `lactose-free butter` and `lactose-free milk` ARE in the
-  dictionary; `margarine, unsalted` is NOT, so it has to be added to the
-  dictionary (as the waffle recipe's own margarine row already was) or it
-  lands in the "Other" aisle.
-- Alternative: none for now; ship the mechanism with the upstream data only
-  and add curated entries one at a time later.
+**Q2. What counts as a real substitute in the built list?** Both rules apply:
+
+- a pairing is kept when upstream used it in at least 3 recipes;
+- a reviewed source file lists exceptions: pairings to remove whatever their
+  count, pairings to keep below the threshold, and curated additions.
+
+The reviewed list is needed, not optional: measured on the current data,
+`butter, unsalted → salt` and `all-purpose flour → black pepper` are upstream
+pairings, and `vanilla extract → natural almond butter` (count 1) is what the
+Liège waffles currently show under a restriction.
+
+**Q3. Which curated substitutes are added for this release?** Exactly one:
+`butter, unsalted → margarine, unsalted`. Margarine substitutes for butter
+only; it is never offered for milk. Nothing else is added.
+
+`margarine, unsalted` is not in the ingredient dictionary today, so the same
+change adds it there (the dictionary the grocery aisles and the detail sheet
+read), as a Dairy-aisle ingredient. An unknown substitute name would land in
+the "Other" aisle.
 
 **Q4. Are the choices shared with the household or kept on the device?**
-- (A) Shared: registered in `STORE_SLICES`, backed up and synced. One
-  household sees the same substitute on every device. Cost: a sync payload
-  entry.
-- (B) Device-local, like timer alerts. Cost: each device shows a different
-  substitute for the same recipe.
-- Recommendation: (A); the grocery list is shared, so the substitute it names
-  should be too.
+Shared. The choices are a household preference like the restriction chips
+themselves: persisted on the device, included in the backup, and synced to the
+household's other devices.
+
+## Decision log (coding-philosophy: DRY > SOLID > KISS)
+
+- One resolver decides the substitute for every surface (DRY). Three surfaces
+  each applying their own pick would drift, as the checklist and the grocery
+  list already did once on this PR.
+- The grouping and the noise removal live in the build script, not the runtime
+  (KISS): the client reads a ready list instead of filtering and sorting on
+  every load.
+- The choices reuse the existing settings persistence, backup slice and sync
+  path instead of a new store (DRY).
+- Substitutes are tied to a restriction in the data (see Decision 1): without
+  it a dairy-free margarine would be offered under an unrelated restriction.
 
 ## Alternatives considered
 
