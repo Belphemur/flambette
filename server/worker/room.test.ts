@@ -572,7 +572,7 @@ describe('per-store schema (ADR-0088 §2/§4)', () => {
     const ledger = await runInDurableObject(roomStub(room), (_i, state) =>
       state.storage.sql.exec('SELECT version, name FROM schema_migrations ORDER BY version').toArray(),
     )
-    expect(ledger).toHaveLength(5)
+    expect(ledger).toHaveLength(6)
   })
 
   it('the json_valid CHECK makes a corrupt store write fail AT WRITE TIME', async () => {
