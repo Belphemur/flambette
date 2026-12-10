@@ -8,7 +8,8 @@ When a dietary restriction is active, `src/lib/restrictions.ts` replaces the
 display name of a covered ingredient. Two paths exist (ADR-0056, ADR-0106):
 the per-recipe events path for catalog recipes, and the dictionary path
 (`public/data/restrictions/swaps.json`) for everything else, which since
-ADR-0056 decision 6 (reversed 2026-12-10) includes household recipes.
+ADR-0056 decision 6 (superseded in part by ADR-0109, PR #133) includes
+household recipes.
 
 The dictionary is a flat list of `{from, to, quantityRule, count}` rows, and
 `count` is how many upstream recipes used that pairing. Measured on the

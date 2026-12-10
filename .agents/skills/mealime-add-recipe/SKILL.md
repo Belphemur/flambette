@@ -179,7 +179,7 @@ it is exactly the fabrication ADR-0054 forbids.
   contributing food publishes it — partial sums never ship.
 - No "Mealime" wording in user-facing copy for household recipes.
 
-## Dietary Restrictions (ADR-0056 decision 6, reversed 2026-12-10 — the substitution dictionary)
+## Dietary Restrictions (ADR-0056 decision 6, superseded in part by ADR-0109 — the substitution dictionary)
 
 **ONE recipe per dish. Household recipes are IN the display mechanism.**
 The restriction artifacts under `public/data/restrictions/` are a split tree
@@ -191,7 +191,7 @@ rework, so it takes the DICTIONARY path (`restrictedDocView` /
 `groceryDisplayLines`) — never the `eventsDocView` / `eventsDisplayLines`
 path. It is never removed: a user id is not in any `removed/<slug>.json` or
 pair extras. Do NOT author a SEPARATE "dairy-free", GF, etc. duplicate: that
-was ADR-0056's old decision 6 and it is wrong.
+was ADR-0056's original decision 6, superseded in part by ADR-0109 (PR #133).
 
 **Name line items for the dictionary.** Compare each FINAL `LINE_ITEMS`
 name EXACTLY (normalized `nameKey` equality) against
