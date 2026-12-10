@@ -340,11 +340,25 @@ function chipsForLines(
   // Restriction views preserve the base line item IDs (drops remove rows,
   // swaps only rename them). Recover the ORIGINAL name by id so the ADR-0103
   // key is stable under a dietary-restriction toggle. Added lines have no
-  // base id and key on their own name.
+  // base id and key on their own name. Step prose is AUTHENTIC (ADR-0056
+  // decision 5): it still names the base ingredient, so matching uses that
+  // spelling while the chip DISPLAYS the swapped line name. Without this, a
+  // butter step under Dairy-Free either loses its row or matches the loose
+  // `butter` token of an unrelated `natural almond butter` line — a
+  // household waffle showed `500 g natural almond butter`.
   const baseNames = new Map<number, string>()
   for (const li of baseDoc?.line_items ?? []) {
     baseNames.set(li.id, li.ingredient_name.trim())
   }
+  // Object identity, not line id: id 0 is common in fixtures and the matched
+  // clone must map back to its OWN display item.
+  const displayByMatch = new Map<LineItem, LineItem>()
+  const matchItems: LineItem[] = items.map((li) => {
+    const base = baseNames.get(li.id)
+    const match = base && base !== li.ingredient_name ? { ...li, ingredient_name: base } : li
+    displayByMatch.set(match, li)
+    return match
+  })
   const chips: MeasuredChip[] = []
   detailLines.forEach((line, lineIndex) => {
     const text = line.trim()
@@ -359,15 +373,17 @@ function chipsForLines(
     // ADR-0103 checklist: a line item with no measurable quantity (a
     // snapshot-style "to taste" row) does not withdraw the row. `allowUnmeasured`
     // matches it by name; the amount then comes from the detail line below.
-    for (const item of matchLineItems(text, items, !impreciseOnly)) {
+    for (const matched of matchLineItems(text, matchItems, !impreciseOnly)) {
+      // `matched` carries the BASE name (the prose spelling); the display
+      // item carries the restriction's swapped name and the base quantity.
+      const item = displayByMatch.get(matched) ?? matched
       const measured = ownQuantity ?? measuredQuantity(item, factor, doc.serving_count)
       // A precise line keeps its prose: the prose already IS the amount, and
       // an empty line-item quantity has nothing better to show.
       if (measured === null && precise) continue
-      // Unmeasured item on an IMPRECISE line: render the row from the line's
-      // own amount words, verbatim — never invent an amount. The quantity may
-      // legitimately be empty when the line names no amount at all.
-      const quantity = measured ?? ownLineAmount(text, item.ingredient_name)
+      // Unmeasured item on an IMPRECISE line: strip the BASE name the prose
+      // actually uses, never the substitute name the user is shown.
+      const quantity = measured ?? ownLineAmount(text, matched.ingredient_name)
       const rendered = quantity ? localizeQuantity(quantity, system) : ''
       const name = item.ingredient_name.trim()
       chips.push({

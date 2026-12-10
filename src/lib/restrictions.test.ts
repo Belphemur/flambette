@@ -14,6 +14,7 @@ import {
   type LadderIndex,
 } from './restrictions'
 import { nameKey } from './grocery'
+import { USER_RECIPE_ID_BASE } from './userRecipes'
 
 /* ---------- Constants & test data ---------- */
 
@@ -498,6 +499,56 @@ describe('ADR-0106: real-artifact dictionary fallback vs per-recipe events', () 
     expect(names).not.toContain('garlic')
     expect(names).not.toContain('whole grain bread')
     expect(eventsDisplayLines(doc, idx, [1])!.map((r) => r.name)).not.toContain('garlic')
+  })
+})
+
+/* ---------- household recipe 900002 (ADR-0056 decision 6, reversed 2026-12-10) ---------- */
+
+describe('household Liège Waffles takes the dictionary display path', () => {
+  const doc = () => {
+    const payload = realFixture('user_recipes.json')
+    return payload.recipes.find((r: any) => r.meta.id === 900002).doc
+  }
+
+  test('the real 900002 doc swaps butter and milk under Dairy-Free', () => {
+    const base = doc()
+    const idx = realDictionaryIndex()
+    expect(base.id).toBe(900002)
+    expect(base.id).toBeGreaterThanOrEqual(USER_RECIPE_ID_BASE)
+    // A household recipe has no archived upstream rework: dictionary path,
+    // NEVER the per-recipe events path.
+    expect(eventsDocView(base, idx, [DF_ID])).toBeNull()
+    // Removal behaviour is unchanged: a user id is never in an upstream
+    // removed list, even when the real list is loaded.
+    idx.removed.set('dairy-free', realFixture('restrictions/removed/dairy-free.json').removed)
+    expect(isRemovedByRestriction(base.id, [DF_ID], idx)).toBe(false)
+
+    const view = restrictedDocView(base, idx, [DF_ID])
+    const names = view.line_items.map((l: any) => l.ingredient_name)
+    expect(names).toContain('virgin coconut oil')
+    expect(names).toContain('almond milk, unsweetened')
+    expect(names).not.toContain('butter, unsalted')
+    expect(names).not.toContain('whole milk')
+    // Quantities and line ids stay on the base line.
+    const fat = view.line_items.find((l: any) => l.ingredient_name === 'virgin coconut oil')
+    expect(fat.quantity).toBe('500 g')
+    expect(fat.id).toBe(base.line_items.find((l: any) => l.ingredient_name === 'butter, unsalted').id)
+
+    const rows = groceryDisplayLines(base, idx, [DF_ID])!
+    expect(rows.find((r) => r.name === 'virgin coconut oil')).toEqual(
+      expect.objectContaining({ keyName: nameKey('butter, unsalted'), keyIngredient: 'butter, unsalted' }),
+    )
+    expect(rows.find((r) => r.name === 'almond milk, unsweetened')).toEqual(
+      expect.objectContaining({ keyName: nameKey('whole milk'), keyIngredient: 'whole milk' }),
+    )
+  })
+
+  test('with no index, the base doc comes back untouched (same reference)', () => {
+    const base = doc()
+    expect(restrictedDocView(base, null, [DF_ID])).toBe(base)
+    expect(restrictedDocView(base, undefined, [DF_ID])).toBe(base)
+    expect(restrictedDocView(base, buildLadderIndex(), [DF_ID])).toBe(base)
+    expect(groceryDisplayLines(base, null, [DF_ID])).toBeNull()
   })
 })
 
