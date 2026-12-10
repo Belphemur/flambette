@@ -415,6 +415,11 @@ test('a dairy-free household can choose margarine for butter everywhere', async 
   // The cooking checklist matches on the BASE name by line id and shows
   // the resolved substitute name (measuredAmounts.ts household fix).
   await page.goto('/cooking/900002')
+  // Step 3 is where the waffle's butter detail line lives ("500 g butter,
+  // unsalted"); the checklist matches it by base name and line id.
+  await page.getByTestId('cook-next').click()
+  await page.getByTestId('cook-next').click()
+  await expect(page.getByTestId('step-counter')).toContainText('Step 3 / 7')
   await expect(
     page.getByTestId('measured-chip').filter({ hasText: 'margarine, unsalted' }),
   ).toBeVisible()
