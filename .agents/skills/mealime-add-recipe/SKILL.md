@@ -54,8 +54,9 @@ it is exactly the fabrication ADR-0054 forbids.
    densities into `LIQUID_DENSITY`. Then
    `CIQUAL_XML_DIR=<dir> python3 scripts/build_ciqual_nutrition.py`.
    Completion criterion: every ingredient resolves with no SystemExit.
-4. **Write an authoring script** mirroring
-   `scripts/add_user_recipe_pancake.py` (copy, rename). `LINE_ITEMS` as
+4. **Write an authoring script** mirroring the shared
+   `scripts/user_recipe_common.py` helpers (`build_doc`, `build_entry`,
+   macro fractions) and the two-variant waffle example. `LINE_ITEMS` as
    (quantity, ingredient_name) reusing the CATALOG's exact spelling so
    grocery lines merge; `INSTRUCTIONS` as (primary, secondary|None) —
    secondary lines carry the per-step measured amounts (ADR-0022). Derive
@@ -63,44 +64,23 @@ it is exactly the fabrication ADR-0054 forbids.
    through `recipe_nutrition()` (never transcribe). `meta.macros` are
    CALORIE FRACTIONS summing to 1.0, not grams.
    Completion criterion: script exits 0; fractions sum to 1.0.
-4a. **Dietary-restriction substitution check (MANDATORY, every recipe).**
-   The recipe's ingredient lines decide what the restriction runtime can
-   do with it, so this is a recipe-authoring step, not an afterthought:
-   - Run the dictionary grep against the FINAL line-item names:
-     `jq -r '.swaps[].from' public/data/restrictions/swaps.json | sort -u`
-     and compare each of your names EXACTLY (the runtime matches on the
-     normalized nameKey for equality — a grep that only shows a substring
-     hit, `butter` → `butter, unsalted`, is NOT a match).
-   - PREFER a covered name over a synonymous one ("butter, unsalted" not
-     "unsalted butter"; "all-purpose flour" not "flour") when both name the
-     same thing — the swap then applies for free.
-   - COHERENCE RULE: a swap only rewrites the ingredient LINE, never the
-     step prose. Only put a recipe's line item under a covered name when
-     the steps do not depend on the replaced substance being that
-     ingredient (a batter's flour is structural — a "gluten-free flour"
-     line while the steps still work the dough the same way is fine; but
-     if a step text says "butter", do not cover the line). If the prose
-     names the substance, either leave the line uncovered or generalize
-     the prose to point at the checklist.
-   - If the recipe is MEANT to work under a restriction (dairy-free,
-     gluten-free, …), author the restricted variant as a SEPARATE recipe
-     (own id, own doc, same steps) whose line items use the dictionary's
-     `to` ingredients — a runtime transform can never produce a user-recipe
-     variant (ADR-0056 option C). Do NOT invent a substitution hardcoded
-     in one recipe: a new substitution belongs in the dictionary (see the
-     Dietary Restrictions section below). The restricted variant's line
-     item SHOULD name the real product the variant means (e.g.
-     "margarine, unsalted" for a dairy-free waffle) even when the
-     dictionary's `to` would say something else — the variant is an
-     authored recipe, and the substitution dict is a runtime mechanism
-     for the OTHER recipes, not its author — but record the why in the
-     CIQUAL `choice:` (or a code comment) so the divergence from the
-     `to` name is reviewable.
-   - A restriction-ingredient the dictionary does not cover
-     ("margarine, unsalted") should still get its store aisle right:
-     extend the Dairy keyword list in BOTH `scripts/extract_ingredients.py`
-     (the index category) and `src/lib/sections.ts` `bucketFor` (the
-     grocery render) when you add such a name, or the item lands in
+4a. **Dietary-restriction substitution check (MANDATORY, every recipe).
+   PROCEDURE only — the policy lives in "Dietary Restrictions" below.**
+   - Run the dictionary grep against the FINAL line-item names and compare
+     each EXACTLY (the runtime compares normalized nameKeys for equality;
+     a substring hit is not a match):
+     `jq -r '.swaps[].from' public/data/restrictions/swaps.json | sort -u`.
+   - PREFER a covered name when one names the same product (ADR-0056 §6);
+     record the why in the CIQUAL choice when a deliberately restricted
+     variant names a different real product instead.
+   - A swap rewrites the displayed ingredient LINE only; the step prose
+     stays authentic BY DESIGN (ADR-0056 decision 5, resolved qodo thread
+     2). A covered line with food-naming prose is expected, not a defect;
+     generalizing the prose is an optional readability choice the author
+     may make, never a coverage gate.
+   - Fix the store aisle when introducing a name the dictionary does not
+     cover: extend BOTH the `HEURISTIC` list in `scripts/extract_ingredients.py`
+     and `bucketFor` keywords in `src/lib/sections.ts`, or the item lands in
      "Other".
    Completion criterion: you can state, for every line item, whether the
    dictionary covers it — and either it does, or you recorded why not.
@@ -133,9 +113,10 @@ it is exactly the fabrication ADR-0054 forbids.
      ("knead the first flour amount…", not "knead 800 g of flour") — at
      any serving count other than the authored one a hardcoded prose
      number contradicts the scaled checklist.
-   - YIELD ARITHMETIC: `serving_count` must equal the total batch mass
-     divided by the stated piece weight — verify the division
-     (2 898 g ÷ 145 g = 20, not 25) before pinning either number.
+   - YIELD ARITHMETIC: batch mass ÷ piece weight rounds to `serving_count`
+     (2 898 g ÷ 115 g ≈ 25); the prose's piece count and weight must be
+     that same pair — re-derive nutrition after the count is fixed. A
+     serving-dependent piece count must never be hardcoded in step prose.
    Completion criterion: no step is pure waiting with nothing to do
    alongside it when a real parallel task exists.
 5. **Images**: center-crop square → `300×300` thumbnail and `600×600`
@@ -175,9 +156,10 @@ it is exactly the fabrication ADR-0054 forbids.
 
 - Id band: `USER_RECIPE_ID_BASE = 900_000`; allocate via `nextUserRecipeId`
   semantics (python loaders enforce the band + duplicate gates loudly).
-- Servings: the authored batch size is DATA (pancake = 8); RecipeDetail
-  seeds user recipes at their authored count, Mealime ones at
-  `ui.defaultServings`.
+- Servings: ALL recipes seed via `planServingsFor` (the plan entry, else
+  `ui.defaultServings`; fresh-install default 6). The authored `serving_count`
+  is artifact DATA — the scale factor's denominator only, never a first-open
+  serving count.
 - Display rounding: `humanizeAmount`/`humanizeScaledQuantity`
   (counts round DOWN: 2.25 eggs → 2; mass/volume → integer ≥5 units).
 - ONE scaler everywhere: `scaleQuantity` in `src/lib/recipe.ts`
@@ -196,20 +178,25 @@ restrictions/` — a split tree: index.json, swaps.json, removed/<slug>.json,
 pairs/<a>-<b>.json) is keyed by upstream `recipe_id` and sourced from
 upstream's own restricted renderings, so the mechanism can never produce a
 variant for a household recipe. A user recipe therefore stays visible under
-EVERY active restriction, and its ingredient text stays authentic.
+EVERY active restriction, and its ingredient text stays authentic. That
+means two things: a swap rewrites only the DISPLAYED ingredient LINE (the
+step prose stays as the author wrote it — ADR-0056 decision 5), and a
+restricted variant the author WANTS is a SEPARATE household recipe, not a
+runtime transform (ADR-0056 option C).
 
-If the author WANTS a restricted variant (say, a gluten-free version of the
-pancake), add it as a SEPARATE household recipe — upstream's own model:
-restricted variants are per-recipe authored docs, not a runtime transform.
-
-**Prefer dictionary-covered ingredient names.** When a household recipe is
-MEANT to work under a restriction (e.g. a gluten-free recipe), write its
-ingredient names so the runtime can substitute them automatically. The
-runtime matches each base line's nameKey against the dictionary's swaps
-(from → to) and renders the substitute name with the base quantity
-(verbatim). An ingredient the dictionary doesn't cover stays DISPLAYED as
-written — the restriction still filters the recipe FROM discovery (by
-removed), but lines whose names aren't in any swap pass through unchanged.
+**One authoring rule, stated once.** An authored restricted variant names
+the REAL product it means (e.g. `margarine, unsalted` for a dairy-free
+waffle), even when the dictionary's `to` would say something else — the
+variant is an authored recipe, and the substitution dict is a runtime
+mechanism for OTHER recipes, not its author. When choosing the name,
+PREFER a dictionary-covered name when it names the same product (ADR-0056
+§6); when it deliberately names a different real product, record the why
+in the CIQUAL `choice:` (or a code comment) so the divergence is reviewable.
+Do NOT invent a substitution hardcoded in one recipe: a new substitution
+belongs in the dictionary, so every catalog doc under that restriction gets
+it uniformly. Step 4a is the PROCEDURE that applies this rule: grep the
+dictionary (exact nameKey equality), prefer a covered name, record the why,
+fix the store aisle.
 
 The covered from ingredients are listed across `public/data/restrictions/
 swaps.json` (every restriction's swaps[].from). To check whether an ingredient is
@@ -237,9 +224,6 @@ just renders the raw name under the restriction — but a NEW substitution
 must flow through the dictionary so the runtime applies it uniformly across
 every catalog doc under that restriction, never just one recipe.
 
-Keep the surgical-edit rule: update only this section of the skill, don't
-rewrite the whole SKILL.md.
-
 ## Pitfalls
 
 - **Never hand-edit `user_recipes.json`.** The next authoring run
@@ -258,8 +242,8 @@ rewrite the whole SKILL.md.
 
 ## Verification
 
-- Preview: card + NEW badge, detail sheet seeded at authored servings with
-  authored amounts (no "2.3 large eggs"), cooking view chips + timers,
-  nutrition percentages sane.
+- Preview: card + NEW badge, detail sheet seeded at the plan/default
+  servings with correctly scaled amounts (no "2.3 large eggs"), cooking
+  view chips + timers, nutrition percentages sane.
 - `bun run data:verify` + `bun run test:data` clean on a FRESH checkout —
   they prove the committed table, not your local cache.
