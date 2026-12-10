@@ -10,8 +10,11 @@
  *
  * Hard rules:
  * - NEVER invent a quantity. A row exists ONLY when a line item matched
- *   the detail line; the amount is always that line item's measured
- *   quantity. A line with no match simply shows nothing.
+ *   the detail line. The amount is the line item's measured quantity when it
+ *   has one; when it does not (a snapshot-style "to taste" row) an IMPRECISE
+ *   line falls back to its OWN amount words verbatim (ADR-0103 addendum
+ *   2026-12-09), and a precise line keeps its prose. A line with no match
+ *   simply shows nothing.
  * - ADR-0022's original narrow rule (imprecise prose only) stays in
  *   `measuredChipsForLines`; ADR-0103's interactive checklist widens it to
  *   every matched line via `checklistChipsForLines`.
@@ -86,36 +89,102 @@ function isImpreciseLine(line: string): boolean {
   return parseQuantity(line) === null
 }
 
-/** The head noun of an ingredient name ("russet potato" → "potato"). */
-function headNoun(name: string): string {
+/**
+ * Name spellings one line item may legitimately be referred to by, most
+ * specific first: the full name, then a trailing-qualifier-stripped base
+ * name (`ginger root` → `ginger`, `brown lentils, dried` → `brown
+ * lentils`), then the head noun (`russet potato` → `potato`). Punctuation
+ * folds to spaces so `cumin, ground` also offers `cumin`. Used both to
+ * match a step line and to strip the matched name back out of it.
+ */
+function nameCandidates(name: string): string[] {
   const key = nameKey(name)
-  const parts = key.split(/\s+/).filter(Boolean)
-  return parts.length > 1 ? parts[parts.length - 1] : ''
+    .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+  if (!key) return []
+  const words = key.split(' ')
+  const out: string[] = []
+  const add = (token: string) => {
+    if (token.length >= 3 && !out.includes(token)) out.push(token)
+  }
+  add(key)
+  for (let n = words.length - 1; n >= 1; n--) add(words.slice(0, n).join(' '))
+  if (words.length > 1) add(words[words.length - 1])
+  return out
 }
 
 /**
  * The line items a detail line refers to, deduplicated by ingredient.
- * Full name matches win; a head noun ("a potato" → "russet potato") is
- * only accepted when UNAMBIGUOUS — otherwise we would attribute a number
- * to the wrong ingredient.
+ * Full name matches win; a shortened spelling (the head noun or a
+ * trailing-qualifier-stripped base name) is only accepted when
+ * UNAMBIGUOUS — otherwise we would attribute a mention to the wrong
+ * ingredient.
+ *
+ * `allowUnmeasured` (the ADR-0103 checklist) additionally matches snapshot-
+ * style "to taste" items by EXACT full name, so an imprecise line can still
+ * render a row from its own words (`chipsForLines`). The default keeps
+ * ADR-0022's narrow rule: only items with a measured quantity match.
  */
-export function matchLineItems(line: string, items: LineItem[]): LineItem[] {
-  const usable = items.filter((i) => i.quantity.trim() && parseQuantity(i.quantity))
+export function matchLineItems(
+  line: string,
+  items: LineItem[],
+  allowUnmeasured = false,
+): LineItem[] {
+  const measurable = items.filter((i) => i.quantity.trim() && parseQuantity(i.quantity))
   const dedupe = (list: LineItem[]) => {
     const seen = new Map<string, LineItem>()
     for (const item of list) seen.set(nameKey(item.ingredient_name), item)
     return [...seen.values()]
   }
-  const exact = usable.filter((i) => mentionsIngredient(line, i.ingredient_name))
+  const exact = measurable.filter((i) => mentionsIngredient(line, i.ingredient_name))
   if (exact.length > 0) return dedupe(exact)
-  // Head-noun fallback, only when exactly ONE line item carries it.
-  const byHead = new Map<string, LineItem | null>()
-  for (const item of usable) {
-    const head = headNoun(item.ingredient_name)
-    if (head.length < 3 || !mentionsIngredient(line, head)) continue
-    byHead.set(head, byHead.has(head) ? null : item)
+  // Shortened-spelling fallback, still only when EXACTLY ONE line item
+  // claims the matched spelling.
+  const byToken = new Map<string, LineItem | null>()
+  for (const item of measurable) {
+    for (const token of nameCandidates(item.ingredient_name)) {
+      if (!mentionsIngredient(line, token)) continue
+      byToken.set(token, byToken.has(token) ? null : item)
+    }
   }
-  return [...byHead.values()].filter((i): i is LineItem => i !== null)
+  const found = dedupe([...byToken.values()].filter((i): i is LineItem => i !== null))
+  if (found.length > 0 || !allowUnmeasured) return found
+  // ADR-0103 checklist: a snapshot-style "to taste" item (no measurable
+  // quantity) still earns a row when the line names it EXACTLY, so an
+  // imprecise line can render the row from its own words. Never through the
+  // loose spellings: with no amount to check against, a head-noun guess is
+  // exactly the wrong-ingredient class this function refuses.
+  const unmeasured = items.filter(
+    (i) => i.ingredient_name.trim() && !(i.quantity.trim() && parseQuantity(i.quantity)),
+  )
+  return dedupe(unmeasured.filter((i) => mentionsIngredient(line, i.ingredient_name)))
+}
+
+/**
+ * The detail line with the matched item's name stripped out — the line's
+ * own amount words, verbatim. Used when the matched item carries no
+ * measurable quantity, so an IMPRECISE detail line still gets a checkbox
+ * row without inventing an amount (ADR-0103 owner addendum 2026-12-09).
+ * A precise line keeps its prose (the prose already IS the amount).
+ */
+function ownLineAmount(text: string, itemName: string): string {
+  const haystack = text.toLowerCase()
+  let start = -1
+  let end = -1
+  for (const token of nameCandidates(itemName)) {
+    const at = haystack.indexOf(token)
+    if (at < 0) continue
+    if (start < 0 || at < start || (at === start && token.length > end - start)) {
+      start = at
+      end = at + token.length
+    }
+  }
+  if (start < 0) return ''
+  return `${text.slice(0, start)} ${text.slice(end)}`
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s,;:.–—-]+|[\s,;:.–—-]+$/g, '')
+    .trim()
 }
 
 /** The matched detail line's own amount at factor 1, or null when it opens
@@ -208,22 +277,29 @@ function chipsForLines(
   detailLines.forEach((line, lineIndex) => {
     const text = line.trim()
     if (!text || (impreciseOnly && !isImpreciseLine(text))) return
+    const precise = stepLineIsMeasured(text)
     // ADR-0022: a household recipe's per-step detail line is its measured
     // contract. When it carries a leading amount, render THAT (scaled) rather
     // than the line-item total — the split flour lines are the motivating
     // case. Catalog docs (id < base) never enter this branch.
-    const ownQuantity =
-      household && stepLineIsMeasured(text)
-        ? ownStepQuantity(text, factor)
-        : null
-    for (const item of matchLineItems(text, items)) {
-      const quantity = ownQuantity ?? measuredQuantity(item, factor, doc.serving_count)
-      if (!quantity) continue
-      const rendered = localizeQuantity(quantity, system)
+    const ownQuantity = household && precise ? ownStepQuantity(text, factor) : null
+    // ADR-0103 checklist: a line item with no measurable quantity (a
+    // snapshot-style "to taste" row) does not withdraw the row. `allowUnmeasured`
+    // matches it by name; the amount then comes from the detail line below.
+    for (const item of matchLineItems(text, items, !impreciseOnly)) {
+      const measured = ownQuantity ?? measuredQuantity(item, factor, doc.serving_count)
+      // A precise line keeps its prose: the prose already IS the amount, and
+      // an empty line-item quantity has nothing better to show.
+      if (measured === null && precise) continue
+      // Unmeasured item on an IMPRECISE line: render the row from the line's
+      // own amount words, verbatim — never invent an amount. The quantity may
+      // legitimately be empty when the line names no amount at all.
+      const quantity = measured ?? ownLineAmount(text, item.ingredient_name)
+      const rendered = quantity ? localizeQuantity(quantity, system) : ''
       const name = item.ingredient_name.trim()
       chips.push({
         lineIndex,
-        label: `measured: ${rendered} ${name}`,
+        label: `measured: ${rendered} ${name}`.trim(),
         quantity: rendered,
         ingredient: name,
         itemId: item.id,

@@ -70,6 +70,19 @@ describe('matchLineItems', () => {
   test('items without a measured quantity are never matched', () => {
     expect(matchLineItems('a splash of olive oil', [item('  ', 'olive oil')])).toEqual([])
   })
+
+  test('allowUnmeasured matches a snapshot item by EXACT name only', () => {
+    // The ADR-0103 checklist path opts in so an imprecise line can still
+    // render a row from its own words (PR #133 4968 oil case).
+    expect(
+      matchLineItems('about 3 tbsp virgin coconut oil', [item('', 'virgin coconut oil')], true).map(
+        (i) => i.ingredient_name,
+      ),
+    ).toEqual(['virgin coconut oil'])
+    // ...but never through a loose spelling: with no amount to check, a
+    // head-noun guess is exactly the wrong-ingredient class.
+    expect(matchLineItems('add a splash of oil', [item('', 'virgin coconut oil')], true)).toEqual([])
+  })
 })
 
 describe('measuredQuantity', () => {
@@ -235,5 +248,45 @@ describe('checklistChipsForLines (ADR-0103: the detail lines ARE the checklist)'
       '1000 g',
       '1000 g',
     ])
+  })
+})
+
+describe('checklistChipsForLines match fallbacks (PR #133 generalized guarantee)', () => {
+  test('a trailing-qualifier item name matches its base name (recipe 4968 ginger)', () => {
+    const d = doc([{ ...item('3 (2 ½ cm) pieces', 'ginger root'), id: 63911 }])
+    const chips = checklistChipsForLines(d, ['3 (2 ½ cm) pieces ginger'], 1)
+    expect(chips.map((c) => c.ingredient)).toEqual(['ginger root'])
+    // The amount is the line item's measured quantity, unchanged and honest.
+    expect(chips[0].quantity).toBe('3 (2 ½ cm) pieces')
+    expect(chips[0].itemId).toBe(63911)
+  })
+
+  test('an unmeasured "to taste" item renders from the line own words (recipe 4968 oil)', () => {
+    const d = doc([{ ...item('', 'virgin coconut oil'), id: 63907 }])
+    const chips = checklistChipsForLines(d, ['about 3 tbsp virgin coconut oil'], 1)
+    expect(chips).toHaveLength(1)
+    // Verbatim line words — never an invented amount — and the identity that
+    // keeps the ADR-0103 tick stable.
+    expect(chips[0]).toMatchObject({
+      quantity: 'about 3 tbsp',
+      ingredient: 'virgin coconut oil',
+      itemId: 63907,
+      keyIngredient: 'virgin coconut oil',
+    })
+  })
+
+  test('NEGATIVE: a shortened fragment matching two items yields no row', () => {
+    const d = doc([
+      { ...item('3 (2 ½ cm) pieces', 'ginger root'), id: 1 },
+      { ...item('1 tsp', 'ginger powder'), id: 2 },
+    ])
+    expect(checklistChipsForLines(d, ['add ginger'], 1)).toEqual([])
+  })
+
+  test('a precise line with an unmeasured item keeps its prose (no row)', () => {
+    // The catalog's normal "to taste" salt/spice rows: the prose already IS
+    // the amount, so the row must not duplicate it (probe regression guard).
+    const d = doc([{ ...item('', 'salt'), id: 18 }])
+    expect(checklistChipsForLines(d, ['¾ tsp salt'], 1)).toEqual([])
   })
 })
