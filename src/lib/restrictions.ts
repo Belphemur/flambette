@@ -193,10 +193,35 @@ async function fetchLadderJson<T>(
 }
 
 /**
+ * A cached copy of swaps.json can outlive a deploy (public/_headers gives
+ * it a 300-second TTL). The OLD artifact was a FLAT `{from, to}` list; the
+ * current one is GROUPED `{from, swaps:[{to, ...}]}`. Accepting the old rows
+ * would make `resolveSwap` dereference `group.swaps[0]` and throw on a
+ * restricted recipe (CodeRabbit PRRT_kwDOUce2Ss7CnUwM).
+ */
+function isGroupedSwaps(value: unknown): value is SwapGroup[] {
+  if (!Array.isArray(value)) return false
+  return value.every((row) => {
+    if (!row || typeof row !== 'object') return false
+    const group = row as Record<string, unknown>
+    return (
+      typeof group.from === 'string' &&
+      Array.isArray(group.swaps) &&
+      group.swaps.length > 0 &&
+      group.swaps.every((swap) => {
+        if (!swap || typeof swap !== 'object') return false
+        return typeof (swap as Record<string, unknown>).to === 'string'
+      })
+    )
+  })
+}
+
+/**
  * Ensure swaps.json is loaded into the index. Cached (no-op if already loaded).
- * A failed fetch leaves swaps as null (identity display) + is retried on the
- * next call. The file's `drops` field is loaded for archival completeness
- * only (ADR-0106); the fallback views apply swaps and ignore drops.
+ * A failed fetch — or a STALE flat artifact served from cache — leaves swaps
+ * as null (identity display) and is retried on the next call. The file's
+ * `drops` field is loaded for archival completeness only (ADR-0106); the
+ * fallback views apply swaps and ignore drops.
  */
 export async function ensureSwaps(
   index: LadderIndex,
@@ -204,11 +229,19 @@ export async function ensureSwaps(
   baseUrl: string,
 ): Promise<void> {
   if (index.swaps !== null || index.drops !== null) return
-  const doc = await fetchLadderJson<{ swaps: SwapGroup[]; drops: Record<string, DropEntry[]> }>(
+  const doc = await fetchLadderJson<{ swaps: unknown; drops: Record<string, DropEntry[]> }>(
     fetchImpl,
     `${baseUrl}data/restrictions/swaps.json`,
   )
   if (!doc) return
+  if (!isGroupedSwaps(doc.swaps)) {
+    // One warning per rejected document (not per row): the index stays
+    // unloaded so the next ladder call refetches once the cache expires.
+    console.warn(
+      '[restrictions] ignored stale swaps.json: expected grouped {from, swaps:[{to}]} entries; retrying on next activation',
+    )
+    return
+  }
   index.swaps = doc.swaps
   index.drops = doc.drops
 }

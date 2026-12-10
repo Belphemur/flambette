@@ -161,6 +161,72 @@ describe('ensureSwaps (ladder)', () => {
     expect(idx.swaps).toBeNull()
     expect(idx.drops).toBeNull()
   })
+
+  /**
+   * CodeRabbit PRRT_kwDOUce2Ss7CnUwM: a browser can hold the OLD flat
+   * swaps.json for 300s after a deploy. Reject it — leaving index.swaps
+   * null keeps every view on the base doc and lets the next call refetch.
+   */
+  test('a stale flat-format document leaves swaps null and is refetched on the next call', async () => {
+    const idx = buildLadderIndex()
+    let flatCalls = 0
+    let warnings = 0
+    const originalWarn = console.warn
+    console.warn = () => { warnings++ }
+    try {
+      const flatFetch = async () => {
+        flatCalls++
+        return new Response(
+          JSON.stringify({ swaps: [{ from: 'butter', to: 'margarine' }], drops: {} }),
+          { status: 200 },
+        )
+      }
+      await ensureSwaps(idx, flatFetch, '/')
+      expect(idx.swaps).toBeNull()
+      expect(idx.drops).toBeNull()
+      expect(warnings).toBe(1)
+      const doc = {
+        ...baseDocFixture(),
+        line_items: [{ id: 21, quantity: '500 g', ingredient_name: 'butter, unsalted' }],
+      }
+      expect(restrictedDocView(doc, idx, {}, [DF_ID]).line_items).toEqual(doc.line_items)
+
+      await ensureSwaps(
+        idx,
+        async () =>
+          new Response(JSON.stringify({ swaps: sampleSwaps, drops: sampleDrops }), { status: 200 }),
+        '/',
+      )
+      expect(flatCalls).toBe(1) // the stale document was NOT cached
+      expect(idx.swaps).toHaveLength(5)
+    } finally {
+      console.warn = originalWarn
+    }
+  })
+
+  test('a grouped document with an empty or malformed swaps array is rejected', async () => {
+    for (const swaps of [
+      [{ from: 'butter', swaps: [] }],
+      [{ from: 'butter', swaps: [{ to: 42 }] }],
+      [{ from: 7, swaps: [{ to: 'margarine' }] }],
+    ]) {
+      const idx = buildLadderIndex()
+      const originalWarn = console.warn
+      console.warn = () => {}
+      try {
+        await ensureSwaps(
+          idx,
+          async () => new Response(JSON.stringify({ swaps, drops: {} }), { status: 200 }),
+          '/',
+        )
+      } finally {
+        console.warn = originalWarn
+      }
+      expect(idx.swaps).toBeNull()
+      expect(idx.drops).toBeNull()
+    }
+  })
+
   test('a failed fetch is retried IN the call and populates on success', async () => {
     const idx = buildLadderIndex()
     let calls = 0
