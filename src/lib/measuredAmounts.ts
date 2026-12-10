@@ -22,8 +22,10 @@
  *   leading amount wins over the line-item total (ADR-0022's per-step
  *   measured contract): a user recipe splits one line item across steps
  *   (800 g + 200 g + 200 g flour out of a 1000 g line item), and the line
- *   item's total is NOT the amount used by that step. Catalog docs keep
- *   ADR-0103's line-item-total behavior byte-for-byte.
+ *   item's total is NOT the amount used by that step. Both callers hand us
+ *   lines that ALREADY passed through `scaleSteps`; the amount is extracted
+ *   verbatim, never scaled a second time. Catalog docs keep ADR-0103's
+ *   line-item-total behavior byte-for-byte.
  * - Container units take ADR-0017's path (ceil-merged, not divided);
  *   spoon/count units keep ADR-0009's linear (seasoning-aware) scaling.
  *   Both are imported, never re-implemented here.
@@ -32,7 +34,7 @@
 import { containerContribution, formatContainerQuantity, parseContainerQuantity } from './containers'
 import { nameKey } from './grocery'
 import { formatMetricAmount, parseQuantity } from './quantity'
-import { scaleSeasoningAware, scaleStepLine } from './recipe'
+import { scaleSeasoningAware } from './recipe'
 import { localizeQuantity, type UnitSystem } from './units'
 import type { LineItem, RecipeDoc } from './types'
 import { USER_RECIPE_ID_BASE } from './userRecipes'
@@ -187,24 +189,23 @@ function ownLineAmount(text: string, itemName: string): string {
     .trim()
 }
 
-/** The matched detail line's own amount at factor 1, or null when it opens
- * with no parseable quantity (`juice of ¾ lemon`, `Rise: 15 minutes`).
- * `scaleStepLine` keeps the authored text verbatim at factor 1; only the
- * amount token (not the ingredient name that follows it) is needed here.
+/** The lead amount of a detail line that has ALREADY been scaled by
+ * `scaleSteps` (both surfaces pass `scaleSteps(doc, factor).details`), or
+ * null when it opens with no parseable quantity (`juice of ¾ lemon`,
+ * `Rise: 15 minutes`). Only the amount token — never the ingredient name —
+ * is copied; re-scaling here would apply `factor` twice.
  */
-function ownStepQuantity(text: string, factor: number): string | null {
-  const parsed = parseQuantity(text)
+function ownStepQuantity(text: string): string | null {
+  const trimmed = text.trim()
+  const parsed = parseQuantity(trimmed)
   if (!parsed) return null
-  const scaled = scaleStepLine(text, 1, factor, factor)
-  // `parsed.unit` is the REST of the line (e.g. `tsp salt`); `scaleStepLine`
-  // prints only the FIRST token as the unit, so recover the amount by
-  // stripping the rest verbatim, not by subtracting its full length.
+  // `parsed.unit` is the REST after the lead amount (`tsp salt`): its
+  // FIRST word is the unit, the rest is the ingredient name. Strip only
+  // the name, keeping the unit and the scaled fraction glyph verbatim.
   const rest = parsed.unit.split(/\s+/).slice(1).join(' ')
-  if (!rest) return scaled.trim()
+  if (!rest) return trimmed
   const suffix = ` ${rest}`
-  return scaled.trimEnd().endsWith(suffix)
-    ? scaled.trimEnd().slice(0, -suffix.length)
-    : scaled.trim()
+  return trimmed.endsWith(suffix) ? trimmed.slice(0, -suffix.length) : trimmed
 }
 
 function stepLineIsMeasured(text: string): boolean {
@@ -249,10 +250,11 @@ export function measuredQuantity(item: LineItem, factor: number, base: number): 
  * metric. `dual` (the default) keeps the transform the identity.
  *
  * The `household` flag (ADR-0022): for a user-recipe doc, a matched detail
- * line that parses a leading amount supplies the chip's quantity — scaled
- * through `scaleStepLine`, the SAME grammar the cooking view applies to the
- * detail line itself. The matched line item still supplies the name, id and
- * base identity, so a tick keeps its `stepIndex:lineIndex:base-nameKey` key.
+ * line that parses a leading amount supplies the chip's quantity verbatim.
+ * Callers pass lines already scaled by `scaleSteps`, so the same grammar is
+ * shared by construction — no second scaling here. The matched line item
+ * still supplies the name, id and base identity, so a tick keeps its
+ * `stepIndex:lineIndex:base-nameKey` key.
  */
 function chipsForLines(
   doc: RecipeDoc,
@@ -279,10 +281,11 @@ function chipsForLines(
     if (!text || (impreciseOnly && !isImpreciseLine(text))) return
     const precise = stepLineIsMeasured(text)
     // ADR-0022: a household recipe's per-step detail line is its measured
-    // contract. When it carries a leading amount, render THAT (scaled) rather
-    // than the line-item total — the split flour lines are the motivating
-    // case. Catalog docs (id < base) never enter this branch.
-    const ownQuantity = household && precise ? ownStepQuantity(text, factor) : null
+    // contract. It is already scaled by the caller's `scaleSteps`, so render
+    // THAT amount rather than the line-item total — the split flour lines
+    // are the motivating case. Catalog docs (id < base) never enter this
+    // branch.
+    const ownQuantity = household && precise ? ownStepQuantity(text) : null
     // ADR-0103 checklist: a line item with no measurable quantity (a
     // snapshot-style "to taste" row) does not withdraw the row. `allowUnmeasured`
     // matches it by name; the amount then comes from the detail line below.

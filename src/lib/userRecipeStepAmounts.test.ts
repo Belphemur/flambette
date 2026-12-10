@@ -7,8 +7,9 @@ import type { LineItem, RecipeDoc } from './types'
 /**
  * ADR-0022/0103: in a household recipe the per-step detail line carries its
  * OWN measured amount (the line item is a total split across steps). The
- * shared `scaleSteps` vocabulary is the ONE scaler for those amounts, so the
- * checklist and the cooked-step text can never disagree.
+ * shared `scaleSteps` vocabulary is the ONE scaler for those amounts: both
+ * callers pass ALREADY-scaled details, so the checklist extracts that text
+ * verbatim and never scales a second time.
  */
 function userDoc(lineItems: LineItem[], servingCount = 25): RecipeDoc {
   return {
@@ -31,19 +32,24 @@ describe('household per-step amounts share the step scaler', () => {
     expect(userDoc([]).id).toBeGreaterThanOrEqual(USER_RECIPE_ID_BASE)
   })
 
-  test('detail-line amounts use the shared scaleSteps grammar', () => {
+  test('already-scaled detail amounts are copied, not scaled twice', () => {
     const doc = userDoc([
       { id: 900002001, quantity: '1000 g', ingredient_name: 'all-purpose flour' },
       { id: 900002009, quantity: '2 tsp', ingredient_name: 'salt' },
       { id: 900002011, quantity: '½ tsp', ingredient_name: 'baking soda' },
     ])
-    const factor = 0.8
-    const details = scaleSteps(doc, factor)[0]!.details
-    expect(details[0]).toBe('640 g all-purpose flour')
-    expect(details[4]).toBe('1 ¾ tsp salt')
-    expect(details[5]).toBe('½ tsp baking soda')
-    const chips = checklistChipsForLines(doc, details, factor)
-    expect(chips.map((c) => c.quantity)).toEqual(['512 g', '1 ½ tsp', '½ tsp'])
+    for (const [factor, flour, salt] of [
+      [0.8, '640 g', '1 ¾ tsp'],
+      [1, '800 g', '2 tsp'],
+      [1.2, '960 g', '2 ¼ tsp'],
+    ] as const) {
+      const details = scaleSteps(doc, factor)[0]!.details
+      expect(details[0]).toBe(`${flour} all-purpose flour`)
+      expect(details[4]).toBe(`${salt} salt`)
+      const chips = checklistChipsForLines(doc, details, factor)
+      // The unit stays with the amount; only the ingredient name is stripped.
+      expect(chips.map((c) => c.quantity)).toEqual([flour, salt, '½ tsp'])
+    }
   })
 
   test('at the authored servings the amounts are verbatim', () => {
