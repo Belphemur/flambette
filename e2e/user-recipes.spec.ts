@@ -82,14 +82,14 @@ test.describe('user recipes and the source filter (ADR-0054)', () => {
     const trigger = page.getByTestId('source-button')
     await expect(trigger).toContainText('All sources')
 
-    // NEW: only the household's own recipes — the pancake, and it is the
-    // ONLY one, so the grid must be exactly one card.
+    // NEW: only the household's own recipes — the pancake and the one
+    // Liège Waffles recipe the authoring script emits.
     await openSourceMenu(page)
     await page.getByTestId('source-option-new').click()
     await expect(trigger).toContainText('New')
-    // 3: the pancake + the two Liège waffle variants (900002/900003).
+    // 2: the pancake + the one Liège Waffles recipe (900002).
     const cards = page.locator('main article[data-test="recipe-card"]')
-    await expect(cards).toHaveCount(3)
+    await expect(cards).toHaveCount(2)
     await expect(cards.first()).toHaveAttribute('data-variant-id', String(PANCAKE_ID))
 
     // ADR-0105: the PRO option is retired — the menu offers exactly two
@@ -101,7 +101,7 @@ test.describe('user recipes and the source filter (ADR-0054)', () => {
     await page.keyboard.press('Escape')
 
     // All puts it back together with the catalog. The pancake rates 0, so
-    // it sorts to the BOTTOM of a 2,760-row grid and sits outside the
+    // it sorts to the BOTTOM of a 2,761-row grid and sits outside the
     // windowed render — search is how a person surfaces it, so that is how
     // the spec does too.
     await openSourceMenu(page)
@@ -194,9 +194,9 @@ test.describe('user recipes and the source filter (ADR-0054)', () => {
     const menu = page.getByTestId('mealtype-menu')
     await expect(menu).toBeVisible()
     // The committed recipe_types.json regenerated with the household's
-    // recipes: the pancake + the two Liège waffle variants = 154.
+    // recipes: the pancake + the one Liège Waffles recipe = 153.
     const breakfast = page.getByTestId('mealtype-option-Breakfast')
-    await expect(breakfast).toContainText('154')
+    await expect(breakfast).toContainText('153')
     await breakfast.click()
     await searchPancake(page)
     await expectZeroMealimeRequests(page)

@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-09T21:12:49",
- "count": 875,
+ "generatedAt": "2026-12-10T06:33:14",
+ "count": 874,
  "ingredients": [
   {
    "name": "2% milk",
@@ -2925,12 +2925,6 @@
    "unit": null
   },
   {
-   "name": "margarine, unsalted",
-   "nameKey": "margarine, unsalted",
-   "category": "Dairy, Cheese & Eggs",
-   "unit": "g"
-  },
-  {
    "name": "marinara sauce",
    "nameKey": "marinara sauce",
    "category": "Pasta & Sauces",
@@ -4182,7 +4176,7 @@
    "name": "salt",
    "nameKey": "salt",
    "category": "Baking & Spices",
-   "unit": "tsp"
+   "unit": "g"
   },
   {
    "name": "salted butter",

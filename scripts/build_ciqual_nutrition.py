@@ -323,25 +323,7 @@ INGREDIENT_MAP = {
             "D for the same database-label reason recorded on the granulated entry."
         ),
     },
-    "margarine, unsalted": {
-        "alim_code": "16615",
-        "choice": (
-            "Matière grasse végétale ou margarine, 80% MG, doux — UNSALTED "
-            "80%-fat margarine, the fat the original Liège recipe names, "
-            "matching the lactose-intolerant variant (a salted fat would "
-            "double-count the salt line, same rule as the butter entry). "
-            "The DAIRY-FREE line item keeps the dictionary's butter "
-            "swap-target RULE but deliberately does NOT reuse its "
-            "`virgin coconut oil` name: coconut oil is not a margarine — "
-            "it is solid at room temperature, differently flavoured and "
-            "chemically a very different fat — and this variant is an "
-            "authored recipe for an explicitly margarine-based dough "
-            "(ADR-0056 option C: the restriction decision is baked into "
-            "the recipe itself, never a runtime transform), so the "
-            "dictionary's swap is not consulted for it."
-        ),
-    },
-    "tap water": {
+        "tap water": {
         "alim_code": "18066",
         "choice": "Eau du robinet — the tap water half of the lukewarm milk-and-water liquid.",
         # CIQUAL grades tap water's protein row D (0 g). It is a REAL ZERO —
