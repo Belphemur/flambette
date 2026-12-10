@@ -48,7 +48,7 @@ IMAGE_BASE = "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/"
 
 CATEGORY = "Breakfast"
 COOKING_MINUTES = 60
-SERVING_COUNT = 20  # the batch makes ~20 pieces of 90-140 g (the source says 15-25)
+SERVING_COUNT = 25  # the batch is ~2.9 kg of dough: 25 pieces of ~115 g (the source says 15-25)
 
 # (quantity display string, ingredient_name). The names deliberately reuse the
 # frozen catalog's spelling so the grocery list MERGES with the staples the
@@ -61,7 +61,7 @@ SERVING_COUNT = 20  # the batch makes ~20 pieces of 90-140 g (the source says 15
 # milk row, and a fabricated one is exactly what the coverage rule forbids).
 BUTTER_LINE_ITEMS = [
     ("1000 g", "all-purpose flour"),
-    ("75 g", "active yeast"),
+    ("75 g", "fresh baker's yeast"),
     ("250 ml", "whole milk"),
     ("250 ml", "tap water"),
     ("50 g", "granulated sugar"),
@@ -76,7 +76,7 @@ BUTTER_LINE_ITEMS = [
 
 DAIRY_FREE_LINE_ITEMS = [
     ("1000 g", "all-purpose flour"),
-    ("75 g", "active yeast"),
+    ("75 g", "fresh baker's yeast"),
     ("500 ml", "tap water"),
     ("50 g", "granulated sugar"),
     ("2 large eggs", "egg"),
@@ -99,23 +99,24 @@ BUTTER_INSTRUCTIONS = [
         "250 ml whole milk\n250 ml tap water",
     ),
     (
-        "Make the yeast dough: knead 800 g of the flour with the yeast, the "
-        "lukewarm liquid, the sugar and the eggs into a smooth dough.",
-        "800 g all-purpose flour\n75 g active yeast\n50 g granulated sugar\n"
+        "Make the yeast dough: knead the first flour amount with the fresh baker's "
+        "yeast, the lukewarm liquid, the sugar and the eggs into a smooth dough "
+        "(amounts in the checklist below).",
+        "800 g all-purpose flour\n75 g fresh baker's yeast\n50 g granulated sugar\n"
         "2 large eggs",
     ),
     (
         "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of "
         "the dough ingredients and melt the butter gently so it is liquid "
         "and cooled by the time the rise is done.",
-        "15 minutes rise\n500 g butter, unsalted\n50 g honey\n200 g "
+        "Rise: 15 minutes\n500 g butter, unsalted\n50 g honey\n200 g "
         "all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking "
         "soda\n600 g pearl sugar",
     ),
     (
         "Enrich the dough: work in the melted butter, the honey, the "
-        "remaining 200 g of flour, the salt, the vanilla and the baking "
-        "soda.",
+        "remaining flour, the salt, the vanilla and the baking soda "
+        "(amounts in the checklist below).",
         "500 g melted butter\n50 g honey\n200 g all-purpose flour\n10 g "
         "salt\n10 ml vanilla extract\n3 g baking soda",
     ),
@@ -123,20 +124,20 @@ BUTTER_INSTRUCTIONS = [
         "Knead everything to a smooth dough — briefly: a short knead keeps "
         "the dough from turning elastic — and let it rise for 10 minutes in "
         "a lukewarm place. Meanwhile, preheat the waffle iron.",
-        "10 minutes rise",
+        "Rise: 10 minutes",
     ),
     (
         "Fold in the pearl sugar, then divide the dough into pieces of 90 to "
-        "140 g, depending on your waffle iron (20 pieces of about 115 g for "
+        "140 g, depending on your waffle iron (25 pieces of about 115 g for "
         "this batch).",
-        "600 g pearl sugar\n90-140 g per piece",
+        "600 g pearl sugar\nPiece weight: 90-140 g",
     ),
     (
         "Place a dough piece in the iron, let it rise in place for a "
         "moment, then bake until deep golden and caramelized — low heat for "
         "the large irons, high heat for irons with shallow grids. Serve "
         "warm straight from the iron.",
-        "90-140 g per waffle",
+        "Piece weight: 90-140 g",
     ),
 ]
 
@@ -149,23 +150,24 @@ DAIRY_FREE_INSTRUCTIONS = [
         "500 ml tap water",
     ),
     (
-        "Make the yeast dough: knead 800 g of the flour with the yeast, the "
-        "lukewarm water, the sugar and the eggs into a smooth dough.",
-        "800 g all-purpose flour\n75 g active yeast\n50 g granulated sugar\n"
+        "Make the yeast dough: knead the first flour amount with the fresh baker's "
+        "yeast, the lukewarm water, the sugar and the eggs into a smooth dough "
+        "(amounts in the checklist below).",
+        "800 g all-purpose flour\n75 g fresh baker's yeast\n50 g granulated sugar\n"
         "2 large eggs",
     ),
     (
         "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of "
         "the dough ingredients and melt the margarine gently so it is liquid "
         "and cooled by the time the rise is done.",
-        "15 minutes rise\n500 g margarine, unsalted\n50 g honey\n200 g "
+        "Rise: 15 minutes\n500 g margarine, unsalted\n50 g honey\n200 g "
         "all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking "
         "soda\n600 g pearl sugar",
     ),
     (
         "Enrich the dough: work in the melted margarine, the honey, the "
-        "remaining 200 g of flour, the salt, the vanilla and the baking "
-        "soda.",
+        "remaining flour, the salt, the vanilla and the baking soda "
+        "(amounts in the checklist below).",
         "500 g melted margarine\n50 g honey\n200 g all-purpose flour\n10 g "
         "salt\n10 ml vanilla extract\n3 g baking soda",
     ),
@@ -173,20 +175,20 @@ DAIRY_FREE_INSTRUCTIONS = [
         "Knead everything to a smooth dough — briefly: a short knead keeps "
         "the dough from turning elastic — and let it rise for 10 minutes in "
         "a lukewarm place. Meanwhile, preheat the waffle iron.",
-        "10 minutes rise",
+        "Rise: 10 minutes",
     ),
     (
         "Fold in the pearl sugar, then divide the dough into pieces of 90 to "
-        "140 g, depending on your waffle iron (20 pieces of about 115 g for "
+        "140 g, depending on your waffle iron (25 pieces of about 115 g for "
         "this batch).",
-        "600 g pearl sugar\n90-140 g per piece",
+        "600 g pearl sugar\nPiece weight: 90-140 g",
     ),
     (
         "Place a dough piece in the iron, let it rise in place for a "
         "moment, then bake until deep golden and caramelized — low heat for "
         "the large irons, high heat for irons with shallow grids. Serve "
         "warm straight from the iron.",
-        "90-140 g per waffle",
+        "Piece weight: 90-140 g",
     ),
 ]
 

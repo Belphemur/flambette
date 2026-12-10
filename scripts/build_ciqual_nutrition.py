@@ -278,13 +278,15 @@ INGREDIENT_MAP = {
         "alim_code": "11065",
         "choice": "Vanille, extrait alcoolique — the alcohol-based vanilla extract the recipe calls for.",
     },
-    "active yeast": {
+    "fresh baker's yeast": {
         "alim_code": "11010",
         "choice": (
-            "Levure de boulanger, compressée — FRESH compressed baker's yeast, "
-            "what a Liège dough actually uses (75 g of it is a fresh-yeast "
-            "quantity; dry yeast would be ~1/3 of that). NOT 11045 "
-            "(déshydratée) and NOT 11009 (alimentaire/nutritional yeast)."
+            "Levure de boulanger, compressée — FRESH compressed baker's "
+            "yeast (cake/cube yeast, the 75 g quantity the Liège recipe "
+            "asks for; dry yeast would be ~1/3 of that weight and the "
+            "line item names it so a shopper cannot buy the wrong "
+            "product). NOT 11045 (déshydratée) and NOT 11009 "
+            "(alimentaire/nutritional yeast)."
         ),
     },
     "honey": {
@@ -324,10 +326,19 @@ INGREDIENT_MAP = {
     "margarine, unsalted": {
         "alim_code": "16615",
         "choice": (
-            "Matière grase végétale ou margarine, 80% MG, doux — UNSALTED "
+            "Matière grasse végétale ou margarine, 80% MG, doux — UNSALTED "
             "80%-fat margarine, the fat the original Liège recipe names, "
             "matching the lactose-intolerant variant (a salted fat would "
-            "double-count the salt line, same rule as the butter entry)."
+            "double-count the salt line, same rule as the butter entry). "
+            "The DAIRY-FREE line item keeps the dictionary's butter "
+            "swap-target RULE but deliberately does NOT reuse its "
+            "`virgin coconut oil` name: coconut oil is not a margarine — "
+            "it is solid at room temperature, differently flavoured and "
+            "chemically a very different fat — and this variant is an "
+            "authored recipe for an explicitly margarine-based dough "
+            "(ADR-0056 option C: the restriction decision is baked into "
+            "the recipe itself, never a runtime transform), so the "
+            "dictionary's swap is not consulted for it."
         ),
     },
     "tap water": {

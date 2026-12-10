@@ -68,18 +68,40 @@ it is exactly the fabrication ADR-0054 forbids.
    do with it, so this is a recipe-authoring step, not an afterthought:
    - Run the dictionary grep against the FINAL line-item names:
      `jq -r '.swaps[].from' public/data/restrictions/swaps.json | sort -u`
-     (pipe through `grep -i` for your ingredients). Every hit is a line the
-     runtime can substitute when a restriction is active.
+     and compare each of your names EXACTLY (the runtime matches on the
+     normalized nameKey for equality — a grep that only shows a substring
+     hit, `butter` → `butter, unsalted`, is NOT a match).
    - PREFER a covered name over a synonymous one ("butter, unsalted" not
      "unsalted butter"; "all-purpose flour" not "flour") when both name the
      same thing — the swap then applies for free.
+   - COHERENCE RULE: a swap only rewrites the ingredient LINE, never the
+     step prose. Only put a recipe's line item under a covered name when
+     the steps do not depend on the replaced substance being that
+     ingredient (a batter's flour is structural — a "gluten-free flour"
+     line while the steps still work the dough the same way is fine; but
+     if a step text says "butter", do not cover the line). If the prose
+     names the substance, either leave the line uncovered or generalize
+     the prose to point at the checklist.
    - If the recipe is MEANT to work under a restriction (dairy-free,
      gluten-free, …), author the restricted variant as a SEPARATE recipe
      (own id, own doc, same steps) whose line items use the dictionary's
      `to` ingredients — a runtime transform can never produce a user-recipe
      variant (ADR-0056 option C). Do NOT invent a substitution hardcoded
      in one recipe: a new substitution belongs in the dictionary (see the
-     Dietary Restrictions section below).
+     Dietary Restrictions section below). The restricted variant's line
+     item SHOULD name the real product the variant means (e.g.
+     "margarine, unsalted" for a dairy-free waffle) even when the
+     dictionary's `to` would say something else — the variant is an
+     authored recipe, and the substitution dict is a runtime mechanism
+     for the OTHER recipes, not its author — but record the why in the
+     CIQUAL `choice:` (or a code comment) so the divergence from the
+     `to` name is reviewable.
+   - A restriction-ingredient the dictionary does not cover
+     ("margarine, unsalted") should still get its store aisle right:
+     extend the Dairy keyword list in BOTH `scripts/extract_ingredients.py`
+     (the index category) and `src/lib/sections.ts` `bucketFor` (the
+     grocery render) when you add such a name, or the item lands in
+     "Other".
    Completion criterion: you can state, for every line item, whether the
    dictionary covers it — and either it does, or you recorded why not.
 4b. **Parallel steps (write dead time as prep time).** Recipes wait —
@@ -89,11 +111,31 @@ it is exactly the fabrication ADR-0054 forbids.
    - Fold the overlap into the prose: "Let the dough rise for 15 minutes.
      Meanwhile, weigh out the rest of the ingredients and melt the
      butter."
-   - A waiting step's secondary line still carries the wait itself
-     ("15 minutes rise") so the cooking view's timers stay honest.
+   - A waiting step's secondary line still carries the wait itself, but
+     PREFIX it so the step-line scaling parser does not mistake it for a
+     scalable ingredient: `"Rise: 15 minutes"`, not `"15 minutes rise"`
+     (a leading number scales with servings — "15 minutes" would render
+     as "7 ½ minutes" at ½ factor). Same for per-piece weights:
+     `"Piece weight: 90-140 g"`.
    - One action per step still holds: the "meanwhile" clause moves the
      NEXT step's prep INTO the wait, it does not merge two cooking
      actions into one step.
+   - TIMER HONESTY (household recipes): the cooking view's suggested
+     timers read `public/data/recipes/<id>.timer.json`, which
+     `scripts/extract_timer_hints.py` writes ONLY for frozen-catalog
+     docs — a household recipe gets NO sidecar, so its timed steps show
+     no suggested timer (the honest 404 affordance). Do not claim in the
+     prose that a timer will appear; if a timed household recipe needs
+     one, extending the extractor to `user_recipes.json` is its own
+     pipeline change.
+   - AMOUNT PLACEMENT: amounts that change with servings live ONLY in
+     the secondary (detail) lines; step prose must never restate one
+     ("knead the first flour amount…", not "knead 800 g of flour") — at
+     any serving count other than the authored one a hardcoded prose
+     number contradicts the scaled checklist.
+   - YIELD ARITHMETIC: `serving_count` must equal the total batch mass
+     divided by the stated piece weight — verify the division
+     (2 898 g ÷ 145 g = 20, not 25) before pinning either number.
    Completion criterion: no step is pure waiting with nothing to do
    alongside it when a real parallel task exists.
 5. **Images**: center-crop square → `300×300` thumbnail and `600×600`

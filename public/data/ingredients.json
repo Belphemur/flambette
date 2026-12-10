@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T08:23:10",
+ "generatedAt": "2026-12-09T19:46:18",
  "count": 875,
  "ingredients": [
   {
@@ -19,12 +19,6 @@
    "nameKey": "active dry yeast",
    "category": "Baking & Spices",
    "unit": null
-  },
-  {
-   "name": "active yeast",
-   "nameKey": "active yeast",
-   "category": "Baking & Spices",
-   "unit": "g"
   },
   {
    "name": "agave nectar",
@@ -1755,6 +1749,12 @@
    "unit": "ml"
   },
   {
+   "name": "fresh baker's yeast",
+   "nameKey": "fresh baker's yeast",
+   "category": "Baking & Spices",
+   "unit": "g"
+  },
+  {
    "name": "fresh basil",
    "nameKey": "fresh basil",
    "category": "Produce",
@@ -2927,7 +2927,7 @@
   {
    "name": "margarine, unsalted",
    "nameKey": "margarine, unsalted",
-   "category": "Other",
+   "category": "Dairy, Cheese & Eggs",
    "unit": "g"
   },
   {
