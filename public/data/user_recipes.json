@@ -208,7 +208,7 @@
     "rating_count": 0,
     "popularity": {},
     "calories": 414.08,
-    "sodium_mg": 213.53,
+    "sodium_mg": 238.24,
     "cooking_minutes": 60,
     "serving_count": 25,
     "ingredient_names": [
@@ -283,12 +283,12 @@
      {
       "id": 90000203,
       "primary_message": "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of the dough ingredients and melt the butter gently so it is liquid and cooled by the time the rise is done.",
-      "secondary_message": "Rise: 15 minutes\n500 g butter, unsalted\n50 g honey\n200 g all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking soda\n600 g pearl sugar"
+      "secondary_message": "Rise: 15 minutes\n500 g butter, unsalted\n50 g honey\n200 g all-purpose flour\n2 tsp salt\n10 ml vanilla extract\n½ tsp baking soda"
      },
      {
       "id": 90000204,
       "primary_message": "Enrich the dough: work in the melted butter, the honey, the remaining flour, the salt, the vanilla and the baking soda (amounts in the checklist below).",
-      "secondary_message": "500 g melted butter\n50 g honey\n200 g all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking soda"
+      "secondary_message": "500 g butter, unsalted, melted\n50 g honey\n200 g all-purpose flour\n2 tsp salt\n10 ml vanilla extract\n½ tsp baking soda"
      },
      {
       "id": 90000205,
@@ -297,7 +297,7 @@
      },
      {
       "id": 90000206,
-      "primary_message": "Fold in the pearl sugar, then divide the dough into pieces of 90 to 140 g, depending on your waffle iron (25 pieces of about 115 g for this batch).",
+      "primary_message": "Fold in the pearl sugar, then divide the dough into pieces of 90 to 140 g, depending on your waffle iron.",
       "secondary_message": "600 g pearl sugar\nPiece weight: 90-140 g"
      },
      {
@@ -349,7 +349,7 @@
      },
      {
       "id": 900002009,
-      "quantity": "10 g",
+      "quantity": "2 tsp",
       "ingredient_name": "salt"
      },
      {
@@ -359,7 +359,7 @@
      },
      {
       "id": 900002011,
-      "quantity": "3 g",
+      "quantity": "½ tsp",
       "ingredient_name": "baking soda"
      },
      {
@@ -384,10 +384,10 @@
      "iron": 0.71,
      "magnesium": 15.81,
      "manganese": 0.34,
-     "phosphorus": 82.23,
-     "potassium": 118.99,
+     "phosphorus": 82.24,
+     "potassium": 119.0,
      "protein": 6.68,
-     "sodium": 213.53,
+     "sodium": 238.24,
      "water": 33.05,
      "zinc": 0.64
     }
@@ -410,7 +410,7 @@
     "rating_count": 0,
     "popularity": {},
     "calories": 403.03,
-    "sodium_mg": 235.67,
+    "sodium_mg": 260.38,
     "cooking_minutes": 60,
     "serving_count": 25,
     "ingredient_names": [
@@ -484,12 +484,12 @@
      {
       "id": 90000303,
       "primary_message": "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of the dough ingredients and melt the margarine gently so it is liquid and cooled by the time the rise is done.",
-      "secondary_message": "Rise: 15 minutes\n500 g margarine, unsalted\n50 g honey\n200 g all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking soda\n600 g pearl sugar"
+      "secondary_message": "Rise: 15 minutes\n500 g margarine, unsalted\n50 g honey\n200 g all-purpose flour\n2 tsp salt\n10 ml vanilla extract\n½ tsp baking soda"
      },
      {
       "id": 90000304,
       "primary_message": "Enrich the dough: work in the melted margarine, the honey, the remaining flour, the salt, the vanilla and the baking soda (amounts in the checklist below).",
-      "secondary_message": "500 g melted margarine\n50 g honey\n200 g all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking soda"
+      "secondary_message": "500 g margarine, unsalted, melted\n50 g honey\n200 g all-purpose flour\n2 tsp salt\n10 ml vanilla extract\n½ tsp baking soda"
      },
      {
       "id": 90000305,
@@ -498,7 +498,7 @@
      },
      {
       "id": 90000306,
-      "primary_message": "Fold in the pearl sugar, then divide the dough into pieces of 90 to 140 g, depending on your waffle iron (25 pieces of about 115 g for this batch).",
+      "primary_message": "Fold in the pearl sugar, then divide the dough into pieces of 90 to 140 g, depending on your waffle iron.",
       "secondary_message": "600 g pearl sugar\nPiece weight: 90-140 g"
      },
      {
@@ -545,7 +545,7 @@
      },
      {
       "id": 900003008,
-      "quantity": "10 g",
+      "quantity": "2 tsp",
       "ingredient_name": "salt"
      },
      {
@@ -555,7 +555,7 @@
      },
      {
       "id": 900003010,
-      "quantity": "3 g",
+      "quantity": "½ tsp",
       "ingredient_name": "baking soda"
      },
      {
@@ -580,10 +580,10 @@
      "iron": 0.72,
      "magnesium": 15.25,
      "manganese": 0.34,
-     "phosphorus": 70.29,
-     "potassium": 105.96,
+     "phosphorus": 70.3,
+     "potassium": 105.98,
      "protein": 6.28,
-     "sodium": 235.67,
+     "sodium": 260.38,
      "water": 34.32,
      "zinc": 0.6
     }

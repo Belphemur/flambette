@@ -365,7 +365,20 @@ INGREDIENT_MAP = {
 # CIQUAL's own `Oeuf, cru` row is per 100 g of edible portion, so the whole-egg
 # figure is used here rather than a shell-inclusive weight. The error across
 # three eggs is a few grams — under 1% of the pancake's energy.
-UNIT_GRAMS = {"egg": 50.0, "large egg": 50.0, "large eggs": 50.0}
+#
+# A nameKey entry converts a SPOON quantity to grams (the unit "tsp" is not a
+# weight, so `line_item_grams` falls through to the nameKey after the g/ml
+# branches). Fine table salt is ~6 g per teaspoon (2 tsp ≈ 12 g); baking soda
+# is ~4.8 g per teaspoon (½ tsp ≈ 2.4 g). Both are documented approximations,
+# the same class as LIQUID_DENSITY below, and they let a recipe author salt and
+# leaven in spoons — the units the app's scaler renders exactly.
+UNIT_GRAMS = {
+    "egg": 50.0,
+    "large egg": 50.0,
+    "large eggs": 50.0,
+    "salt": 6.0,
+    "baking soda": 4.8,
+}
 
 # Liquid density for a volume->mass conversion, g/ml. Water-based liquids
 # (milk, stock, juice) are 1.00 to within 0.5%; this is a documented

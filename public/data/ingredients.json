@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-12-09T19:46:18",
+ "generatedAt": "2026-12-09T21:12:49",
  "count": 875,
  "ingredients": [
   {
@@ -240,7 +240,7 @@
    "name": "baking soda",
    "nameKey": "baking soda",
    "category": "Baking & Spices",
-   "unit": "g"
+   "unit": "tsp"
   },
   {
    "name": "balsamic glaze",
@@ -4182,7 +4182,7 @@
    "name": "salt",
    "nameKey": "salt",
    "category": "Baking & Spices",
-   "unit": "g"
+   "unit": "tsp"
   },
   {
    "name": "salted butter",

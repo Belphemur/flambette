@@ -22,8 +22,8 @@ The `nutrition` block is DERIVED from the committed CIQUAL table
 exactly the fabrication ADR-0054 forbids, and it would drift from the table
 the moment an ingredient changed.
 
-`addedAt` is passed in (the caller supplies the epoch ms) so re-running does
-not silently move the NEW badge's 30-day window forward.
+`ADDED_AT_MS` is the single source for `addedAt`; re-running does not
+silently move the NEW badge's 30-day window forward.
 """
 
 import json
@@ -35,13 +35,14 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 from build_ciqual_nutrition import recipe_nutrition, load_table  # noqa: E402
+from user_recipe_common import build_doc, build_entry  # noqa: E402
 
 # ADR-0054 reserves the 900 000+ band for household recipes. 900 001 is the
 # pancake; the waffles take the next two ids, butter first.
 BUTTER_ID = 900_002
 DAIRY_FREE_ID = 900_003
 # `recipe_id` is only used for display/lookup inside the app; the band keeps it
-# out of the frozen catalog's own range (max 4433) for the same reason.
+# out of the frozen catalog's own range (max 40 919) for the same reason.
 ADDED_AT_MS = 1_796_774_400_000  # 2026-12-09T00:00:00Z (the day the recipe was added)
 STEM = "user_recipe_liege-waffles_7d944a99"  # shared: one photo, the same dish
 IMAGE_BASE = "https://cdn-uploads.mealime.com/uploads/recipe/thumbnail/900/"
@@ -54,6 +55,17 @@ SERVING_COUNT = 25  # the batch is ~2.9 kg of dough: 25 pieces of ~115 g (the so
 # frozen catalog's spelling so the grocery list MERGES with the staples the
 # household already buys instead of showing a second "flour" line, and so the
 # CIQUAL table keys (which are nameKeys) resolve without a per-recipe map.
+#
+# SALT AND BAKING SODA ARE SPOON-BASED, NOT GRAMS. The catalog is authored in
+# ounce-derived grams, so the shared scaler quantizes a gram line to the ½-oz
+# grid and floors it at ½ oz, while the seasoning model caps `salt` at 4 of
+# its OWN unit. A `10 g salt` line therefore renders `4 g` on the grocery list
+# at EVERY factor, and a `3 g baking soda` line renders `14.2 g` at every
+# non-divisor factor — five times the leavening. Spoons use the ⅛-grid
+# grammar the runtime renders correctly: 2 tsp fine salt ≈ 12 g (the source's
+# 10 g ≈ 1.7 tsp, rounded to the honest spoon value) and ½ tsp baking soda
+# ≈ 2.4 g (≈ ¾ of the source's 3 g). The tsp→g weights live in
+# `build_ciqual_nutrition.UNIT_GRAMS`.
 #
 # The source's "5 dl of milk and water" is split 50/50 into its two real
 # lines so each carries a parseable, CIQUAL-convertible quantity. The dairy
@@ -68,9 +80,9 @@ BUTTER_LINE_ITEMS = [
     ("2 large eggs", "egg"),
     ("500 g", "butter, unsalted"),
     ("50 g", "honey"),
-    ("10 g", "salt"),
+    ("2 tsp", "salt"),
     ("10 ml", "vanilla extract"),
-    ("3 g", "baking soda"),
+    ("½ tsp", "baking soda"),
     ("600 g", "pearl sugar"),
 ]
 
@@ -82,115 +94,77 @@ DAIRY_FREE_LINE_ITEMS = [
     ("2 large eggs", "egg"),
     ("500 g", "margarine, unsalted"),
     ("50 g", "honey"),
-    ("10 g", "salt"),
+    ("2 tsp", "salt"),
     ("10 ml", "vanilla extract"),
-    ("3 g", "baking soda"),
+    ("½ tsp", "baking soda"),
     ("600 g", "pearl sugar"),
 ]
 
-# (primary_message, secondary_message | None). The secondary lines are the
-# per-step measured amounts ADR-0022's cooking view reads. Steps that can
-# overlap are written to say so ("meanwhile") — a waiting rise is prep time
-# for the next stage, never dead time.
-BUTTER_INSTRUCTIONS = [
-    (
-        "Warm the milk with the water until lukewarm — about 35°C (95°F), "
-        "body temperature: hotter kills the yeast.",
-        "250 ml whole milk\n250 ml tap water",
-    ),
-    (
-        "Make the yeast dough: knead the first flour amount with the fresh baker's "
-        "yeast, the lukewarm liquid, the sugar and the eggs into a smooth dough "
-        "(amounts in the checklist below).",
-        "800 g all-purpose flour\n75 g fresh baker's yeast\n50 g granulated sugar\n"
-        "2 large eggs",
-    ),
-    (
-        "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of "
-        "the dough ingredients and melt the butter gently so it is liquid "
-        "and cooled by the time the rise is done.",
-        "Rise: 15 minutes\n500 g butter, unsalted\n50 g honey\n200 g "
-        "all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking "
-        "soda\n600 g pearl sugar",
-    ),
-    (
-        "Enrich the dough: work in the melted butter, the honey, the "
-        "remaining flour, the salt, the vanilla and the baking soda "
-        "(amounts in the checklist below).",
-        "500 g melted butter\n50 g honey\n200 g all-purpose flour\n10 g "
-        "salt\n10 ml vanilla extract\n3 g baking soda",
-    ),
-    (
-        "Knead everything to a smooth dough — briefly: a short knead keeps "
-        "the dough from turning elastic — and let it rise for 10 minutes in "
-        "a lukewarm place. Meanwhile, preheat the waffle iron.",
-        "Rise: 10 minutes",
-    ),
-    (
-        "Fold in the pearl sugar, then divide the dough into pieces of 90 to "
-        "140 g, depending on your waffle iron (25 pieces of about 115 g for "
-        "this batch).",
-        "600 g pearl sugar\nPiece weight: 90-140 g",
-    ),
-    (
-        "Place a dough piece in the iron, let it rise in place for a "
-        "moment, then bake until deep golden and caramelized — low heat for "
-        "the large irons, high heat for irons with shallow grids. Serve "
-        "warm straight from the iron.",
-        "Piece weight: 90-140 g",
-    ),
-]
+# ONE instruction template for both variants: steps 3-7 exist exactly once
+# here, so they cannot drift between the butter and dairy-free docs. Only the
+# genuinely different liquid lines (step 1-2) are authored per variant, and
+# the fat name is a parameter (`fat_display` = the full line-item spelling,
+# `fat_prose` = the short name the English prose uses).
+def build_instructions(warm_liquid, liquid_word, liquid_detail, fat_prose, fat_display):
+    """(primary_message, secondary_message) for one dough, fat parameterised."""
+    return [
+        (
+            f"Warm {warm_liquid} until lukewarm — about 35°C (95°F), "
+            "body temperature: hotter kills the yeast.",
+            liquid_detail,
+        ),
+        (
+            "Make the yeast dough: knead the first flour amount with the fresh baker's "
+            f"yeast, the lukewarm {liquid_word}, the sugar and the eggs into a smooth dough "
+            "(amounts in the checklist below).",
+            "800 g all-purpose flour\n75 g fresh baker's yeast\n50 g granulated sugar\n"
+            "2 large eggs",
+        ),
+        (
+            "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of "
+            f"the dough ingredients and melt the {fat_prose} gently so it is liquid "
+            "and cooled by the time the rise is done.",
+            f"Rise: 15 minutes\n500 g {fat_display}\n50 g honey\n200 g "
+            "all-purpose flour\n2 tsp salt\n10 ml vanilla extract\n½ tsp baking "
+            "soda",
+        ),
+        (
+            f"Enrich the dough: work in the melted {fat_prose}, the honey, the "
+            "remaining flour, the salt, the vanilla and the baking soda "
+            "(amounts in the checklist below).",
+            f"500 g {fat_display}, melted\n50 g honey\n200 g all-purpose "
+            "flour\n2 tsp salt\n10 ml vanilla extract\n½ tsp baking soda",
+        ),
+        (
+            "Knead everything to a smooth dough — briefly: a short knead keeps "
+            "the dough from turning elastic — and let it rise for 10 minutes in "
+            "a lukewarm place. Meanwhile, preheat the waffle iron.",
+            "Rise: 10 minutes",
+        ),
+        (
+            "Fold in the pearl sugar, then divide the dough into pieces of 90 to "
+            "140 g, depending on your waffle iron.",
+            "600 g pearl sugar\nPiece weight: 90-140 g",
+        ),
+        (
+            "Place a dough piece in the iron, let it rise in place for a "
+            "moment, then bake until deep golden and caramelized — low heat for "
+            "the large irons, high heat for irons with shallow grids. Serve "
+            "warm straight from the iron.",
+            "Piece weight: 90-140 g",
+        ),
+    ]
 
-# Same dough, same words, swapped fats: the dairy-free variant keeps the
-# structure identical so the two recipes can be compared step for step.
-DAIRY_FREE_INSTRUCTIONS = [
-    (
-        "Warm the water until lukewarm — about 35°C (95°F), body "
-        "temperature: hotter kills the yeast.",
-        "500 ml tap water",
-    ),
-    (
-        "Make the yeast dough: knead the first flour amount with the fresh baker's "
-        "yeast, the lukewarm water, the sugar and the eggs into a smooth dough "
-        "(amounts in the checklist below).",
-        "800 g all-purpose flour\n75 g fresh baker's yeast\n50 g granulated sugar\n"
-        "2 large eggs",
-    ),
-    (
-        "Let the dough rise for 15 minutes. Meanwhile, weigh out the rest of "
-        "the dough ingredients and melt the margarine gently so it is liquid "
-        "and cooled by the time the rise is done.",
-        "Rise: 15 minutes\n500 g margarine, unsalted\n50 g honey\n200 g "
-        "all-purpose flour\n10 g salt\n10 ml vanilla extract\n3 g baking "
-        "soda\n600 g pearl sugar",
-    ),
-    (
-        "Enrich the dough: work in the melted margarine, the honey, the "
-        "remaining flour, the salt, the vanilla and the baking soda "
-        "(amounts in the checklist below).",
-        "500 g melted margarine\n50 g honey\n200 g all-purpose flour\n10 g "
-        "salt\n10 ml vanilla extract\n3 g baking soda",
-    ),
-    (
-        "Knead everything to a smooth dough — briefly: a short knead keeps "
-        "the dough from turning elastic — and let it rise for 10 minutes in "
-        "a lukewarm place. Meanwhile, preheat the waffle iron.",
-        "Rise: 10 minutes",
-    ),
-    (
-        "Fold in the pearl sugar, then divide the dough into pieces of 90 to "
-        "140 g, depending on your waffle iron (25 pieces of about 115 g for "
-        "this batch).",
-        "600 g pearl sugar\nPiece weight: 90-140 g",
-    ),
-    (
-        "Place a dough piece in the iron, let it rise in place for a "
-        "moment, then bake until deep golden and caramelized — low heat for "
-        "the large irons, high heat for irons with shallow grids. Serve "
-        "warm straight from the iron.",
-        "Piece weight: 90-140 g",
-    ),
-]
+
+BUTTER_INSTRUCTIONS = build_instructions(
+    "the milk with the water", "liquid",
+    "250 ml whole milk\n250 ml tap water",
+    "butter", "butter, unsalted",
+)
+DAIRY_FREE_INSTRUCTIONS = build_instructions(
+    "the water", "water", "500 ml tap water",
+    "margarine", "margarine, unsalted",
+)
 
 COOKWARES = [
     {"id": 23, "name": "mixing bowls", "slug": "mixing-bowls"},
@@ -201,104 +175,23 @@ COOKWARES = [
 ]
 
 
-def build_doc(variant_id, name, slug, line_items, instructions, nutrition):
-    return {
-        "id": variant_id,
-        "recipe_id": variant_id,
-        "serving_count": SERVING_COUNT,
-        "cooking_minutes": COOKING_MINUTES,
-        "name": name,
-        "slug": slug,
-        "units": "Metric",
-        "thumbnail_image_url": IMAGE_BASE + "thumbnail_" + STEM + ".jpeg",
-        "presentation_image_url": IMAGE_BASE + "presentation_" + STEM + ".jpeg",
-        "cookwares": COOKWARES,
-        "instructions": [
-            {"id": variant_id * 100 + i, "primary_message": p, "secondary_message": s}
-            for i, (p, s) in enumerate(instructions, start=1)
-        ],
-        "line_items": [
-            {"id": variant_id * 1000 + i, "quantity": q, "ingredient_name": n}
-            for i, (q, n) in enumerate(line_items, start=1)
-        ],
-        "nutrition": nutrition,
-    }
-
-
-def build_entry(variant_id, name, slug, line_items, instructions, nutrition):
-    energy = nutrition["energy"]
-    sodium = nutrition["sodium"]
-    # `macros` on the meta is the card's protein/carbs/fats line. In
-    # builder_data it is a set of CALORIE FRACTIONS (fats 0.54 = 54% of the
-    # serving's kcal from fat), NOT grams — verified against the frozen
-    # catalog (Grape Tomato Flatbread: fats 0.540, calories 759). The card
-    # renders the fraction directly: writing grams made the pancake's card
-    # claim 1686% fat.
-    macro_grams = {
-        "fats": nutrition["fat"],
-        "carbs": nutrition["carbs"],
-        "protein": nutrition["protein"],
-    }
-    kcal_per_macro = {"fats": 9.0, "carbs": 4.0, "protein": 4.0}
-    kcal_from_macros = sum(grams * kcal_per_macro[key] for key, grams in macro_grams.items())
-    macros = {k: (grams * kcal_per_macro[k] / kcal_from_macros) for k, grams in macro_grams.items()}
-    meta = {
-        "id": variant_id,
-        "name": name,
-        "is_pro": False,
-        "is_secret": False,
-        "macros": macros,
-        # No invented stars: an unreviewed household recipe has no rating, and
-        # `rating: 0` is what the catalog uses for an unrated variant.
-        "rating": 0,
-        "rating_count": 0,
-        "popularity": {},
-        "calories": energy,
-        "sodium_mg": sodium,
-        "cooking_minutes": COOKING_MINUTES,
-        "serving_count": SERVING_COUNT,
-        "ingredient_names": [n for _q, n in line_items],
-        # No variety tags: the tag ids are a Mealime taxonomy, and inventing one
-        # would put the recipe in an overlap bucket it does not belong to.
-        "variety_tag_ids": [],
-        "price_per_serving": None,
-        "thumbnail_image_url": IMAGE_BASE + "thumbnail_" + STEM + ".jpeg",
-        "presentation_image_url": IMAGE_BASE + "presentation_" + STEM + ".jpeg",
-        # The user recipe has no CDN document; the doc is embedded in
-        # user_recipes.json and served from memory by getRecipe(). The empty
-        # uuid is honest about that and is never fetched.
-        "published_recipe_uuid": "",
-        "recipe_id": variant_id,
-        "first_published_at": ADDED_AT_MS,
-        "ruleset": "breakfast",
-    }
-
-    data = {
-        "category_name": CATEGORY,
-        "boost": 0,
-        "variety_tags": [],
-        "perishable_amounts": {},
-        "month_seasonalities": [],
-        "recipe_id": variant_id,
-    }
-
-    return {
-        "addedAt": ADDED_AT_MS,
-        "source": "user",
-        "meta": meta,
-        "data": data,
-        "doc": build_doc(variant_id, name, slug, line_items, instructions, nutrition),
-    }
+def make_entry(variant_id, name, slug, line_items, instructions, table):
+    doc = build_doc(
+        variant_id, variant_id, name, slug, SERVING_COUNT, COOKING_MINUTES,
+        IMAGE_BASE, STEM, COOKWARES, line_items, instructions, {},
+    )
+    # Derive FIRST, from the line items above, so the block can never be a
+    # transcription of a number someone computed by hand.
+    doc["nutrition"] = nutrition = recipe_nutrition(doc, table)
+    entry = build_entry(
+        variant_id, variant_id, name, CATEGORY, SERVING_COUNT, COOKING_MINUTES,
+        IMAGE_BASE, STEM, ADDED_AT_MS, "breakfast", line_items, nutrition, doc,
+    )
+    return entry, nutrition
 
 
 VARIANTS = [
-    (
-        BUTTER_ID,
-        "Liège Waffles",
-        "liege-waffles",
-        BUTTER_LINE_ITEMS,
-        BUTTER_INSTRUCTIONS,
-    ),
+    (BUTTER_ID, "Liège Waffles", "liege-waffles", BUTTER_LINE_ITEMS, BUTTER_INSTRUCTIONS),
     (
         DAIRY_FREE_ID,
         "Liège Waffles (Dairy-Free)",
@@ -313,25 +206,15 @@ def main() -> int:
     table = load_table()
     entries = []
     for variant_id, name, slug, line_items, instructions in VARIANTS:
-        doc = build_doc(variant_id, name, slug, line_items, instructions, {})
-        # Derive FIRST, from the line items above, so the block can never be a
-        # transcription of a number someone computed by hand.
-        nutrition = recipe_nutrition(doc, table)
-        entries.append(build_entry(variant_id, name, slug, line_items, instructions, nutrition))
-
-        energy = nutrition["energy"]
+        entry, nutrition = make_entry(variant_id, name, slug, line_items, instructions, table)
+        entries.append(entry)
         print(
             "  %s (id %d, %d servings): %.1f kcal/serving, %.1f g protein, "
             "%.1f g carbs, %.1f g fat, %.1f mg sodium"
             % (
-                name,
-                variant_id,
-                SERVING_COUNT,
-                energy,
-                nutrition["protein"],
-                nutrition["carbs"],
-                nutrition["fat"],
-                sodium_of(nutrition),
+                name, variant_id, SERVING_COUNT, nutrition["energy"],
+                nutrition["protein"], nutrition["carbs"], nutrition["fat"],
+                nutrition["sodium"],
             )
         )
 
@@ -353,10 +236,6 @@ def main() -> int:
 
     print("wrote %s (%d recipes)" % (os.path.relpath(path, ROOT), len(recipes)))
     return 0
-
-
-def sodium_of(nutrition):
-    return nutrition["sodium"]
 
 
 if __name__ == "__main__":
