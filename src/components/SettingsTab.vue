@@ -47,7 +47,11 @@ import { appVersion } from '../lib/appVersion'
 import { generateRoomCode, normalizeRoomCode } from '../lib/roomWords'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/servings'
 import { UNIT_SYSTEMS, UNIT_SYSTEM_LABEL, type UnitSystem } from '../lib/units'
-import { RESTRICTIONS, usableSubstitutes } from '../lib/restrictions'
+import {
+  RESTRICTIONS,
+  choiceForActiveRestrictions,
+  usableSubstitutes,
+} from '../lib/restrictions'
 import { nameKey } from '../lib/grocery'
 import { useRestrictions } from '../composables/useRestrictions'
 import { useSubstitutionChoicesStore } from '../stores/substitutionChoices'
@@ -286,8 +290,23 @@ const substitutionRows = computed<SubstituteRow[]>(() => {
   })
 })
 
+/**
+ * CodeRabbit PRRT_kwDOUce2Ss7CnUvz: highlight what the VIEWS actually use.
+ * A stored choice (e.g. margarine chosen under Dairy-Free) is kept, but
+ * when only Gluten-Free is active it is not usable, so the resolver falls
+ * back to the default. Reading `choiceFor` directly highlighted neither
+ * chip; the same `choiceForActiveRestrictions` helper restrictedDocView
+ * uses gives the effective answer without clearing the stored pick.
+ */
 function isChosenSubstitute(row: SubstituteRow, option: SubstituteOption): boolean {
-  return (substitutionChoices.choiceFor(row.name) ?? row.options[0]!.to) === option.to
+  const index = restrictionPrefs.index.value
+  if (!index?.swaps) return option.isDefault
+  const choiceFor = choiceForActiveRestrictions(
+    index,
+    substitutionChoices.map,
+    activeRestrictionIds.value,
+  )
+  return (choiceFor(row.key) ?? row.options[0]!.to) === option.to
 }
 
 function chooseSubstitute(row: SubstituteRow, option: SubstituteOption): void {

@@ -432,6 +432,33 @@ test('a dairy-free household can choose margarine for butter everywhere', async 
   ).toHaveCount(1)
 })
 
+/**
+ * CodeRabbit PRRT_kwDOUce2Ss7CnUvz: a saved margarine choice must not
+ * disappear, but under Gluten-Free it is not offered — highlight what the
+ * recipe/grocery views resolve (the default), and restore the pick when
+ * Dairy-Free is enabled again.
+ */
+test('an inactive stored substitute highlights the option actually in effect', async ({ page }) => {
+  await page.goto('/settings')
+  const dairyFree = page.getByTestId('restriction-chip-dairy-free')
+  await dairyFree.click()
+  const margarine = page.getByTestId('substitute-option-butter-unsalted-margarine-unsalted')
+  await expect(margarine).toBeVisible()
+  await margarine.click()
+  await expect(margarine).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByTestId('restriction-chip-gluten-free').click()
+  await dairyFree.click() // Gluten-Free only
+  const coconut = page.getByTestId('substitute-option-butter-unsalted-virgin-coconut-oil')
+  await expect(coconut).toBeVisible()
+  await expect(coconut).toHaveAttribute('aria-pressed', 'true')
+  await expect(margarine).toHaveCount(0)
+
+  await dairyFree.click() // the stored choice was never cleared
+  await expect(margarine).toHaveAttribute('aria-pressed', 'true')
+  await expect(coconut).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('activating a SECOND chip fires the pair file (and the first removed stays)', async ({ page }) => {
   const requests = await interceptedRequests(page)
   await page.goto('/settings')
