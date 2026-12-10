@@ -81,7 +81,11 @@ it is exactly the fabrication ADR-0054 forbids.
    - Fix the store aisle when introducing a name the dictionary does not
      cover: extend BOTH the `HEURISTIC` list in `scripts/extract_ingredients.py`
      and `bucketFor` keywords in `src/lib/sections.ts`, or the item lands in
-     "Other".
+     "Other". Those tables are ORDERED and return the FIRST keyword hit
+     (`src/lib/grocery.ts` files each group through `bucketFor`), so adding a
+     keyword is not enough: VERIFY the resulting bucket and move/guard the
+     earlier generic match when it wins. Adding `pea milk` to Dairy does not
+     re-file it while Produce's earlier `pea` keyword still matches first.
    Completion criterion: you can state, for every line item, whether the
    dictionary covers it — and either it does, or you recorded why not.
 4b. **Parallel steps (write dead time as prep time).** Recipes wait —
