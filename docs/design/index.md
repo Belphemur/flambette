@@ -5,7 +5,7 @@ folder — **do not hand-edit**; edit the ADR, then run
 `bun run data:adr-index`. The repo-root `AGENTS.md` links here and is
 not updated per ADR.
 
-**113 records.** One file per decision (`ADR-NNNN-slug.md`),
+**114 records.** One file per decision (`ADR-NNNN-slug.md`),
 template **Status / Date / Context / Decision / Consequences /
 Alternatives considered**. A superseding decision is a NEW ADR that
 flips the old one's Status; accepted records are never rewritten in place.
@@ -139,6 +139,7 @@ understand why the current shape is the shape.
 | [0083](ADR-0083-post-cook-prompt.md) | The post-cook prompt — rate and favourite when the meal is done | accepted (superseded in part) | 2026-10-12 |
 | [0087](ADR-0087-pantry-ingredient-search.md) | "Cook with what I have" — pantry ingredient search, Variant A inline row | accepted (superseded in part) | 2026-10-14 |
 | [0093](ADR-0093-timer-alarm-recurring-pitch.md) | Timer alarm — recurring escalating alert with per-timer pitch | accepted (superseded in part) | 2026-10-18 |
+| [0108](ADR-0108-substitution-choices.md) | Substitution choices — let a household pick among several substitutes | proposed | 2026-12-10 |
 
 ## Known numbering collisions
 
@@ -155,8 +156,8 @@ is a deliberate migration, not a regeneration.
 
 ## Adding a record
 
-1. Ask for the number: `python3 scripts/build_adr_index.py --next` (currently **0108**). Do not count the files -- that is how the
-   collisions above happened (113 files share 107 numbers).
+1. Ask for the number: `python3 scripts/build_adr_index.py --next` (currently **0109**). Do not count the files -- that is how the
+   collisions above happened (114 files share 108 numbers).
 2. `ADR-NNNN-slug.md` here, on the template above.
 3. If it supersedes one, say so in both records' Status lines.
 4. `bun run data:adr-index` and commit the regenerated `index.md`.
