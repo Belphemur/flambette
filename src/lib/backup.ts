@@ -969,16 +969,28 @@ export function applyBackup(zipBytes: Uint8Array): ApplyResult {
   }
 
   /* ---- apply ---- */
-  for (const { slice, value, present } of validated) {
-    if (present) {
-      slice.write(value)
-    } else if (slice.onAbsent) {
-      slice.onAbsent()
-    } else {
-      // Missing slice file: keep current state (no-op apply) — write()
-      // re-writes what read() just captured.
-      slice.write(value)
+  // CodeRabbit PRRT_kwDOUce2Ss7CnUv8: the registry writes several
+  // household slices, and some slice watchers flush synchronously. Publish
+  // ONCE after the whole restore, never halfway through it — otherwise a
+  // synchronous slice (substitution choices) can push the imported cook
+  // history while the sharing opt-out in settings.json is not yet applied.
+  // The guard lives in the ONE push writer (room.ts), so it covers every
+  // current and future slice, not just this ordering.
+  const finishBackupImport = useRoomStore().startBackupImport()
+  try {
+    for (const { slice, value, present } of validated) {
+      if (present) {
+        slice.write(value)
+      } else if (slice.onAbsent) {
+        slice.onAbsent()
+      } else {
+        // Missing slice file: keep current state (no-op apply) — write()
+        // re-writes what read() just captured.
+        slice.write(value)
+      }
     }
+  } finally {
+    finishBackupImport()
   }
 
   const byFile = new Map(validated.filter((v) => v.present).map((v) => [v.slice.file, v.value]))

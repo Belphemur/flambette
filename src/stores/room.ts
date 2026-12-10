@@ -334,6 +334,17 @@ export const useRoomStore = defineStore('room', () => {
   let keepaliveTimer: ReturnType<typeof setInterval> | null = null
   /** True while we're writing a remote snapshot into the local stores. */
   let applyingRemote = false
+  /**
+   * True for the WHOLE duration of a backup import (CodeRabbit
+   * PRRT_kwDOUce2Ss7CnUv8). A restore writes many household slices in
+   * registry order, and some watchers flush synchronously; without this
+   * sibling of `applyingRemote` an early slice (substitution choices)
+   * publishes rows from an earlier slice (cooked history) BEFORE the
+   * later `settings.json` slice has restored the sharing opt-out. The
+   * guard suppresses every intermediate push; the import publishes once,
+   * after the last slice, from `finishBackupImport()`.
+   */
+  let applyingBackup = false
 
   /**
    * ADR-0102: the trigger paths ask this instead of each holding a
@@ -343,6 +354,26 @@ export const useRoomStore = defineStore('room', () => {
    */
   function isApplyingRemote(): boolean {
     return applyingRemote
+  }
+
+  /**
+   * Suspend all pushes while a backup is applied. The returned function
+   * MUST be called in a `finally`: it re-arms pushes and sends exactly
+   * one snapshot of the fully restored state (no-op off-room —
+   * `schedulePush` only carries an unsent edit when a room code exists).
+   */
+  function startBackupImport(): () => void {
+    applyingBackup = true
+    // A debounce already queued before the import must not fire inside
+    // the suspension window: the final push carries the whole state.
+    if (pushTimer) {
+      clearTimeout(pushTimer)
+      pushTimer = null
+    }
+    return () => {
+      applyingBackup = false
+      schedulePush(true)
+    }
   }
   /**
    * True from the moment a local edit is queued for push until that push
@@ -661,7 +692,7 @@ export const useRoomStore = defineStore('room', () => {
    * snapshot never bounces back, in either mode.
    */
   function schedulePush(immediate = false) {
-    if (applyingRemote) return
+    if (applyingRemote || applyingBackup) return
     if (status.value !== 'live') {
       // The edit is real and must survive the join that is still in
       // flight: remember it, and let the join handler publish it.
@@ -688,6 +719,7 @@ export const useRoomStore = defineStore('room', () => {
     }
     pushTimer = setTimeout(() => {
       pushTimer = null
+      if (applyingBackup) return // finishBackupImport publishes the final state
       if (!socketLive()) {
         // The socket went away inside the debounce window: the edit never
         // reached the room and must be published on the next join.
@@ -827,7 +859,7 @@ export const useRoomStore = defineStore('room', () => {
   // when the socket is not live. The subscription lives as long as the
   // store (one per session) — no unsubscribe path is needed.
   onPlanStarted(() => {
-    if (!applyingRemote) notify('plan-started')
+    if (!applyingRemote && !applyingBackup) notify('plan-started')
   })
 
   // ADR-0031: favourites publish immediately too, but the watcher
@@ -1427,5 +1459,6 @@ export const useRoomStore = defineStore('room', () => {
     sendPushUnregister,
     notify,
     isApplyingRemote,
+    startBackupImport,
   }
 })
