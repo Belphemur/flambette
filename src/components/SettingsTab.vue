@@ -929,7 +929,7 @@ function restartOnboarding(): void {
   v-for="row in substitutionRows"
   :key="row.key"
   class="space-y-1.5"
-  :data-test="`substitute-row-${row.key}`"
+  :data-test="`substitute-row-${optionSlug(row.name)}`"
   >
   <p class="text-body-sm font-semibold text-text">{{ row.name }}</p>
   <div
@@ -948,7 +948,7 @@ function restartOnboarding(): void {
   "
   :aria-pressed="isChosenSubstitute(row, option)"
   :aria-label="`Use ${option.to} instead of ${row.name}`"
-  :data-test="`substitute-option-${row.key}-${optionSlug(option.to)}`"
+  :data-test="`substitute-option-${optionSlug(row.name)}-${optionSlug(option.to)}`"
   @click="chooseSubstitute(row, option)"
   >
   {{ option.to }}
