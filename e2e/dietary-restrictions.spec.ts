@@ -386,6 +386,47 @@ test('activating ONE chip fires index + swaps + one removed file', async ({ page
   expect(requests.filter((r) => r.startsWith('pairs/'))).toHaveLength(0)
 })
 
+/* ---------- ADR-0108: one household substitute choice, every surface ---------- */
+
+test('a dairy-free household can choose margarine for butter everywhere', async ({ page }) => {
+  await page.goto('/settings')
+  await expect(page.getByTestId('substitutes-section')).toHaveCount(0)
+
+  await page.getByTestId('restriction-chip-dairy-free').click()
+  await expect(page.getByTestId('restriction-chip-dairy-free')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByTestId('substitutes-section')).toBeVisible()
+  await expect(page.getByTestId('substitute-row-butter-unsalted')).toBeVisible()
+  const margarine = page.getByTestId(
+    'substitute-option-butter-unsalted-margarine-unsalted',
+  )
+  await expect(margarine).toHaveAttribute('aria-pressed', 'false')
+  await margarine.click()
+  await expect(margarine).toHaveAttribute('aria-pressed', 'true')
+
+  // The Liège waffles recipe keeps its authored butter line; only the
+  // display name changes, on the detail surface.
+  await page.goto('/recipe/900002')
+  await expect(page.getByTestId('detail-ingredients')).toContainText('margarine, unsalted')
+  await expect(page.getByTestId('detail-ingredients')).toContainText('almond milk, unsweetened')
+
+  // The cooking checklist matches on the BASE name by line id and shows
+  // the resolved substitute name (measuredAmounts.ts household fix).
+  await page.goto('/cooking/900002')
+  await expect(
+    page.getByTestId('measured-chip').filter({ hasText: 'margarine, unsalted' }),
+  ).toBeVisible()
+
+  await page.goto('/recipe/900002')
+  await page.getByTestId('add-to-plan').click()
+  await gotoTab(page, 'Grocery')
+  await expect(
+    page.getByTestId('grocery-row').filter({ hasText: 'margarine, unsalted' }),
+  ).toHaveCount(1)
+})
+
 test('activating a SECOND chip fires the pair file (and the first removed stays)', async ({ page }) => {
   const requests = await interceptedRequests(page)
   await page.goto('/settings')

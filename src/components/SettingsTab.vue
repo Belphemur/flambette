@@ -47,8 +47,10 @@ import { appVersion } from '../lib/appVersion'
 import { generateRoomCode, normalizeRoomCode } from '../lib/roomWords'
 import { MAX_SERVINGS, MIN_SERVINGS } from '../lib/servings'
 import { UNIT_SYSTEMS, UNIT_SYSTEM_LABEL, type UnitSystem } from '../lib/units'
-import { RESTRICTIONS } from '../lib/restrictions'
+import { RESTRICTIONS, usableSubstitutes } from '../lib/restrictions'
+import { nameKey } from '../lib/grocery'
 import { useRestrictions } from '../composables/useRestrictions'
+import { useSubstitutionChoicesStore } from '../stores/substitutionChoices'
 import { useShareRoomLink } from '../composables/useShareRoomLink'
 import { confirmModal } from '../composables/useConfirm'
 import { offerPushPermissionFromGesture } from '../composables/usePushSubscription'
@@ -248,6 +250,51 @@ const restrictionNote = computed(() =>
     ? 'No restrictions are active — the full catalog shows.'
     : `${activeRestrictionIds.value.length} restriction${activeRestrictionIds.value.length === 1 ? '' : 's'} active.`,
 )
+
+/* ---------- ADR-0108: the household's substitute picks ---------- */
+
+const substitutionChoices = useSubstitutionChoicesStore()
+
+interface SubstituteOption {
+  to: string
+  isDefault: boolean
+}
+interface SubstituteRow {
+  key: string
+  name: string
+  options: SubstituteOption[]
+}
+
+/** Stable data-test suffix: the base/option nameKey is folded to ASCII. */
+function optionSlug(name: string): string {
+  return nameKey(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+}
+
+/** One row per ingredient with a SECOND usable option under the active ids.
+ *  Nothing renders before the dictionary loads or with no active chip. */
+const substitutionRows = computed<SubstituteRow[]>(() => {
+  const index = restrictionPrefs.index.value
+  if (activeRestrictionIds.value.length === 0 || !index.swaps) return []
+  return index.swaps.flatMap((group) => {
+    const options = usableSubstitutes(index, group.from, activeRestrictionIds.value)
+    if (options.length < 2) return []
+    return [{
+      key: nameKey(group.from),
+      name: group.from,
+      options: options.map((s, i) => ({ to: s.to, isDefault: i === 0 })),
+    }]
+  })
+})
+
+function isChosenSubstitute(row: SubstituteRow, option: SubstituteOption): boolean {
+  return (substitutionChoices.choiceFor(row.name) ?? row.options[0]!.to) === option.to
+}
+
+function chooseSubstitute(row: SubstituteRow, option: SubstituteOption): void {
+  // The default is never stored — selecting it clears the household's pick.
+  if (option.isDefault) substitutionChoices.clearChoice(row.name)
+  else substitutionChoices.setChoice(row.name, option.to)
+}
 
 const canFewerDefault = computed(() => ui.defaultServings > MIN_SERVINGS)
 const canMoreDefault = computed(() => ui.defaultServings < MAX_SERVINGS)
@@ -856,6 +903,60 @@ function restartOnboarding(): void {
   </div>
   <p class="text-body-sm text-text-muted" data-test="dietary-restrictions-note">
   {{ restrictionNote }}
+  </p>
+  </div>
+
+  <!-- ADR-0108: ONE household place to pick among several substitutes. The
+  options follow the ACTIVE restrictions (curated ones included only when
+  their restriction is on); the first option is the default and is never
+  stored. Uses the same chips' DESIGN tokens, including the dark-mode flip. -->
+  <div
+  v-if="substitutionRows.length > 0"
+  :class="CARD"
+  class="space-y-2.5 lg:col-span-6"
+  data-test="substitutes-section"
+  >
+  <div class="flex items-start justify-between gap-3">
+  <div class="min-w-0">
+  <h2 class="text-headline-sm">Substitutes</h2>
+  <p class="mt-0.5 text-body-sm text-text-muted">
+  Choose what your household buys instead. Applies to recipes, cooking and the grocery list.
+  </p>
+  </div>
+  <span :class="TILE"><Utensils :size="16" aria-hidden="true" /></span>
+  </div>
+  <div
+  v-for="row in substitutionRows"
+  :key="row.key"
+  class="space-y-1.5"
+  :data-test="`substitute-row-${row.key}`"
+  >
+  <p class="text-body-sm font-semibold text-text">{{ row.name }}</p>
+  <div
+  class="flex flex-wrap gap-2"
+  role="group"
+  :aria-label="`Substitutes for ${row.name}`"
+  >
+  <button
+  v-for="option in row.options"
+  :key="option.to"
+  class="flex items-center gap-1.5 rounded-full border px-3 py-2 text-sm font-semibold"
+  :class="
+    isChosenSubstitute(row, option)
+      ? 'border-brand bg-brand-tint text-brand-text'
+      : 'border-border bg-surface text-text-muted'
+  "
+  :aria-pressed="isChosenSubstitute(row, option)"
+  :aria-label="`Use ${option.to} instead of ${row.name}`"
+  :data-test="`substitute-option-${row.key}-${optionSlug(option.to)}`"
+  @click="chooseSubstitute(row, option)"
+  >
+  {{ option.to }}
+  </button>
+  </div>
+  </div>
+  <p class="text-body-sm text-text-muted">
+  The first option is the default; selecting it clears your pick for everyone.
   </p>
   </div>
 
