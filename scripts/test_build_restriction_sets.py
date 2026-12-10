@@ -99,13 +99,29 @@ class SplitTreeWellFormed(unittest.TestCase):
         self.assertIsInstance(swaps.get("drops"), list)
 
     def test_swaps_are_well_formed(self):
+        """ADR-0108: one group per from, ordered swaps, curated entries last."""
         swaps = swaps_doc()
-        for s in swaps["swaps"]:
-            for k in ("from", "to", "quantityRule", "count"):
-                self.assertIn(k, s, "swap missing %s" % k)
-            self.assertIsInstance(s["count"], int)
-            self.assertTrue(s["count"] > 0, "swap count must be positive")
-            self.assertIn(s["quantityRule"], {"verbatim", "rescale", "re-authored"})
+        for group in swaps["swaps"]:
+            self.assertIn("from", group)
+            self.assertIn("swaps", group)
+            self.assertTrue(group["swaps"], "empty swap group")
+            previous = None
+            saw_curated = False
+            for s in group["swaps"]:
+                for k in ("to", "quantityRule", "count"):
+                    self.assertIn(k, s, "swap missing %s" % k)
+                self.assertIsInstance(s["count"], int)
+                self.assertGreaterEqual(s["count"], 0)
+                self.assertIn(s["quantityRule"], {"verbatim", "rescale", "re-authored"})
+                if s.get("curated"):
+                    saw_curated = True
+                    self.assertEqual(s["count"], 0)
+                    self.assertTrue(s["restrictions"])
+                else:
+                    self.assertFalse(saw_curated, "upstream swap after curated")
+                    if previous is not None:
+                        self.assertLessEqual(s["count"], previous)
+                    previous = s["count"]
 
     def test_drops_are_well_formed(self):
         swaps = swaps_doc()
@@ -116,13 +132,30 @@ class SplitTreeWellFormed(unittest.TestCase):
             self.assertTrue(d["count"] > 0)
 
     def test_swaps_deduped_by_from_to(self):
-        """Swaps are deduplicated across restrictions (first match wins by count)."""
+        """Each (from,to) appears once, inside the from group."""
         swaps = swaps_doc()
         seen = set()
-        for s in swaps["swaps"]:
-            key = (s["from"], s["to"])
-            self.assertNotIn(key, seen, "duplicate swap: %s -> %s" % key)
-            seen.add(key)
+        for group in swaps["swaps"]:
+            for s in group["swaps"]:
+                key = (group["from"], s["to"])
+                self.assertNotIn(key, seen, "duplicate swap: %s -> %s" % key)
+                seen.add(key)
+
+    def test_reviewed_removals_and_curated_are_in_artifact(self):
+        """The reviewed input is authoritative: removals go, curated lands last."""
+        review = load_json(os.path.join(HERE, "substitution_review.json"))
+        artifact = swaps_doc()
+        emitted = {(g["from"], s["to"]): s for g in artifact["swaps"] for s in g["swaps"]}
+        for pair in review["remove"]:
+            self.assertNotIn(tuple(pair), emitted, "reviewed removal survived")
+        for c in review["curated"]:
+            s = emitted[(c["from"], c["to"])]
+            self.assertEqual(s["restrictions"], c["restrictions"])
+            for group in artifact["swaps"]:
+                if group["from"] == c["from"]:
+                    self.assertIs(group["swaps"][-1], s)
+                    self.assertFalse(group["swaps"][0].get("curated"),
+                                     "curated entry cannot be the default")
 
     def test_removed_files_exist_and_well_formed(self):
         for slug in EXPECTED_SLUGS:
@@ -202,7 +235,7 @@ class SplitTreeWellFormed(unittest.TestCase):
         """Size bounds from ADR-0059 (approximate; actual data pins tighter).
 
         ADR-0059 estimated index ~2 KB, swaps ~8 KB, removed ~4 KB, pairs ~1 KB.
-        The committed data is larger (swaps.json carries both the 57 unique swaps
+        The committed data is larger (swaps.json now carries grouped substitutes
         AND the 303 drop entries; nightshade-free removes 1,980 recipes). The
         bounds below are the ACTUAL committed sizes + 20% growth margin, which
         is what matters: sizes are stable, not unbounded.
@@ -261,15 +294,17 @@ class ArchiveFaithfulness(unittest.TestCase):
                     RESTRICTIONS_DIR, "removed", slug + ".json"))["removed"],
                     "%s (%s)" % (slug, suffix))
 
-    def test_swaps_dedup_across_restrictions(self):
-        """Swaps.json deduplicates (from,to) pairs across all restrictions."""
+    def test_swaps_match_generator_output(self):
+        """The grouped artifact is exactly what the builder derives from the archive."""
         import sys
         sys.path.insert(0, HERE)
-        import archive_catalog_profiles as A
-        swaps = swaps_doc()
-        # Each unique (from, to) should appear once, matching what the archive produces
-        seen = set()
-        for s in swaps["swaps"]:
-            key = (s["from"], s["to"])
-            self.assertNotIn(key, seen)
-            seen.add(key)
+        import build_restriction_dict as R
+        base_docs = R.load_base_docs()
+        unique = {}
+        for rid_str in sorted(R.A.RESTRICTIONS, key=int):
+            for s in R.swaps_for_restriction(int(rid_str), base_docs):
+                key = (s["from"], s["to"])
+                if key not in unique or s["count"] > unique[key]["count"]:
+                    unique[key] = s
+        expected = R.group_swaps(R.apply_review(list(unique.values()), R.load_review()))
+        self.assertEqual(swaps_doc()["swaps"], expected)

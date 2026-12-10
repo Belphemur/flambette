@@ -2,375 +2,452 @@
  "swaps": [
   {
    "from": "soy sauce",
-   "to": "tamari soy sauce",
-   "quantityRule": "verbatim",
-   "count": 283
+   "swaps": [
+    {
+     "to": "tamari soy sauce",
+     "quantityRule": "verbatim",
+     "count": 283
+    },
+    {
+     "to": "coconut aminos",
+     "quantityRule": "verbatim",
+     "count": 34
+    }
+   ]
   },
   {
    "from": "panko bread crumbs",
-   "to": "gluten-free bread crumbs",
-   "quantityRule": "verbatim",
-   "count": 112
+   "swaps": [
+    {
+     "to": "gluten-free bread crumbs",
+     "quantityRule": "verbatim",
+     "count": 112
+    },
+    {
+     "to": "gluten-free flour",
+     "quantityRule": "verbatim",
+     "count": 15
+    },
+    {
+     "to": "almond meal/flour",
+     "quantityRule": "verbatim",
+     "count": 3
+    }
+   ]
   },
   {
    "from": "whole grain bread",
-   "to": "gluten-free bread",
-   "quantityRule": "verbatim",
-   "count": 110
+   "swaps": [
+    {
+     "to": "gluten-free bread",
+     "quantityRule": "verbatim",
+     "count": 110
+    }
+   ]
   },
   {
    "from": "all-purpose flour",
-   "to": "gluten-free flour",
-   "quantityRule": "verbatim",
-   "count": 91
+   "swaps": [
+    {
+     "to": "gluten-free flour",
+     "quantityRule": "verbatim",
+     "count": 91
+    },
+    {
+     "to": "gluten-free bread crumbs",
+     "quantityRule": "verbatim",
+     "count": 14
+    },
+    {
+     "to": "almond meal/flour",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "mayonnaise",
-   "to": "vegan mayonnaise",
-   "quantityRule": "verbatim",
-   "count": 78
+   "swaps": [
+    {
+     "to": "vegan mayonnaise",
+     "quantityRule": "verbatim",
+     "count": 78
+    },
+    {
+     "to": "avocado oil mayonnaise",
+     "quantityRule": "verbatim",
+     "count": 10
+    }
+   ]
   },
   {
    "from": "whole grain buns or rolls",
-   "to": "gluten-free buns or rolls",
-   "quantityRule": "verbatim",
-   "count": 52
+   "swaps": [
+    {
+     "to": "gluten-free buns or rolls",
+     "quantityRule": "verbatim",
+     "count": 52
+    },
+    {
+     "to": "whole grain pitas",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "rotini pasta",
-   "to": "gluten-free rotini pasta",
-   "quantityRule": "verbatim",
-   "count": 43
-  },
-  {
-   "from": "soy sauce",
-   "to": "coconut aminos",
-   "quantityRule": "verbatim",
-   "count": 34
+   "swaps": [
+    {
+     "to": "gluten-free rotini pasta",
+     "quantityRule": "verbatim",
+     "count": 43
+    }
+   ]
   },
   {
    "from": "penne pasta",
-   "to": "gluten-free penne pasta",
-   "quantityRule": "verbatim",
-   "count": 33
+   "swaps": [
+    {
+     "to": "gluten-free penne pasta",
+     "quantityRule": "verbatim",
+     "count": 33
+    }
+   ]
   },
   {
    "from": "small flour tortillas",
-   "to": "small corn tortillas",
-   "quantityRule": "verbatim",
-   "count": 29
+   "swaps": [
+    {
+     "to": "small corn tortillas",
+     "quantityRule": "verbatim",
+     "count": 29
+    }
+   ]
   },
   {
    "from": "spaghetti pasta",
-   "to": "gluten-free spaghetti pasta",
-   "quantityRule": "verbatim",
-   "count": 27
+   "swaps": [
+    {
+     "to": "gluten-free spaghetti pasta",
+     "quantityRule": "verbatim",
+     "count": 27
+    }
+   ]
   },
   {
    "from": "butter, unsalted",
-   "to": "virgin coconut oil",
-   "quantityRule": "verbatim",
-   "count": 23
+   "swaps": [
+    {
+     "to": "virgin coconut oil",
+     "quantityRule": "verbatim",
+     "count": 23
+    },
+    {
+     "to": "extra virgin olive oil",
+     "quantityRule": "verbatim",
+     "count": 9
+    },
+    {
+     "to": "margarine, unsalted",
+     "quantityRule": "verbatim",
+     "count": 0,
+     "curated": true,
+     "restrictions": [
+      "dairy-free"
+     ]
+    }
+   ]
   },
   {
    "from": "macaroni (elbow) pasta",
-   "to": "gluten-free macaroni (elbow) pasta",
-   "quantityRule": "verbatim",
-   "count": 20
+   "swaps": [
+    {
+     "to": "gluten-free macaroni (elbow) pasta",
+     "quantityRule": "verbatim",
+     "count": 20
+    }
+   ]
   },
   {
    "from": "Worcestershire sauce",
-   "to": "soy sauce",
-   "quantityRule": "verbatim",
-   "count": 19
+   "swaps": [
+    {
+     "to": "soy sauce",
+     "quantityRule": "verbatim",
+     "count": 19
+    },
+    {
+     "to": "coconut aminos",
+     "quantityRule": "verbatim",
+     "count": 2
+    },
+    {
+     "to": "balsamic vinegar",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "fettuccine pasta",
-   "to": "gluten-free fettuccine pasta",
-   "quantityRule": "verbatim",
-   "count": 16
-  },
-  {
-   "from": "panko bread crumbs",
-   "to": "gluten-free flour",
-   "quantityRule": "verbatim",
-   "count": 15
-  },
-  {
-   "from": "all-purpose flour",
-   "to": "gluten-free bread crumbs",
-   "quantityRule": "verbatim",
-   "count": 14
+   "swaps": [
+    {
+     "to": "gluten-free fettuccine pasta",
+     "quantityRule": "verbatim",
+     "count": 16
+    }
+   ]
   },
   {
    "from": "linguine pasta",
-   "to": "gluten-free linguine pasta",
-   "quantityRule": "verbatim",
-   "count": 14
+   "swaps": [
+    {
+     "to": "gluten-free linguine pasta",
+     "quantityRule": "verbatim",
+     "count": 14
+    },
+    {
+     "to": "gluten-free spaghetti pasta",
+     "quantityRule": "verbatim",
+     "count": 3
+    }
+   ]
   },
   {
    "from": "whole milk",
-   "to": "almond milk, unsweetened",
-   "quantityRule": "verbatim",
-   "count": 14
+   "swaps": [
+    {
+     "to": "almond milk, unsweetened",
+     "quantityRule": "verbatim",
+     "count": 14
+    }
+   ]
   },
   {
    "from": "fish sauce",
-   "to": "soy sauce",
-   "quantityRule": "verbatim",
-   "count": 12
+   "swaps": [
+    {
+     "to": "soy sauce",
+     "quantityRule": "verbatim",
+     "count": 12
+    },
+    {
+     "to": "salt",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "vanilla ice cream",
-   "to": "vanilla ice cream, vegan",
-   "quantityRule": "verbatim",
-   "count": 12
-  },
-  {
-   "from": "mayonnaise",
-   "to": "avocado oil mayonnaise",
-   "quantityRule": "verbatim",
-   "count": 10
-  },
-  {
-   "from": "butter, unsalted",
-   "to": "extra virgin olive oil",
-   "quantityRule": "verbatim",
-   "count": 9
+   "swaps": [
+    {
+     "to": "vanilla ice cream, vegan",
+     "quantityRule": "verbatim",
+     "count": 12
+    }
+   ]
   },
   {
    "from": "natural peanut butter",
-   "to": "natural almond butter",
-   "quantityRule": "verbatim",
-   "count": 9
+   "swaps": [
+    {
+     "to": "natural almond butter",
+     "quantityRule": "verbatim",
+     "count": 9
+    }
+   ]
   },
   {
    "from": "honey",
-   "to": "pure maple syrup",
-   "quantityRule": "verbatim",
-   "count": 5
+   "swaps": [
+    {
+     "to": "pure maple syrup",
+     "quantityRule": "verbatim",
+     "count": 5
+    }
+   ]
   },
   {
    "from": "peanuts, roasted unsalted",
-   "to": "cashews, roasted unsalted",
-   "quantityRule": "verbatim",
-   "count": 4
+   "swaps": [
+    {
+     "to": "cashews, roasted unsalted",
+     "quantityRule": "verbatim",
+     "count": 4
+    },
+    {
+     "to": "almonds",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "sourdough bread",
-   "to": "gluten-free bread",
-   "quantityRule": "verbatim",
-   "count": 4
-  },
-  {
-   "from": "linguine pasta",
-   "to": "gluten-free spaghetti pasta",
-   "quantityRule": "verbatim",
-   "count": 3
-  },
-  {
-   "from": "panko bread crumbs",
-   "to": "almond meal/flour",
-   "quantityRule": "verbatim",
-   "count": 3
+   "swaps": [
+    {
+     "to": "gluten-free bread",
+     "quantityRule": "verbatim",
+     "count": 4
+    }
+   ]
   },
   {
    "from": "pork sausages",
-   "to": "pre-cooked vegan sausage",
-   "quantityRule": "verbatim",
-   "count": 3
+   "swaps": [
+    {
+     "to": "pre-cooked vegan sausage",
+     "quantityRule": "verbatim",
+     "count": 3
+    }
+   ]
   },
   {
    "from": "walnuts",
-   "to": "pumpkin seeds",
-   "quantityRule": "verbatim",
-   "count": 3
-  },
-  {
-   "from": "Worcestershire sauce",
-   "to": "coconut aminos",
-   "quantityRule": "verbatim",
-   "count": 2
+   "swaps": [
+    {
+     "to": "pumpkin seeds",
+     "quantityRule": "verbatim",
+     "count": 3
+    }
+   ]
   },
   {
    "from": "granola",
-   "to": "granola, nut free",
-   "quantityRule": "verbatim",
-   "count": 2
+   "swaps": [
+    {
+     "to": "granola, nut free",
+     "quantityRule": "verbatim",
+     "count": 2
+    },
+    {
+     "to": "granola, vegan",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "vanilla whey-based protein powder (containing 20 grams protein/serving)",
-   "to": "vanilla plant-based protein powder (containing 20 grams protein/serving)",
-   "quantityRule": "verbatim",
-   "count": 2
+   "swaps": [
+    {
+     "to": "vanilla plant-based protein powder (containing 20 grams protein/serving)",
+     "quantityRule": "verbatim",
+     "count": 2
+    }
+   ]
   },
   {
    "from": "Gala apples",
-   "to": "Granny Smith apples",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "Granny Smith apples",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "Thai curry paste, red",
-   "to": "Thai curry paste, green",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "Worcestershire sauce",
-   "to": "balsamic vinegar",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "all-purpose flour",
-   "to": "almond meal/flour",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "all-purpose flour",
-   "to": "black pepper",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "butter, unsalted",
-   "to": "neutral vegetable oil",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "butter, unsalted",
-   "to": "salt",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "Thai curry paste, green",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "cornstarch",
-   "to": "arrowroot starch/powder",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "arrowroot starch/powder",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "crushed red pepper",
-   "to": "black pepper",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "fish sauce",
-   "to": "pure maple syrup",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "fish sauce",
-   "to": "salt",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "granola",
-   "to": "granola, vegan",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "honey",
-   "to": "soy sauce",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "honey mustard dressing",
-   "to": "French vinaigrette",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "black pepper",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "ketchup",
-   "to": "chili-garlic sauce",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "chili-garlic sauce",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "large flour tortillas",
-   "to": "small gluten-free tortillas",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "lemon",
-   "to": "lemons",
-   "quantityRule": "re-authored",
-   "count": 1
-  },
-  {
-   "from": "natural peanut butter",
-   "to": "cinnamon, ground",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "small gluten-free tortillas",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "new potatoes",
-   "to": "cremini mushrooms",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "peanuts, roasted unsalted",
-   "to": "almonds",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "peanuts, roasted unsalted",
-   "to": "almonds, sliced",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "cremini mushrooms",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "pecan halves",
-   "to": "pumpkin seeds",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "pumpkin seeds",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "pork chops, boneless",
-   "to": "pre-cooked vegan sausage",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "shallot",
-   "to": "shallots",
-   "quantityRule": "rescale",
-   "count": 1
+   "swaps": [
+    {
+     "to": "pre-cooked vegan sausage",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "smoked paprika",
-   "to": "paprika",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "paprika",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   },
   {
    "from": "tamari soy sauce",
-   "to": "coconut aminos",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "vanilla extract",
-   "to": "natural almond butter",
-   "quantityRule": "verbatim",
-   "count": 1
-  },
-  {
-   "from": "whole grain buns or rolls",
-   "to": "whole grain pitas",
-   "quantityRule": "verbatim",
-   "count": 1
+   "swaps": [
+    {
+     "to": "coconut aminos",
+     "quantityRule": "verbatim",
+     "count": 1
+    }
+   ]
   }
  ],
  "drops": {

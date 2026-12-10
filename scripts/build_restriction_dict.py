@@ -10,7 +10,7 @@ This script reads the SAME archive data as the old emission (the single-restrict
 caches under docs-metric/<slug>/ and the archive payloads) and emits the SPLIT TREE:
 
     public/data/restrictions/index.json     ~2 KB   12 entries + pair file list
-    public/data/restrictions/swaps.json     ~8 KB   from->to swaps + drops
+    public/data/restrictions/swaps.json     ~8 KB   grouped from->[swaps] + drops (ADR-0108)
     public/data/restrictions/removed/<slug>.json  ~4 KB x12   removed ids
     public/data/restrictions/pairs/<a>-<b>.json   ~1 KB x66   composition extras
 
@@ -38,6 +38,9 @@ DATA = os.path.join(ROOT, "public", "data")
 RESTRICTIONS_DIR = os.path.join(DATA, "restrictions")
 INDEX_OUT = os.path.join(RESTRICTIONS_DIR, "index.json")
 SWAPS_OUT = os.path.join(RESTRICTIONS_DIR, "swaps.json")
+# ADR-0108: the reviewed input for the swap threshold, removals, keep-exceptions
+# and curated additions. Never hand-edit swaps.json.
+REVIEW_IN = os.path.join(HERE, "substitution_review.json")
 
 # The ADR-0057 archive built by `archive_catalog_profiles.py --restrictions`.
 MEDIA = os.path.join(os.path.dirname(ROOT), "mealime-media")
@@ -70,6 +73,67 @@ def payload_rids(label):
 
 def uuid_map(payload):
     return {m["recipe_id"]: m["published_recipe_uuid"] for m in payload["variant_meta"]}
+
+
+def load_review():
+    """ADR-0108 reviewed substitutions input (threshold, drops, keeps, curated)."""
+    with open(REVIEW_IN) as f:
+        review = json.load(f)
+    if not isinstance(review.get("minCount"), int) or review["minCount"] < 1:
+        raise ValueError("substitution_review.json: minCount must be a positive int")
+    for field in ("remove", "keep"):
+        pairs = review.get(field)
+        if not isinstance(pairs, list) or any(
+            not isinstance(p, list) or len(p) != 2 or not all(isinstance(x, str) for x in p)
+            for p in pairs
+        ):
+            raise ValueError("substitution_review.json: %s must be a list of [from, to]" % field)
+    curated = review.get("curated")
+    if not isinstance(curated, list) or any(
+        not isinstance(c, dict)
+        or not all(isinstance(c.get(k), str) and c.get(k) for k in ("from", "to", "quantityRule"))
+        or not isinstance(c.get("restrictions"), list)
+        or not c["restrictions"]
+        or not all(isinstance(s, str) and s for s in c["restrictions"])
+        for c in curated
+    ):
+        raise ValueError("substitution_review.json: curated must name from/to/quantityRule/restrictions")
+    return review
+
+
+def apply_review(swaps, review):
+    """Filter/repair upstream pairings with the reviewed source (ADR-0108).
+
+    A pairing is emitted at count >= minCount or when reviewed as a keep. A
+    removal wins over a keep whatever the count. Curated entries are appended
+    with count 0, so they sort after every upstream pairing.
+    """
+    removed = {tuple(p) for p in review["remove"]}
+    kept = {tuple(p) for p in review["keep"]}
+    kept_swaps = [
+        s for s in swaps
+        if (s["from"], s["to"]) not in removed
+        and (s["count"] >= review["minCount"] or (s["from"], s["to"]) in kept)
+    ]
+    curated = [
+        {"from": c["from"], "to": c["to"], "quantityRule": c["quantityRule"],
+         "count": 0, "curated": True, "restrictions": list(c["restrictions"])}
+        for c in review["curated"]
+    ]
+    kept_swaps.extend(curated)
+    return kept_swaps
+
+
+def group_swaps(swaps):
+    """One entry per `from`, substitutes by count desc with curated entries last."""
+    groups = {}
+    for s in sorted(swaps, key=lambda s: (bool(s.get("curated")), -s["count"], s["from"], s["to"])):
+        row = {k: v for k, v in s.items() if k != "from"}
+        groups.setdefault(s["from"], []).append(row)
+    return [
+        {"from": name, "swaps": rows}
+        for name, rows in sorted(groups.items(), key=lambda kv: (-kv[1][0]["count"], kv[0]))
+    ]
 
 
 def load_base_docs():
@@ -208,6 +272,16 @@ def main():
 
     if args.check:
         problems = []
+        try:
+            review = load_review()
+        except (OSError, ValueError, json.JSONDecodeError) as exc:
+            log("STALE: substitution_review.json: %s" % exc)
+            return 1
+        removed = {tuple(p) for p in review["remove"]}
+        kept = {tuple(p) for p in review["keep"]}
+        curated = {
+            (c["from"], c["to"]): c for c in review["curated"]
+        }
 
         # index.json
         if not os.path.exists(INDEX_OUT):
@@ -232,12 +306,52 @@ def main():
                 swaps = json.load(f)
             if not isinstance(swaps.get("swaps"), list):
                 problems.append("swaps.json: missing swaps list")
-            if not isinstance(swaps.get("drops"), list):
-                problems.append("swaps.json: missing drops list")
-            for s in swaps.get("swaps", []):
-                for k in ("from", "to", "quantityRule", "count"):
-                    if k not in s:
-                        problems.append("swaps.json: swap missing %s" % k)
+            if not isinstance(swaps.get("drops"), dict) or not all(
+                isinstance(rows, list) for rows in swaps.get("drops", {}).values()
+            ):
+                problems.append("swaps.json: drops must map restriction id to a list")
+            seen = set()
+            for group in swaps.get("swaps", []):
+                for k in ("from", "swaps"):
+                    if k not in group:
+                        problems.append("swaps.json: group missing %s" % k)
+                if not isinstance(group.get("swaps"), list) or not group["swaps"]:
+                    problems.append("swaps.json: %s has no substitutes" % group.get("from"))
+                    continue
+                previous = None
+                saw_curated = False
+                for s in group["swaps"]:
+                    for k in ("to", "quantityRule", "count"):
+                        if k not in s:
+                            problems.append("swaps.json: swap missing %s" % k)
+                    if "from" in s:
+                        problems.append("swaps.json: grouped swap repeats from")
+                    key = (group["from"], s.get("to"))
+                    if key in seen:
+                        problems.append("swaps.json: duplicate swap %s -> %s" % key)
+                    seen.add(key)
+                    if key in removed:
+                        problems.append("swaps.json: reviewed removal survived: %s -> %s" % key)
+                    if s.get("curated"):
+                        saw_curated = True
+                        c = curated.get(key)
+                        if not c:
+                            problems.append("swaps.json: unapproved curated swap %s -> %s" % key)
+                        elif (s.get("quantityRule") != c["quantityRule"]
+                              or s.get("restrictions") != c["restrictions"]
+                              or s.get("count") != 0):
+                            problems.append("swaps.json: curated fields drift: %s -> %s" % key)
+                    else:
+                        if saw_curated:
+                            problems.append("swaps.json: upstream swap after curated for %s" % group["from"])
+                        if s.get("count", 0) < review["minCount"] and key not in kept:
+                            problems.append("swaps.json: below-threshold swap without keep: %s -> %s" % key)
+                        if previous is not None and s.get("count", 0) > previous:
+                            problems.append("swaps.json: swaps not count-desc for %s" % group["from"])
+                        previous = s.get("count", 0)
+            for key in curated:
+                if key not in seen:
+                    problems.append("swaps.json: reviewed curated swap missing: %s -> %s" % key)
 
         # removed/<slug>.json x12
         for rid_str in sorted(A.RESTRICTIONS, key=int):
@@ -258,7 +372,8 @@ def main():
                     continue
                 slug_a = A.RESTRICTIONS[a][0]
                 slug_b = A.RESTRICTIONS[b][0]
-                path = os.path.join(RESTRICTIONS_DIR, "pairs", "%s-%s.json" % (slug_a, slug_b))
+                first, second = sorted((slug_a, slug_b))
+                path = os.path.join(RESTRICTIONS_DIR, "pairs", "%s-%s.json" % (first, second))
                 if not os.path.exists(path):
                     problems.append("missing %s" % path)
                     continue
@@ -332,7 +447,8 @@ def main():
             key = (s["from"], s["to"])
             if key not in unique_swaps or s["count"] > unique_swaps[key]["count"]:
                 unique_swaps[key] = s
-    all_swaps = sorted(unique_swaps.values(), key=lambda s: (-s["count"], s["from"], s["to"]))
+    reviewed_swaps = apply_review(list(unique_swaps.values()), load_review())
+    all_swaps = group_swaps(reviewed_swaps)
     drops_by_restriction = {}
     for rid_str in sorted(A.RESTRICTIONS, key=int):
         drops_by_restriction[rid_str] = sorted(
@@ -341,8 +457,9 @@ def main():
     with open(SWAPS_OUT, "w") as f:
         json.dump(swaps_doc, f, indent=1)
         f.write("\n")
-    log("wrote %s (%d unique swaps, drops across %d restrictions)"
-        % (SWAPS_OUT, len(all_swaps), len(drops_by_restriction)))
+    log("wrote %s (%d ingredients, %d substitutes, drops across %d restrictions)"
+        % (SWAPS_OUT, len(all_swaps),
+           sum(len(g["swaps"]) for g in all_swaps), len(drops_by_restriction)))
 
     # 2b. events/<slug>.json — the PER-RECIPE upstream truth (owner-approved
     # option C+ design, 2026-10-08): the analysis proved upstream's swaps/drops
