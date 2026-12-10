@@ -131,7 +131,7 @@ understand why the current shape is the shape.
 | [0048](ADR-0048-spa-prerender-seo.md) | SPA SEO: Unhead on the client, prerendered recipe heads at build | proposed | 2026-10-03 |
 | [0049](ADR-0049-household-join-ux-and-peer-count.md) | Household join UX, the live peer count, and the relay protocol | proposed | 2026-10-04 |
 | [0054](ADR-0054-user-recipes-and-source-filter.md) | User recipes live in the catalog, and "source" replaces the PRO filter | accepted (superseded in part) | 2026-10-05 |
-| [0056](ADR-0056-dietary-restrictions.md) | dietary restrictions: a committed substitution dictionary, runtime-applied | accepted (superseded in part) | 2026-10-06 |
+| [0056](ADR-0056-dietary-restrictions.md) | dietary restrictions: a committed substitution dictionary, runtime-applied | accepted (superseded in part) | 2026-12-10 |
 | [0071](ADR-0071-grocery-reading-surface.md) | Grocery tab is a reading surface — checked rows stay in place | accepted (superseded in part) | 2026-10-09 |
 | [0074](ADR-0074-explore-archive-composition.md) | Explore is the archive — count line, sort menu, and the card overlay grammar | accepted (superseded in part) | 2026-10-09 |
 | [0078](ADR-0078-home-hero.md) | The home page is a hero page | accepted (superseded in part) | 2026-10-10 |

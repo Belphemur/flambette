@@ -1,7 +1,7 @@
 # ADR-0056 — dietary restrictions: a committed substitution dictionary, runtime-applied
 
 * Extends: ADR-0018 (diet chips — superseded for restriction-type filtering), ADR-0057 (profile-archive machinery), ADR-0013 (backup registry), ADR-0003 (derived grocery), ADR-0024 (Auto-Plan eligibility outside the pure lib), ADR-0022 (measured amounts under step text)
-* Status: **Accepted, superseded-in-part** — artifact layout superseded by ADR-0059 (split tree); swap/drop/removal logic survives
+* Status: **Accepted, superseded-in-part** — artifact layout superseded by ADR-0059 (split tree); swap/drop/removal logic survives; decision 6 reversed by owner ruling 2026-12-10 (see the change note)
 * Companions: `scripts/build_restriction_dict.py`, `scripts/build_restriction_sets.py` (verification-only), `src/lib/restrictions.ts`, `src/composables/useRestrictions.ts`; DATA: `public/data/restrictions/` (index.json, swaps.json, removed/<slug>.json, pairs/<a>-<b>.json); `public/data/restriction_dict.json` DELETED
 
 ## Context
@@ -69,15 +69,22 @@ raced payload fails the build loudly instead of shipping a wrong
    (`rotini pasta` → `gluten-free rotini pasta`) changes the ingredient
    name on the line; it never rewrites the sentence that mentions it.
 
-6. **User recipes are out of the mechanism by construction.** A household
-   recipe has no upstream re-authoring to display instead of its authentic
-   text, so it stays visible under EVERY restriction. Authors who WANT a
-   restricted variant add it as a SEPARATE household recipe (upstream's own
-   model). When naming its substituted ingredients, prefer names already
-   covered by the dictionary's `swaps[].from` so the runtime can
-   auto-substitute. If a NEW substitution is needed, add it to the
-   dictionary via `scripts/build_restriction_dict.py`'s input, rebuild,
-   and run `bun run test:data` (which gates on the dictionary
+6. **Household recipes are IN the display mechanism (reversed
+   2026-12-10).** A household recipe has no archived upstream rework, so it
+   takes the DICTIONARY path (`restrictedDocView` / `groceryDisplayLines`)
+   like any other doc — NEVER the per-recipe `eventsDocView` /
+   `eventsDisplayLines` path, which exists only for catalog recipes with an
+   upstream restricted render. Active swaps rewrite its displayed line-item
+   names; quantities, line ids and every persisted/derived key stay
+   base-derived, so a toggle cannot orphan a tick (decision 4). A user id is
+   never in `removed/<slug>.json` or a pair's extras, so the recipe is NEVER
+   removed. Authors MUST name line items with the EXACT names the dictionary
+   covers when they want a restriction to apply (comparison is on normalized
+   `nameKey`, so a qualified spelling such as `butter, unsalted, melted` does
+   not match `butter, unsalted`), and MUST NOT author a restricted DUPLICATE:
+   one dish is one recipe with restriction views. If a NEW substitution is
+   needed, add it to the dictionary via `scripts/build_restriction_dict.py`'s
+   input, rebuild, and run `bun run test:data` (which gates on the dictionary
    well-formedness and symmetry). `.agents/skills/mealime-add-recipe/`
    documents this workflow in full.
 
@@ -150,6 +157,25 @@ architecture:
   AMOUNT of a matched pair (measured: 211 matched-pair quantity diffs),
   the row carries the base `keyQuantity` so the checkbox key's amount
   spelling stays the base doc's and a check survives the toggle.
+
+## Change note (2026-12-10, PR #133)
+
+**Decision 6 was wrong and is reversed by owner ruling.** It had put
+household recipes outside the mechanism and told authors to add a SEPARATE
+restricted recipe (the original two Liège Waffles entries were 900002 and a
+900003 duplicate). A restricted variant is not a second dish: the app's
+restriction module is a DISPLAY transform that applies to every doc,
+including ids at or above `USER_RECIPE_ID_BASE`. The duplicate is retired;
+900002 "Liège Waffles" now line-items the dictionary's exact `butter,
+unsalted` and `whole milk` sources, so Dairy-Free renders `virgin coconut
+oil` and `almond milk, unsweetened` through the same dictionary path as a
+catalog recipe. Step prose stays authentic (decision 5), so the cooking
+checklist matches the BASE ingredient name and displays the swapped name with
+a BASE-derived key (ADR-0103). Removal behaviour is unchanged: user recipes
+stay visible under every restriction. No dictionary entry was invented or
+hand-edited for this change; existing swaps were reused. The previous
+decision-6 paragraph is superseded in place by this note rather than kept as
+live guidance.
 
 ## Alternatives considered
 
