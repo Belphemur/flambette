@@ -44,6 +44,7 @@ import { usePlanStore, type CookedEntry, type PlanEntry } from '../stores/plan'
 import type { ClearedIngredient } from '../stores/grocery'
 import { useRoomStore } from '../stores/room'
 import { useUiStore } from '../stores/ui'
+import { useSubstitutionChoicesStore } from '../stores/substitutionChoices'
 import { displayRating, ratingNoScoreCorner, useRatingStore } from '../stores/rating'
 import { planServingsFor } from '../composables/usePlanServings'
 import RatingStars from './RatingStars.vue'
@@ -94,6 +95,7 @@ const loadedDoc = ref<RecipeDoc | null>(null)
 // off this view — only display.
 const badgeBubble = ref<InstanceType<typeof TooltipBubble> | null>(null)
 const restrictionPrefs = useRestrictions()
+const substitutionChoices = useSubstitutionChoicesStore()
 const doc = computed<RecipeDoc | null>(() => {
   const base = loadedDoc.value
   if (!base) return null
@@ -104,7 +106,12 @@ const doc = computed<RecipeDoc | null>(() => {
   // chicken in recipe 13803.
   return (
     eventsDocView(base, restrictionPrefs.index.value, restrictionPrefs.activeIds.value) ??
-    restrictedDocView(base, restrictionPrefs.index.value, restrictionPrefs.activeIds.value)
+    restrictedDocView(
+      base,
+      restrictionPrefs.index.value,
+      substitutionChoices.map,
+      restrictionPrefs.activeIds.value,
+    )
   )
 })
 const loading = ref(false)

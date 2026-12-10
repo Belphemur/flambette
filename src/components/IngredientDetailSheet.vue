@@ -15,6 +15,7 @@ import { useRestrictions } from '../composables/useRestrictions'
 import { usePlanStore } from '../stores/plan'
 import { useUiStore } from '../stores/ui'
 import { useQtyOverridesStore } from '../stores/groceryQtyOverrides'
+import { useSubstitutionChoicesStore } from '../stores/substitutionChoices'
 
 /**
  * The ingredient detail sheet (ADR-0100) — a READING surface, hosted ONCE
@@ -60,6 +61,7 @@ const router = useRouter()
 // EXACTLY what the grocery line renders when a restriction display is
 // active — the same input, the same derivation.
 const restrictions = useRestrictions()
+const substitutionChoices = useSubstitutionChoicesStore()
 
 /* ---------- The ADR-0099 corpus (lazy, single-flight) ---------- */
 
@@ -152,8 +154,12 @@ const group = computed(() => {
         cleared: cleared?.length ? cleared : undefined,
         displayLines:
           eventsDisplayLines(doc, restrictions.index.value, restrictions.activeIds.value) ??
-          groceryDisplayLines(doc, restrictions.index.value, restrictions.activeIds.value) ??
-          undefined,
+          groceryDisplayLines(
+            doc,
+            restrictions.index.value,
+            substitutionChoices.map,
+            restrictions.activeIds.value,
+          ) ?? undefined,
       },
     ]
   })

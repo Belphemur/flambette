@@ -57,12 +57,27 @@ import type { LineItem, RecipeDoc } from './types'
 
 /* ---------- The split-tree artifact contracts ---------- */
 
-export interface SwapEntry {
-  from: string
+/** One substitute inside a from-group (ADR-0108). */
+export interface Substitute {
   to: string
   quantityRule: string
   count: number
+  /** Build-time curated entry: usable only under one of `restrictions`. */
+  curated?: boolean
+  restrictions?: string[]
 }
+
+/** One ingredient's ordered substitutes. The first entry is the default. */
+export interface SwapGroup {
+  from: string
+  swaps: Substitute[]
+}
+
+/**
+ * Household substitution choices: base-name `nameKey` → chosen display name.
+ * Read-only at the lib boundary; the persisted store owns normalization.
+ */
+export type SubstitutionChoices = Readonly<Record<string, string>>
 
 export interface DropEntry {
   from: string
@@ -103,8 +118,8 @@ export interface RestrictionEntry {
 export interface LadderIndex {
   /** The 12 entries from index.json (or the lib's RESTRICTIONS constant). */
   restrictions: RestrictionEntry[]
-  /** From→to entries from swaps.json (null until ensureSwaps loads it). */
-  swaps: SwapEntry[] | null
+  /** Grouped from→[substitutes] entries from swaps.json (null until ensureSwaps loads it). */
+  swaps: SwapGroup[] | null
   /** Drops from swaps.json — keyed BY RESTRICTION id (null until ensureSwaps). Archival since ADR-0106: the runtime views NEVER consult this field. */
   drops: Record<string, DropEntry[]> | null
   /** slug → removed recipe ids (from removed/<slug>.json). Filled per chip activation. */
@@ -189,7 +204,7 @@ export async function ensureSwaps(
   baseUrl: string,
 ): Promise<void> {
   if (index.swaps !== null || index.drops !== null) return
-  const doc = await fetchLadderJson<{ swaps: SwapEntry[]; drops: Record<string, DropEntry[]> }>(
+  const doc = await fetchLadderJson<{ swaps: SwapGroup[]; drops: Record<string, DropEntry[]> }>(
     fetchImpl,
     `${baseUrl}data/restrictions/swaps.json`,
   )
@@ -480,6 +495,87 @@ export function eventsDisplayLines(
   return rows
 }
 
+/* ---------- ADR-0108: ONE resolver for every display surface ---------- */
+
+/** Group lookup built once per index (never re-grouped per line item). */
+const swapGroupMemos = new WeakMap<LadderIndex, { source: SwapGroup[]; byKey: Map<string, SwapGroup> }>()
+
+function swapGroupsByKey(index: LadderIndex): Map<string, SwapGroup> {
+  const source = index.swaps!
+  let memo = swapGroupMemos.get(index)
+  if (!memo || memo.source !== source) {
+    memo = { source, byKey: new Map(source.map((g) => [nameKey(g.from), g])) }
+    swapGroupMemos.set(index, memo)
+  }
+  return memo.byKey
+}
+
+function activeSlugs(activeIds: readonly number[]): Set<string> {
+  return new Set(activeIds.map((id) => SLUG_BY_ID.get(id)).filter((s): s is string => Boolean(s)))
+}
+
+/** A curated entry applies only under one of its named restriction slugs. */
+function substituteUsable(sub: Substitute, slugs: ReadonlySet<string>): boolean {
+  if (!sub.curated) return true
+  return (sub.restrictions ?? []).some((r) => slugs.has(r))
+}
+
+/**
+ * The household's recorded choice, scoped to the ACTIVE restrictions: a
+ * curated choice that is not usable here reads as no choice, so `resolveSwap`
+ * falls back to the default. Upstream pairings apply under any active id.
+ */
+export function choiceForActiveRestrictions(
+  index: LadderIndex,
+  choices: SubstitutionChoices | undefined,
+  activeIds: readonly number[],
+): (fromKey: string) => string | undefined {
+  const slugs = activeSlugs(activeIds)
+  return (fromKey) => {
+    const choice = choices?.[fromKey]
+    if (!choice) return undefined
+    const group = index.swaps ? swapGroupsByKey(index).get(fromKey) : undefined
+    const match = group?.swaps.find((s) => nameKey(s.to) === nameKey(choice))
+    return match && substituteUsable(match, slugs) ? choice : undefined
+  }
+}
+
+/** Substitutes a Settings row may offer under the active restrictions. */
+export function usableSubstitutes(
+  index: LadderIndex | null | undefined,
+  fromName: string,
+  activeIds: readonly number[],
+): readonly Substitute[] {
+  if (!index?.swaps?.length) return []
+  const group = swapGroupsByKey(index).get(nameKey(fromName))
+  if (!group) return []
+  const slugs = activeSlugs(activeIds)
+  return group.swaps.filter((s) => substituteUsable(s, slugs))
+}
+
+/**
+ * ADR-0108 signature: resolve ONE ingredient's displayed substitute. A
+ * recorded choice that exists in this group (and is usable under the active
+ * restrictions, via `choiceFor`) wins; otherwise the first entry is the
+ * default; an ingredient with no group returns undefined.
+ */
+export function resolveSwap(
+  index: LadderIndex,
+  fromName: string,
+  choiceFor: (fromKey: string) => string | undefined,
+): Substitute | undefined {
+  if (!index.swaps || index.swaps.length === 0) return undefined
+  const fromKey = nameKey(fromName)
+  const group = swapGroupsByKey(index).get(fromKey)
+  if (!group) return undefined
+  const choice = choiceFor(fromKey)
+  if (choice) {
+    const match = group.swaps.find((s) => nameKey(s.to) === nameKey(choice))
+    if (match) return match
+  }
+  return group.swaps[0]
+}
+
 /**
  * The recipe doc as it displays under the active restrictions: swaps are
  * applied to each line item's ingredient_name (nameKey match); the base
@@ -488,70 +584,55 @@ export function eventsDisplayLines(
  * names in line items (ADR-0022). ADR-0106: this is the DICTIONARY FALLBACK —
  * SWAPS ONLY. Dictionary drops are a no-op: a recipe with no events entry
  * keeps every base line. Only `eventsDocView` hides lines, from upstream's
- * own per-recipe entry. `null` index returns the base doc unchanged. No swaps
- * loaded yet = identity (pre-load behaviour).
- *
- * `_activeIds` stays in the signature for call-site symmetry with the events
- * views; the fallback deliberately ignores it (no drop consultation).
+ * own per-recipe entry. `null` index, no active id or no swaps loaded =
+ * identity (pre-load behaviour).
  */
 export function restrictedDocView(
   doc: RecipeDoc,
   index: LadderIndex | null | undefined,
-  _activeIds: number[],
+  choices: SubstitutionChoices | undefined,
+  activeIds: readonly number[],
 ): RecipeDoc {
-  if (!index) return doc
+  if (!index || activeIds.length === 0) return doc
   if (!index.swaps || index.swaps.length === 0) return doc
+  const choiceFor = choiceForActiveRestrictions(index, choices, activeIds)
   const line_items: LineItem[] = []
   for (const li of doc.line_items) {
-    const lk = nameKey(li.ingredient_name)
-    const swap = index.swaps.find((s) => nameKey(s.from) === lk)
-    if (swap) {
-      // Swap applies: substitute the display name, keep everything else.
-      line_items.push({ ...li, ingredient_name: swap.to })
-    } else {
-      line_items.push({ ...li })
-    }
+    const swap = resolveSwap(index, li.ingredient_name, choiceFor)
+    line_items.push(swap ? { ...li, ingredient_name: swap.to } : { ...li })
   }
   return { ...doc, line_items }
 }
 
 /**
  * The grocery's display rows for this recipe (ADR-0106: SWAPS ONLY), or
- * null when the base doc should render as-is (no active swaps — every row's
- * (name, quantity) pair ALWAYS co-occurs in one authoritative doc (the base
- * doc, possibly with a swap on the name) — never a cross-pair of base
- * quantity under a substitute name). Dictionary drops never remove a row;
- * `eventsDisplayLines` is the only path that hides one. No swaps loaded yet
- * = null (pre-load: base doc renders as-is).
+ * null when the base doc should render as-is. Every row's (name, quantity)
+ * pair ALWAYS co-occurs in one authoritative doc — never a cross-pair of base
+ * quantity under a substitute name. `keyName`/`keyIngredient` stay BASE-derived
+ * so a saved tick survives both a restriction toggle and a choice change.
+ * Dictionary drops never remove a row; `eventsDisplayLines` is the only path
+ * that hides one.
  */
 export function groceryDisplayLines(
   doc: RecipeDoc,
   index: LadderIndex | null | undefined,
-  _activeIds: number[],
+  choices: SubstitutionChoices | undefined,
+  activeIds: readonly number[],
 ): RestrictedDisplayLine[] | null {
-  if (!index) return null
+  if (!index || activeIds.length === 0) return null
   if (!index.swaps || index.swaps.length === 0) return null
+  const choiceFor = choiceForActiveRestrictions(index, choices, activeIds)
   let changed = false
   const rows: RestrictedDisplayLine[] = []
   for (const li of doc.line_items) {
-    const lk = nameKey(li.ingredient_name)
-    const swap = index.swaps!.find((s) => nameKey(s.from) === lk)
-    if (swap) {
-      changed = true
-      rows.push({
-        keyName: lk,
-        name: swap.to,
-        quantity: li.quantity,
-        keyIngredient: li.ingredient_name,
-      })
-    } else {
-      rows.push({
-        keyName: lk,
-        name: li.ingredient_name,
-        quantity: li.quantity,
-        keyIngredient: li.ingredient_name,
-      })
-    }
+    const swap = resolveSwap(index, li.ingredient_name, choiceFor)
+    if (swap) changed = true
+    rows.push({
+      keyName: nameKey(li.ingredient_name),
+      name: swap ? swap.to : li.ingredient_name,
+      quantity: li.quantity,
+      keyIngredient: li.ingredient_name,
+    })
   }
   return changed ? rows : null
 }

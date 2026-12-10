@@ -49,13 +49,13 @@ describe('usedIngredientKey (ADR-0103)', () => {
     const base = doc([item('3', 'lemon juice')])
     const index: LadderIndex = {
       restrictions: [],
-      swaps: [{ from: 'lemon juice', to: 'lemon', quantityRule: 'global', count: 1 }],
+      swaps: [{ from: 'lemon juice', swaps: [{ to: 'lemon', quantityRule: 'global', count: 1 }] }],
       drops: {},
       removed: new Map(),
       pairs: new Map(),
       events: new Map(),
     }
-    const restricted = restrictedDocView(base, index, [1])
+    const restricted = restrictedDocView(base, index, {}, [1])
     const lines = ['add lemon juice to taste']
     const baseChip = measuredChipsForLines(base, lines, 1)[0]
     const viewChip = measuredChipsForLines(restricted, lines, 1, 'dual', base)[0]
@@ -125,13 +125,29 @@ describe('household 900002 checklist under a restriction', () => {
   })
 
   test('step rows show the swapped names but keep the base-name check key', () => {
-    const view = restrictedDocView(base, index, [2])
+    const view = restrictedDocView(base, index, {}, [2])
     const details = ['500 g butter, unsalted', '250 ml whole milk']
     const baseChips = checklistChipsForLines(base, details, 1, 'dual', base)
     const viewChips = checklistChipsForLines(view, details, 1, 'dual', base)
     expect(viewChips.map((c) => c.ingredient)).toEqual([
       'virgin coconut oil', 'almond milk, unsweetened',
     ])
+    expect(viewChips.map((c) => c.keyIngredient)).toEqual(['butter, unsalted', 'whole milk'])
+    expect(viewChips.map((c) => usedIngredientKey(3, c))).toEqual(
+      baseChips.map((c) => usedIngredientKey(3, c)),
+    )
+  })
+
+  test('the curated choice is shown in the checklist and keeps the BASE identity', () => {
+    const view = restrictedDocView(base, index, { 'butter, unsalted': 'margarine, unsalted' }, [2])
+    const details = ['500 g butter, unsalted', '250 ml whole milk']
+    const baseChips = checklistChipsForLines(base, details, 1, 'dual', base)
+    const viewChips = checklistChipsForLines(view, details, 1, 'dual', base)
+    expect(viewChips.map((c) => c.ingredient)).toEqual([
+      'margarine, unsalted', 'almond milk, unsweetened',
+    ])
+    // The row matches on the BASE name by line id (measuredAmounts.ts's
+    // household match fix), while the label displays the resolved name.
     expect(viewChips.map((c) => c.keyIngredient)).toEqual(['butter, unsalted', 'whole milk'])
     expect(viewChips.map((c) => usedIngredientKey(3, c))).toEqual(
       baseChips.map((c) => usedIngredientKey(3, c)),

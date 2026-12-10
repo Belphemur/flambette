@@ -49,6 +49,7 @@ import { usePlanStore, type CookedEntry, type PlanEntry, type PlanIdentity } fro
 import type { ClearedIngredient } from '../stores/grocery'
 import { planServingsFor } from '../composables/usePlanServings'
 import { useUiStore } from '../stores/ui'
+import { useSubstitutionChoicesStore } from '../stores/substitutionChoices'
 
 const plan = usePlanStore()
 const ui = useUiStore()
@@ -62,6 +63,7 @@ const loadedDoc = ref<RecipeDoc | null>(null)
 // line items and step prose display when a dietary restriction is active.
 // Display only — keys never come from this view.
 const restrictionPrefs = useRestrictions()
+const substitutionChoices = useSubstitutionChoicesStore()
 const doc = computed<RecipeDoc | null>(() => {
   const base = loadedDoc.value
   if (!base) return null
@@ -70,7 +72,12 @@ const doc = computed<RecipeDoc | null>(() => {
   // rework, the dictionary view is the fallback.
   return (
     eventsDocView(base, restrictionPrefs.index.value, restrictionPrefs.activeIds.value) ??
-    restrictedDocView(base, restrictionPrefs.index.value, restrictionPrefs.activeIds.value)
+    restrictedDocView(
+      base,
+      restrictionPrefs.index.value,
+      substitutionChoices.map,
+      restrictionPrefs.activeIds.value,
+    )
   )
 })
 

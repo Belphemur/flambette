@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test'
 import {
   RESTRICTIONS,
   buildLadderIndex,
+  choiceForActiveRestrictions,
   ensurePair,
   ensureRemoved,
   ensureSwaps,
@@ -10,8 +11,12 @@ import {
   groceryDisplayLines,
   isRemovedByRestriction,
   normalizeRestrictionIds,
+  resolveSwap,
   restrictedDocView,
+  usableSubstitutes,
   type LadderIndex,
+  type Substitute,
+  type SwapGroup,
 } from './restrictions'
 import { nameKey } from './grocery'
 import { USER_RECIPE_ID_BASE } from './userRecipes'
@@ -23,7 +28,7 @@ const DF_ID = 2
 const PAIR_KEY = 'dairy-free-gluten-free'
 
 /** A minimal LadderIndex with swaps and drops loaded (from swaps.json shape). */
-function indexWithSwaps(swaps: typeof import('./restrictions').SwapEntry[], drops: typeof import('./restrictions').DropEntry[]) {
+function indexWithSwaps(swaps: SwapGroup[], drops: typeof import('./restrictions').DropEntry[]) {
   const idx = buildLadderIndex()
   idx.swaps = swaps
   idx.drops = drops
@@ -48,12 +53,21 @@ function indexWithPairs(pairData: Record<string, number[]>) {
   return idx
 }
 
-const sampleSwaps = [
-  { from: 'soy sauce', to: 'tamari soy sauce', quantityRule: 'verbatim', count: 283 },
-  { from: 'rotini pasta', to: 'gluten free rotini pasta', quantityRule: 'verbatim', count: 43 },
-  { from: 'fettuccine pasta', to: 'gluten free fettuccine pasta', quantityRule: 'verbatim', count: 16 },
-  { from: 'butter, unsalted', to: 'virgin coconut oil', quantityRule: 'verbatim', count: 5 },
-  { from: 'mayonnaise', to: 'avocado oil mayonnaise', quantityRule: 'verbatim', count: 3 },
+const swap = (to: string, count: number, extra: Partial<Substitute> = {}): Substitute => ({
+  to, quantityRule: 'verbatim', count, ...extra,
+})
+
+/** Grouped ADR-0108 shape; each group's first entry is the default. */
+const sampleSwaps: SwapGroup[] = [
+  { from: 'soy sauce', swaps: [swap('tamari soy sauce', 283)] },
+  { from: 'rotini pasta', swaps: [swap('gluten free rotini pasta', 43)] },
+  { from: 'fettuccine pasta', swaps: [swap('gluten free fettuccine pasta', 16)] },
+  { from: 'butter, unsalted', swaps: [
+    swap('virgin coconut oil', 23),
+    swap('extra virgin olive oil', 9),
+    swap('margarine, unsalted', 0, { curated: true, restrictions: ['dairy-free'] }),
+  ] },
+  { from: 'mayonnaise', swaps: [swap('avocado oil mayonnaise', 3)] },
 ]
 
 // Drops are PER RESTRICTION (ADR-0059): keyed by restriction id. The sample
@@ -310,7 +324,7 @@ describe('restrictedDocView (ladder)', () => {
   }
 
   test('applies swaps to ingredient names, keeps base quantities and ids', () => {
-    const view = restrictedDocView(baseDoc, indexWithSwaps(sampleSwaps, sampleDrops), [GF_ID])
+    const view = restrictedDocView(baseDoc, indexWithSwaps(sampleSwaps, sampleDrops), {}, [GF_ID])
     expect(view.line_items.map((l) => l.ingredient_name)).toEqual([
       'gluten free rotini pasta', 'tamari soy sauce', 'broccoli',
     ])
@@ -318,15 +332,15 @@ describe('restrictedDocView (ladder)', () => {
     expect(view.line_items.map((l) => l.id)).toEqual([11, 12, 13])
   })
   test('recipe prose stays AUTHENTIC — no substitution in instructions', () => {
-    const view = restrictedDocView(baseDoc, indexWithSwaps(sampleSwaps, sampleDrops), [GF_ID])
+    const view = restrictedDocView(baseDoc, indexWithSwaps(sampleSwaps, sampleDrops), {}, [GF_ID])
     expect(view.instructions[0].primary_message).toBe('Boil the rotini pasta.')
   })
   test('null index returns the base doc unchanged (same reference)', () => {
-    expect(restrictedDocView(baseDoc, null, [])).toBe(baseDoc)
-    expect(restrictedDocView(baseDoc, buildLadderIndex(), [])).toBe(baseDoc)
+    expect(restrictedDocView(baseDoc, null, {}, [])).toBe(baseDoc)
+    expect(restrictedDocView(baseDoc, buildLadderIndex(), {}, [])).toBe(baseDoc)
   })
   test('no swaps loaded yet = identity (pre-load)', () => {
-    const view = restrictedDocView(baseDoc, buildLadderIndex(), [GF_ID])
+    const view = restrictedDocView(baseDoc, buildLadderIndex(), {}, [GF_ID])
     expect(view.line_items.map((l) => l.ingredient_name)).toEqual([
       'rotini pasta', 'soy sauce', 'broccoli',
     ])
@@ -339,7 +353,7 @@ describe('restrictedDocView (ladder)', () => {
         { id: 12, quantity: '2 tbsp', ingredient_name: 'broccoli' },
       ],
     }
-    const view = restrictedDocView(dfDoc, indexWithSwaps(sampleSwaps, sampleDrops), [DF_ID])
+    const view = restrictedDocView(dfDoc, indexWithSwaps(sampleSwaps, sampleDrops), {}, [DF_ID])
     // The OLD contract hid feta here; upstream reworked no such recipe, so
     // ADR-0106 keeps EVERY base line and only swaps are display truth.
     expect(view.line_items.map((l) => l.ingredient_name)).toEqual([
@@ -354,7 +368,7 @@ describe('restrictedDocView (ladder)', () => {
         { id: 12, quantity: '1 ½ (113 g) pkgs', ingredient_name: 'crumbled feta cheese' },
       ],
     }
-    const view = restrictedDocView(dfDoc, indexWithSwaps(sampleSwaps, sampleDrops), [DF_ID])
+    const view = restrictedDocView(dfDoc, indexWithSwaps(sampleSwaps, sampleDrops), {}, [DF_ID])
     expect(view.line_items.map((l) => l.ingredient_name)).toContain('virgin coconut oil')
     expect(view.line_items.map((l) => l.ingredient_name)).toContain('crumbled feta cheese')
   })
@@ -384,7 +398,7 @@ describe('groceryDisplayLines (ladder)', () => {
   }
 
   test('the swap case: the substitute name on the base line, base quantity, base key', () => {
-    const rows = groceryDisplayLines(baseDoc, indexWithSwaps(sampleSwaps, sampleDrops), [GF_ID])
+    const rows = groceryDisplayLines(baseDoc, indexWithSwaps(sampleSwaps, sampleDrops), {}, [GF_ID])
     expect(rows).toEqual([
       expect.objectContaining({ keyName: 'rotini pasta', name: 'gluten free rotini pasta', quantity: '15 oz' }),
       expect.objectContaining({ keyName: 'soy sauce', name: 'tamari soy sauce', quantity: '2 tbsp' }),
@@ -400,7 +414,7 @@ describe('groceryDisplayLines (ladder)', () => {
         { id: 13, quantity: '2 tbsp', ingredient_name: 'butter, unsalted' },
       ],
     }
-    const rows = groceryDisplayLines(dfDoc, indexWithSwaps(sampleSwaps, sampleDrops), [DF_ID])
+    const rows = groceryDisplayLines(dfDoc, indexWithSwaps(sampleSwaps, sampleDrops), {}, [DF_ID])
     expect(rows).not.toBeNull()
     expect(rows!.map((r) => r.name)).toEqual([
       'crumbled feta cheese', 'broccoli', 'virgin coconut oil',
@@ -409,13 +423,32 @@ describe('groceryDisplayLines (ladder)', () => {
     expect(rows![0].keyName).toBe(nameKey('crumbled feta cheese'))
   })
   test('null index returns null (pre-load: base doc renders as-is)', () => {
-    expect(groceryDisplayLines(baseDoc, null, [])).toBeNull()
-    expect(groceryDisplayLines(baseDoc, buildLadderIndex(), [])).toBeNull()
+    expect(groceryDisplayLines(baseDoc, null, {}, [])).toBeNull()
+    expect(groceryDisplayLines(baseDoc, buildLadderIndex(), {}, [])).toBeNull()
   })
   test('no swaps loaded yet = null (pre-load)', () => {
-    expect(groceryDisplayLines(baseDoc, buildLadderIndex(), [GF_ID])).toBeNull()
+    expect(groceryDisplayLines(baseDoc, buildLadderIndex(), {}, [GF_ID])).toBeNull()
   })
 })
+
+/** Minimal doc used by the grouped-resolver pins below. */
+function baseDocFixture() {
+  return {
+    id: 40001,
+    recipe_id: 400,
+    serving_count: 6,
+    cooking_minutes: 20,
+    name: 'Test Bowl',
+    slug: 'test-bowl',
+    units: 'Metric',
+    thumbnail_image_url: '',
+    presentation_image_url: '',
+    cookwares: [],
+    instructions: [],
+    line_items: [],
+    nutrition: { energy: 0, carbs: 0, fiber: 0, sugars: 0, fat: 0, protein: 0, sodium: 0 },
+  }
+}
 
 /* ---------- ADR-0106: real-artifact drop behaviour ---------- */
 
@@ -438,7 +471,7 @@ describe('ADR-0106: real-artifact dictionary fallback vs per-recipe events', () 
   test('recipe 13803 keeps its chicken under nightshade-free (the global drop is a NO-OP)', () => {
     const doc = realFixture('recipes/13803.json') // variant 13803, upstream recipe_id 1607
     const idx = realDictionaryIndex()
-    const names = () => restrictedDocView(doc, idx, [10]).line_items.map((l) => l.ingredient_name)
+    const names = () => restrictedDocView(doc, idx, {}, [10]).line_items.map((l) => l.ingredient_name)
 
     // The offending inputs are REAL committed data: the global drop exists,
     // and this recipe has no events entry for the active restriction.
@@ -449,7 +482,7 @@ describe('ADR-0106: real-artifact dictionary fallback vs per-recipe events', () 
     expect(names()).toContain('chicken breasts, boneless skinless')
     expect(names()).toHaveLength(doc.line_items.length)
     // No swap matches this recipe, so the grocery base doc renders as-is.
-    expect(groceryDisplayLines(doc, idx, [10])).toBeNull()
+    expect(groceryDisplayLines(doc, idx, {}, [10])).toBeNull()
   })
 
   test('recipe 4313 still renders upstream\u0027s tofu rework via its events entry', () => {
@@ -468,7 +501,7 @@ describe('ADR-0106: real-artifact dictionary fallback vs per-recipe events', () 
     expect(rows!.map((r) => r.name)).toContain('extra firm tofu')
     // Without the events entry the fallback would keep the chicken — the
     // hide comes ONLY from upstream's per-recipe truth.
-    expect(restrictedDocView(doc, idx, [10]).line_items.map((l) => l.ingredient_name))
+    expect(restrictedDocView(doc, idx, {}, [10]).line_items.map((l) => l.ingredient_name))
       .toContain('chicken breasts, boneless skinless')
   })
 
@@ -482,9 +515,9 @@ describe('ADR-0106: real-artifact dictionary fallback vs per-recipe events', () 
       expect.arrayContaining([{ from: 'garlic', count: 3 }]),
     )
     expect(eventsDocView(doc, idx, [1])).toBeNull()
-    expect(restrictedDocView(doc, idx, [1]).line_items.map((l) => l.ingredient_name))
+    expect(restrictedDocView(doc, idx, {}, [1]).line_items.map((l) => l.ingredient_name))
       .toContain('garlic')
-    const rows = groceryDisplayLines(doc, idx, [1])
+    const rows = groceryDisplayLines(doc, idx, {}, [1])
     expect(rows).not.toBeNull()
     expect(rows!.map((r) => r.name)).toContain('garlic')
   })
@@ -523,7 +556,7 @@ describe('household Liège Waffles takes the dictionary display path', () => {
     idx.removed.set('dairy-free', realFixture('restrictions/removed/dairy-free.json').removed)
     expect(isRemovedByRestriction(base.id, [DF_ID], idx)).toBe(false)
 
-    const view = restrictedDocView(base, idx, [DF_ID])
+    const view = restrictedDocView(base, idx, {}, [DF_ID])
     const names = view.line_items.map((l: any) => l.ingredient_name)
     expect(names).toContain('virgin coconut oil')
     expect(names).toContain('almond milk, unsweetened')
@@ -534,7 +567,7 @@ describe('household Liège Waffles takes the dictionary display path', () => {
     expect(fat.quantity).toBe('500 g')
     expect(fat.id).toBe(base.line_items.find((l: any) => l.ingredient_name === 'butter, unsalted').id)
 
-    const rows = groceryDisplayLines(base, idx, [DF_ID])!
+    const rows = groceryDisplayLines(base, idx, {}, [DF_ID])!
     expect(rows.find((r) => r.name === 'virgin coconut oil')).toEqual(
       expect.objectContaining({ keyName: nameKey('butter, unsalted'), keyIngredient: 'butter, unsalted' }),
     )
@@ -545,10 +578,102 @@ describe('household Liège Waffles takes the dictionary display path', () => {
 
   test('with no index, the base doc comes back untouched (same reference)', () => {
     const base = doc()
-    expect(restrictedDocView(base, null, [DF_ID])).toBe(base)
-    expect(restrictedDocView(base, undefined, [DF_ID])).toBe(base)
-    expect(restrictedDocView(base, buildLadderIndex(), [DF_ID])).toBe(base)
-    expect(groceryDisplayLines(base, null, [DF_ID])).toBeNull()
+    expect(restrictedDocView(base, null, {}, [DF_ID])).toBe(base)
+    expect(restrictedDocView(base, undefined, {}, [DF_ID])).toBe(base)
+    expect(restrictedDocView(base, buildLadderIndex(), {}, [DF_ID])).toBe(base)
+    expect(groceryDisplayLines(base, null, {}, [DF_ID])).toBeNull()
+  })
+})
+
+/* ---------- ADR-0108: one resolver, recorded choices, curated gating ---------- */
+
+describe('resolveSwap (ADR-0108)', () => {
+  const idx = indexWithSwaps(sampleSwaps, sampleDrops)
+  const butterKey = nameKey('butter, unsalted')
+
+  test('no choice returns the default (first) substitute', () => {
+    expect(resolveSwap(idx, 'butter, unsalted', () => undefined)?.to).toBe('virgin coconut oil')
+    expect(resolveSwap(idx, 'broccoli', () => undefined)).toBeUndefined()
+  })
+
+  test('a recorded choice wins when it exists in the data', () => {
+    const choiceFor = choiceForActiveRestrictions(idx, { [butterKey]: 'extra virgin olive oil' }, [DF_ID])
+    expect(resolveSwap(idx, 'butter, unsalted', choiceFor)?.to).toBe('extra virgin olive oil')
+  })
+
+  test('a retired/no-longer-offered choice falls back to the default', () => {
+    const choiceFor = choiceForActiveRestrictions(idx, { [butterKey]: 'margarine, retired' }, [DF_ID])
+    expect(resolveSwap(idx, 'butter, unsalted', choiceFor)?.to).toBe('virgin coconut oil')
+  })
+
+  test('curated margarine is usable under dairy-free and NOT under an unrelated restriction', () => {
+    const choices = { [butterKey]: 'margarine, unsalted' }
+    expect(usableSubstitutes(idx, 'butter, unsalted', [DF_ID]).map((s) => s.to)).toEqual([
+      'virgin coconut oil', 'extra virgin olive oil', 'margarine, unsalted',
+    ])
+    expect(usableSubstitutes(idx, 'butter, unsalted', [GF_ID]).map((s) => s.to)).toEqual([
+      'virgin coconut oil', 'extra virgin olive oil',
+    ])
+    const df = choiceForActiveRestrictions(idx, choices, [DF_ID])
+    const gf = choiceForActiveRestrictions(idx, choices, [GF_ID])
+    expect(resolveSwap(idx, 'butter, unsalted', df)?.to).toBe('margarine, unsalted')
+    expect(resolveSwap(idx, 'butter, unsalted', gf)?.to).toBe('virgin coconut oil')
+  })
+
+  test('base keys stay identical across a change of substitute', () => {
+    const doc = {
+      ...baseDocFixture(),
+      line_items: [
+        { id: 21, quantity: '500 g', ingredient_name: 'butter, unsalted' },
+        { id: 22, quantity: '250 ml', ingredient_name: 'whole milk' },
+      ],
+    }
+    const defaultRows = groceryDisplayLines(doc, idx, {}, [DF_ID])!
+    const chosenRows = groceryDisplayLines(
+      doc, idx, { [butterKey]: 'extra virgin olive oil' }, [DF_ID],
+    )!
+    expect(chosenRows.map((r) => [r.keyName, r.keyIngredient])).toEqual(
+      defaultRows.map((r) => [r.keyName, r.keyIngredient]),
+    )
+    expect(chosenRows.find((r) => r.keyName === butterKey)!.name).toBe('extra virgin olive oil')
+  })
+})
+
+describe('real 900002 with the curated margarine choice', () => {
+  const choices = { [nameKey('butter, unsalted')]: 'margarine, unsalted' }
+
+  test('recipe view and grocery rows show margarine; milk keeps its default', () => {
+    const base = realFixture('user_recipes.json').recipes.find((r: any) => r.meta.id === 900002).doc
+    const idx = realDictionaryIndex()
+    const view = restrictedDocView(base, idx, choices, [DF_ID])
+    const names = view.line_items.map((l: any) => l.ingredient_name)
+    expect(names).toContain('margarine, unsalted')
+    expect(names).toContain('almond milk, unsweetened')
+    expect(names).not.toContain('butter, unsalted')
+    const rows = groceryDisplayLines(base, idx, choices, [DF_ID])!
+    expect(rows.find((r) => r.name === 'margarine, unsalted')).toEqual(
+      expect.objectContaining({
+        keyName: nameKey('butter, unsalted'),
+        keyIngredient: 'butter, unsalted',
+        quantity: '500 g',
+      }),
+    )
+    expect(rows.find((r) => r.name === 'almond milk, unsweetened')).toEqual(
+      expect.objectContaining({ keyName: nameKey('whole milk'), keyIngredient: 'whole milk' }),
+    )
+  })
+
+  test('an unrelated active restriction falls back to the default everywhere', () => {
+    const base = realFixture('user_recipes.json').recipes.find((r: any) => r.meta.id === 900002).doc
+    const idx = realDictionaryIndex()
+    const names = restrictedDocView(base, idx, choices, [GF_ID]).line_items.map(
+      (l: any) => l.ingredient_name,
+    )
+    expect(names).toContain('virgin coconut oil')
+    expect(names).not.toContain('margarine, unsalted')
+    const rows = groceryDisplayLines(base, idx, choices, [GF_ID])!
+    expect(rows.map((r) => r.name)).toContain('virgin coconut oil')
+    expect(rows.map((r) => r.name)).not.toContain('margarine, unsalted')
   })
 })
 

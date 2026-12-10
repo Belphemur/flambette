@@ -18,7 +18,7 @@ import { useUiStore } from '../stores/ui'
  *
  * The runtime consumes a SPLIT TREE under `public/data/restrictions/`:
  *   * index.json       ~2 KB   the 12 entries {id, slug, label} + the pair file list — loaded ALWAYS (or read from the lib's RESTRICTIONS constant for cold start)
- *   * swaps.json       ~8 KB   the from→to entries with quantityRule (+ archival drops lists, ignored since ADR-0106) — loaded when ANY restriction is active
+ *   * swaps.json       ~8 KB   from→[substitutes] groups with quantityRule (+ archival drops lists, ignored since ADR-0106) — loaded ONCE when ANY restriction is active
  *   * removed/<slug>.json ~4 KB ×12  one restriction's removed recipe ids — loaded when THAT chip activates
  *   * pairs/<a>-<b>.json  ~1 KB ×66  ONLY the composition extras — loaded when THAT PAIR is active
  *
@@ -80,8 +80,9 @@ export function useRestrictions() {
       if (ids.length === 0) return
       const baseUrl = import.meta.env.BASE_URL
       const run = (async () => {
-        // swaps.json supplies the swaps (loaded when ANY chip is active);
-        // its drops are archival only — the fallback never applies them (ADR-0106).
+        // swaps.json supplies the already-grouped substitutes (loaded ONCE,
+        // never re-grouped per call); its drops are archival only — the
+        // fallback never applies them (ADR-0106, ADR-0108).
         await ensureSwaps(index.value, fetch, baseUrl)
         // events/<slug>.json — the PER-RECIPE exact rework (loaded per chip;
         // takes precedence over the dictionary's global swaps and is the ONLY
