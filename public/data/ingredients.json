@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-10T06:33:14",
- "count": 874,
+ "generatedAt": "2026-12-10T17:14:27",
+ "count": 875,
  "ingredients": [
   {
    "name": "2% milk",
@@ -2921,6 +2921,12 @@
   {
    "name": "margarine",
    "nameKey": "margarine",
+   "category": "Dairy, Cheese & Eggs",
+   "unit": null
+  },
+  {
+   "name": "margarine, unsalted",
+   "nameKey": "margarine, unsalted",
    "category": "Dairy, Cheese & Eggs",
    "unit": null
   },

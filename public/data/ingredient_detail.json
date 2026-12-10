@@ -1,5 +1,5 @@
 {
- "count": 871,
+ "count": 872,
  "entries": {
   "2% milk": {
    "image": "img/ingredients/2_milk.webp"
@@ -2180,6 +2180,9 @@
   "margarine": {
    "image": "img/ingredients/margarine.webp"
   },
+  "margarine, unsalted": {
+   "image": "img/ingredients/margarine.webp"
+  },
   "marinara sauce": {
    "image": "img/ingredients/marinara_sauce.webp",
    "substitutes": [
@@ -4234,6 +4237,6 @@
   "yuba",
   "za'atar"
  ],
- "withImages": 871,
+ "withImages": 872,
  "withSubstitutes": 338
 }
