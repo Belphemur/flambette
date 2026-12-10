@@ -9,7 +9,12 @@
   ["vanilla extract", "natural almond butter"],
   ["butter, unsalted", "neutral vegetable oil"],
   ["lemon", "lemons"],
-  ["shallot", "shallots"]
+  ["shallot", "shallots"],
+  ["fish sauce", "salt"],
+  ["crushed red pepper", "black pepper"],
+  ["new potatoes", "cremini mushrooms"],
+  ["pork chops, boneless", "pre-cooked vegan sausage"],
+  ["ketchup", "chili-garlic sauce"]
  ],
  "keep": [
   ["Worcestershire sauce", "coconut aminos"],
@@ -19,19 +24,14 @@
   ["Thai curry paste, red", "Thai curry paste, green"],
   ["Worcestershire sauce", "balsamic vinegar"],
   ["all-purpose flour", "almond meal/flour"],
-  ["fish sauce", "salt"],
   ["granola", "granola, vegan"],
-  ["ketchup", "chili-garlic sauce"],
   ["large flour tortillas", "small gluten-free tortillas"],
-  ["new potatoes", "cremini mushrooms"],
   ["peanuts, roasted unsalted", "almonds"],
   ["pecan halves", "pumpkin seeds"],
-  ["pork chops, boneless", "pre-cooked vegan sausage"],
   ["smoked paprika", "paprika"],
   ["tamari soy sauce", "coconut aminos"],
   ["whole grain buns or rolls", "whole grain pitas"],
-  ["cornstarch", "arrowroot starch/powder"],
-  ["crushed red pepper", "black pepper"]
+  ["cornstarch", "arrowroot starch/powder"]
  ],
  "curated": [
   {

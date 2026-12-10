@@ -231,11 +231,6 @@
      "to": "soy sauce",
      "quantityRule": "verbatim",
      "count": 12
-    },
-    {
-     "to": "salt",
-     "quantityRule": "verbatim",
-     "count": 1
     }
    ]
   },
@@ -370,26 +365,6 @@
    ]
   },
   {
-   "from": "crushed red pepper",
-   "swaps": [
-    {
-     "to": "black pepper",
-     "quantityRule": "verbatim",
-     "count": 1
-    }
-   ]
-  },
-  {
-   "from": "ketchup",
-   "swaps": [
-    {
-     "to": "chili-garlic sauce",
-     "quantityRule": "verbatim",
-     "count": 1
-    }
-   ]
-  },
-  {
    "from": "large flour tortillas",
    "swaps": [
     {
@@ -400,30 +375,10 @@
    ]
   },
   {
-   "from": "new potatoes",
-   "swaps": [
-    {
-     "to": "cremini mushrooms",
-     "quantityRule": "verbatim",
-     "count": 1
-    }
-   ]
-  },
-  {
    "from": "pecan halves",
    "swaps": [
     {
      "to": "pumpkin seeds",
-     "quantityRule": "verbatim",
-     "count": 1
-    }
-   ]
-  },
-  {
-   "from": "pork chops, boneless",
-   "swaps": [
-    {
-     "to": "pre-cooked vegan sausage",
      "quantityRule": "verbatim",
      "count": 1
     }
