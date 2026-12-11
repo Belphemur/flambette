@@ -349,7 +349,18 @@ def main() -> int:
         with open(SUBS_TABLE) as f:
             subs_table = json.load(f)["substitutions"]
         accounted = set(committed.get("entries", {})) | set(committed.get("unmatched", []))
-        missing = [nk for nk in name_keys if nk not in accounted]
+        # CodeRabbit PRRT_kwDOUce2Ss7C6rby: a MATCHED key whose derivation
+        # failed on an earlier top-up (the raw PNG was not archived yet) must
+        # stay retryable — sitting in `unmatched` or in a substitutes-only
+        # row is not "done". Genuine no-match keys (absent from `matched`)
+        # are glyph fallbacks and are never retried; every OTHER accounted
+        # key is owner-curated and left untouched.
+        cur_entries = committed.get("entries", {})
+        missing = [
+            nk for nk in name_keys
+            if nk not in accounted
+            or (nk in matched and "image" not in cur_entries.get(nk, {}))
+        ]
         if not missing:
             print("ingredient_detail.json already accounts for every index nameKey")
             return 0
@@ -381,8 +392,11 @@ def main() -> int:
                 new_unmatched.append(nk)
         committed["entries"] = {**committed.get("entries", {}), **new_entries}
         entries = committed["entries"]
+        # A retried key that now carries an image is no longer a glyph
+        # fallback — drop it from `unmatched` instead of leaving it in both.
         committed["unmatched"] = sorted(
-            set(committed.get("unmatched", [])) | set(new_unmatched)
+            (set(committed.get("unmatched", [])) | set(new_unmatched))
+            - {nk for nk, e in new_entries.items() if "image" in e}
         )
         committed["review"] = top_up_review(
             committed.get("review", []), new_entries, matched
