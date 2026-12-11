@@ -103,11 +103,7 @@
      "quantityRule": "verbatim",
      "count": 78,
      "restrictions": [
-      "gluten-free",
-      "dairy-free",
-      "fish-free",
-      "egg-free",
-      "sulfite-free"
+      "egg-free"
      ]
     },
     {
@@ -115,10 +111,7 @@
      "quantityRule": "verbatim",
      "count": 10,
      "restrictions": [
-      "gluten-free",
-      "fish-free",
-      "soy-free",
-      "nightshade-free"
+      "soy-free"
      ]
     }
    ]

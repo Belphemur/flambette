@@ -40,5 +40,9 @@
    "quantityRule": "verbatim",
    "restrictions": ["dairy-free"]
   }
- ]
+ ],
+ "ownership": {
+  "mayonnaise -> vegan mayonnaise": ["egg-free"],
+  "mayonnaise -> avocado oil mayonnaise": ["soy-free"]
+ }
 }
