@@ -320,7 +320,7 @@ class CheckModeSwapValidation(unittest.TestCase):
     that lacks `restrictions` with THAT substitute's own (from, to) pair and
     return 1 — never raise UnboundLocalError, never name the previous pair."""
 
-    def _run_check(self, swap_rows):
+    def _run_check(self, swap_rows, review=None, frm="butter"):
         import importlib.util
 
         spec = importlib.util.spec_from_file_location(
@@ -364,11 +364,12 @@ class CheckModeSwapValidation(unittest.TestCase):
                     json.dump({"extras": []}, f)
             swaps_path = os.path.join(restrictions, "swaps.json")
             with open(swaps_path, "w") as f:
-                json.dump({"swaps": [{"from": "butter", "swaps": swap_rows}],
+                json.dump({"swaps": [{"from": frm, "swaps": swap_rows}],
                            "drops": {}}, f)
             review_path = os.path.join(td, "substitution_review.json")
             with open(review_path, "w") as f:
-                json.dump({"minCount": 1, "remove": [], "keep": [], "curated": []}, f)
+                json.dump(review if review is not None else
+                          {"minCount": 1, "remove": [], "keep": [], "curated": []}, f)
 
             patches = (
                 mock.patch.object(mod, "RESTRICTIONS_DIR", restrictions),
@@ -406,3 +407,63 @@ class CheckModeSwapValidation(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("swap without restrictions: butter -> coconut oil", out)
         self.assertNotIn("swap without restrictions: butter -> margarine", out)
+
+    def test_check_accepts_override_not_in_archive_union(self):
+        review = {"minCount": 1, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"mayonnaise -> vegan mayonnaise": ["egg-free"]}}
+        rc, out = self._run_check(
+            [{"to": "vegan mayonnaise", "quantityRule": "verbatim",
+              "count": 78, "restrictions": ["egg-free"]}],
+            review=review, frm="mayonnaise")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("split tree well-formed", out)
+
+    def test_check_rejects_artifact_that_ignores_the_override(self):
+        review = {"minCount": 1, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"mayonnaise -> vegan mayonnaise": ["egg-free"]}}
+        rc, out = self._run_check(
+            [{"to": "vegan mayonnaise", "quantityRule": "verbatim", "count": 78,
+              "restrictions": ["gluten-free", "dairy-free", "fish-free",
+                                "egg-free", "sulfite-free"]}],
+            review=review, frm="mayonnaise")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("ownership override drift: mayonnaise -> vegan mayonnaise", out)
+
+
+class OwnershipOverride(unittest.TestCase):
+    """Owner ruling 2026-12-11: curated pair owners replace provenance noise."""
+
+    def test_apply_review_replaces_collected_owners_with_override(self):
+        import sys
+        sys.path.insert(0, HERE)
+        import build_restriction_dict as R
+
+        review = {"minCount": 3, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"mayonnaise -> vegan mayonnaise": ["egg-free"]}}
+        swaps = [{"from": "mayonnaise", "to": "vegan mayonnaise",
+                  "quantityRule": "verbatim", "count": 78,
+                  "restrictions": ["gluten-free", "dairy-free", "fish-free",
+                                    "egg-free", "sulfite-free"]}]
+        emitted = R.apply_review(swaps, review)
+        self.assertEqual(emitted[0]["restrictions"], ["egg-free"])
+        self.assertEqual(emitted[0]["count"], 78, "override must not change the count")
+
+    def test_override_also_applies_to_a_curated_row(self):
+        import sys
+        sys.path.insert(0, HERE)
+        import build_restriction_dict as R
+
+        review = {"minCount": 3, "remove": [], "keep": [],
+                  "curated": [{"from": "butter, unsalted", "to": "margarine, unsalted",
+                                "quantityRule": "verbatim", "restrictions": ["dairy-free"]}],
+                  "ownership": {"butter, unsalted -> margarine, unsalted": ["egg-free"]}}
+        emitted = R.apply_review([], review)
+        self.assertEqual(emitted[0]["restrictions"], ["egg-free"])
+
+    def test_committed_mayonnaise_rows_carry_exactly_the_ruled_owners(self):
+        emitted = {(g["from"], s["to"]): s
+                   for g in swaps_doc()["swaps"] for s in g["swaps"]}
+        self.assertEqual(emitted[("mayonnaise", "vegan mayonnaise")]["restrictions"],
+                         ["egg-free"])
+        self.assertEqual(emitted[("mayonnaise", "avocado oil mayonnaise")]["restrictions"],
+                         ["soy-free"])

@@ -75,10 +75,36 @@ def uuid_map(payload):
     return {m["recipe_id"]: m["published_recipe_uuid"] for m in payload["variant_meta"]}
 
 
+def ownership_overrides(review):
+    """ADR-0108 curated owner lists, keyed by (from, to).
+
+    Provenance is the default, but upstream sometimes replaced an ingredient
+    alongside something else in a variant, so a low-count sighting can be
+    noise. `ownership` lets the reviewed input state the exact owner slugs for
+    such a pair; unlike the archive union it is authoritative, not inferred.
+    """
+    raw = review.get("ownership", {})
+    if not isinstance(raw, dict):
+        raise ValueError("substitution_review.json: ownership must be an object")
+    overrides = {}
+    for key, owners in raw.items():
+        if (not isinstance(key, str) or key.count(" -> ") != 1
+                or not all(part.strip() for part in key.split(" -> "))):
+            raise ValueError("substitution_review.json: ownership keys must be '<from> -> <to>'")
+        if (not isinstance(owners, list) or not owners
+                or any(not isinstance(slug, str) or not slug for slug in owners)
+                or len(set(owners)) != len(owners)):
+            raise ValueError("substitution_review.json: ownership values must be non-empty slug lists")
+        frm, to = key.split(" -> ")
+        overrides[(frm, to)] = list(owners)
+    return overrides
+
+
 def load_review():
     """ADR-0108 reviewed substitutions input (threshold, drops, keeps, curated)."""
     with open(REVIEW_IN) as f:
         review = json.load(f)
+    ownership_overrides(review)
     if not isinstance(review.get("minCount"), int) or review["minCount"] < 1:
         raise ValueError("substitution_review.json: minCount must be a positive int")
     for field in ("remove", "keep"):
@@ -134,7 +160,8 @@ def apply_review(swaps, review):
     A pairing is emitted at count >= minCount or when reviewed as a keep. A
     removal wins over a keep whatever the count. Curated entries are appended
     with count 0, so they sort after every upstream pairing. The owner list
-    collected above is preserved verbatim.
+    collected above is preserved verbatim unless the reviewed input has an
+    explicit `ownership` override for that pair (provenance noise).
     """
     removed = {tuple(p) for p in review["remove"]}
     kept = {tuple(p) for p in review["keep"]}
@@ -149,6 +176,11 @@ def apply_review(swaps, review):
         for c in review["curated"]
     ]
     kept_swaps.extend(curated)
+    overrides = ownership_overrides(review)
+    for s in kept_swaps:
+        override = overrides.get((s["from"], s["to"]))
+        if override is not None:
+            s["restrictions"] = list(override)
     return kept_swaps
 
 
@@ -315,6 +347,7 @@ def main():
         curated = {
             (c["from"], c["to"]): c for c in review["curated"]
         }
+        ownership = ownership_overrides(review)
         known_slugs = {A.RESTRICTIONS[int(rid)][0] for rid in A.RESTRICTIONS}
 
         # index.json
@@ -356,6 +389,13 @@ def main():
                 saw_curated = False
                 for s in group["swaps"]:
                     key = (group["from"], s.get("to"))
+                    override = ownership.get(key)
+                    if override is not None:
+                        # A curated owner list replaces the archive union; the
+                        # reviewed input, not provenance, is authoritative here.
+                        if s.get("restrictions") != override:
+                            problems.append(
+                                "swaps.json: ownership override drift: %s -> %s" % key)
                     for k in ("to", "quantityRule", "count"):
                         if k not in s:
                             problems.append("swaps.json: swap missing %s" % k)
@@ -378,7 +418,7 @@ def main():
                         if not c:
                             problems.append("swaps.json: unapproved curated swap %s -> %s" % key)
                         elif (s.get("quantityRule") != c["quantityRule"]
-                              or s.get("restrictions") != c["restrictions"]
+                              or s.get("restrictions") != (override or c["restrictions"])
                               or s.get("count") != 0):
                             problems.append("swaps.json: curated fields drift: %s -> %s" % key)
                     else:
@@ -392,6 +432,9 @@ def main():
             for key in curated:
                 if key not in seen:
                     problems.append("swaps.json: reviewed curated swap missing: %s -> %s" % key)
+            for key in ownership:
+                if key not in seen:
+                    problems.append("swaps.json: reviewed ownership override missing: %s -> %s" % key)
 
         # removed/<slug>.json x12
         for rid_str in sorted(A.RESTRICTIONS, key=int):
