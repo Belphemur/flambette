@@ -62,8 +62,13 @@ export interface Substitute {
   to: string
   quantityRule: string
   count: number
-  /** Build-time curated entry: usable only under one of `restrictions`. */
+  /** Build-time curated entry (count 0, sorted last). */
   curated?: boolean
+  /**
+   * The slugs whose archived data produced this pairing (curated rows carry
+   * the reviewed slugs). A row is offered/applied ONLY under one of them;
+   * a missing list is the defensive legacy case (usable under every chip).
+   */
   restrictions?: string[]
 }
 
@@ -547,16 +552,21 @@ function activeSlugs(activeIds: readonly number[]): Set<string> {
   return new Set(activeIds.map((id) => SLUG_BY_ID.get(id)).filter((s): s is string => Boolean(s)))
 }
 
-/** A curated entry applies only under one of its named restriction slugs. */
+/**
+ * ADR-0108 owner ruling (2026-12-11): EVERY substitute with a recorded owner
+ * list applies only under one of its slugs — not just curated entries. A row
+ * with no list stays usable under everything (defensive for hand-added
+ * entries; the generator now stamps every row).
+ */
 function substituteUsable(sub: Substitute, slugs: ReadonlySet<string>): boolean {
-  if (!sub.curated) return true
-  return (sub.restrictions ?? []).some((r) => slugs.has(r))
+  if (!Array.isArray(sub.restrictions)) return true
+  return sub.restrictions.some((r) => slugs.has(r))
 }
 
 /**
  * The household's recorded choice, scoped to the ACTIVE restrictions: a
- * curated choice that is not usable here reads as no choice, so `resolveSwap`
- * falls back to the default. Upstream pairings apply under any active id.
+ * choice whose substitute is not owned by any active slug reads as no choice,
+ * so `resolveSwap` falls back to the first usable entry.
  */
 export function choiceForActiveRestrictions(
   index: LadderIndex,
@@ -576,7 +586,7 @@ export function choiceForActiveRestrictions(
   }
 }
 
-/** Substitutes a Settings row may offer under the active restrictions. */
+/** Substitutes a Settings row may offer under the active restrictions (owners only). */
 export function usableSubstitutes(
   index: LadderIndex | null | undefined,
   fromName: string,
@@ -591,25 +601,31 @@ export function usableSubstitutes(
 
 /**
  * ADR-0108 signature: resolve ONE ingredient's displayed substitute. A
- * recorded choice that exists in this group (and is usable under the active
- * restrictions, via `choiceFor`) wins; otherwise the first entry is the
- * default; an ingredient with no group returns undefined.
+ * recorded choice that exists among the USABLE entries wins; otherwise the
+ * first usable entry is the default. With Dairy-Free alone, butter's dairy
+ * substitutes apply but unrelated pairings do not; a group with no usable
+ * row under the active chips returns undefined (the base name stays).
+ * `choiceForActiveRestrictions` already scopes recorded picks; checking the
+ * usable list again keeps a hand-written `choiceFor` from bypassing owners.
  */
 export function resolveSwap(
   index: LadderIndex,
   fromName: string,
   choiceFor: (fromKey: string) => string | undefined,
+  activeIds: readonly number[],
 ): Substitute | undefined {
   if (!index.swaps || index.swaps.length === 0) return undefined
   const fromKey = nameKey(fromName)
   const group = swapGroupsByKey(index).get(fromKey)
   if (!group) return undefined
+  const slugs = activeSlugs(activeIds)
+  const usable = group.swaps.filter((s) => substituteUsable(s, slugs))
   const choice = choiceFor(fromKey)
   if (choice) {
-    const match = group.swaps.find((s) => nameKey(s.to) === nameKey(choice))
+    const match = usable.find((s) => nameKey(s.to) === nameKey(choice))
     if (match) return match
   }
-  return group.swaps[0]
+  return usable[0]
 }
 
 /**
@@ -634,7 +650,7 @@ export function restrictedDocView(
   const choiceFor = choiceForActiveRestrictions(index, choices, activeIds)
   const line_items: LineItem[] = []
   for (const li of doc.line_items) {
-    const swap = resolveSwap(index, li.ingredient_name, choiceFor)
+    const swap = resolveSwap(index, li.ingredient_name, choiceFor, activeIds)
     line_items.push(swap ? { ...li, ingredient_name: swap.to } : { ...li })
   }
   return { ...doc, line_items }
@@ -661,7 +677,7 @@ export function groceryDisplayLines(
   let changed = false
   const rows: RestrictedDisplayLine[] = []
   for (const li of doc.line_items) {
-    const swap = resolveSwap(index, li.ingredient_name, choiceFor)
+    const swap = resolveSwap(index, li.ingredient_name, choiceFor, activeIds)
     if (swap) changed = true
     rows.push({
       keyName: nameKey(li.ingredient_name),

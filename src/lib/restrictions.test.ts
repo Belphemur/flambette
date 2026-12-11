@@ -572,8 +572,9 @@ describe('ADR-0106: real-artifact dictionary fallback vs per-recipe events', () 
   })
 
   test('a GF recipe with no events entry keeps garlic, even though GF drops it globally', () => {
-    // Variant 9922 = upstream recipe_id 1161: no GF events entry, its
-    // `pork sausages` line takes a dictionary swap and `garlic` does not.
+    // Variant 9922 = upstream recipe_id 1161: no GF events entry, and its
+    // `pork sausages` dictionary pairing is dairy/fish/egg-owned (ADR-0108),
+    // so under GF alone NO dictionary swap applies and the base doc renders.
     const doc = realFixture('recipes/9922.json')
     const idx = realDictionaryIndex()
     idx.events.set('gluten-free', realFixture('restrictions/events/gluten-free.json'))
@@ -581,11 +582,11 @@ describe('ADR-0106: real-artifact dictionary fallback vs per-recipe events', () 
       expect.arrayContaining([{ from: 'garlic', count: 3 }]),
     )
     expect(eventsDocView(doc, idx, [1])).toBeNull()
-    expect(restrictedDocView(doc, idx, {}, [1]).line_items.map((l) => l.ingredient_name))
-      .toContain('garlic')
-    const rows = groceryDisplayLines(doc, idx, {}, [1])
-    expect(rows).not.toBeNull()
-    expect(rows!.map((r) => r.name)).toContain('garlic')
+    const names = restrictedDocView(doc, idx, {}, [1]).line_items.map((l) => l.ingredient_name)
+    expect(names).toContain('garlic')
+    expect(names).toContain('pork sausages')
+    // No GF-owned dictionary swap here: the grocery base doc renders as-is.
+    expect(groceryDisplayLines(doc, idx, {}, [1])).toBeNull()
   })
 
   test('a GF recipe whose OWN events entry drops garlic still drops it', () => {
@@ -658,13 +659,13 @@ describe('resolveSwap (ADR-0108)', () => {
   const butterKey = nameKey('butter, unsalted')
 
   test('no choice returns the default (first) substitute', () => {
-    expect(resolveSwap(idx, 'butter, unsalted', () => undefined)?.to).toBe('virgin coconut oil')
-    expect(resolveSwap(idx, 'broccoli', () => undefined)).toBeUndefined()
+    expect(resolveSwap(idx, 'butter, unsalted', () => undefined, [DF_ID])?.to).toBe('virgin coconut oil')
+    expect(resolveSwap(idx, 'broccoli', () => undefined, [DF_ID])).toBeUndefined()
   })
 
   test('a recorded choice wins when it exists in the data', () => {
     const choiceFor = choiceForActiveRestrictions(idx, { [butterKey]: 'extra virgin olive oil' }, [DF_ID])
-    expect(resolveSwap(idx, 'butter, unsalted', choiceFor)?.to).toBe('extra virgin olive oil')
+    expect(resolveSwap(idx, 'butter, unsalted', choiceFor, [DF_ID])?.to).toBe('extra virgin olive oil')
   })
 
   test('a stored choice with a different spelling highlights the canonical option (PRRT_kwDOUce2Ss7CpIbH)', () => {
@@ -674,7 +675,7 @@ describe('resolveSwap (ADR-0108)', () => {
     const choices = { [butterKey]: 'Margarine, Unsalted' }
     const choiceFor = choiceForActiveRestrictions(idx, choices, [DF_ID])
     expect(choiceFor(butterKey)).toBe('margarine, unsalted')
-    expect(resolveSwap(idx, 'butter, unsalted', choiceFor)?.to).toBe('margarine, unsalted')
+    expect(resolveSwap(idx, 'butter, unsalted', choiceFor, [DF_ID])?.to).toBe('margarine, unsalted')
     // The stored choice is read-only here: an unrelated restriction still
     // falls back to the default rather than applying a curated margarine.
     expect(choiceForActiveRestrictions(idx, choices, [GF_ID])(butterKey)).toBeUndefined()
@@ -683,7 +684,7 @@ describe('resolveSwap (ADR-0108)', () => {
 
   test('a retired/no-longer-offered choice falls back to the default', () => {
     const choiceFor = choiceForActiveRestrictions(idx, { [butterKey]: 'margarine, retired' }, [DF_ID])
-    expect(resolveSwap(idx, 'butter, unsalted', choiceFor)?.to).toBe('virgin coconut oil')
+    expect(resolveSwap(idx, 'butter, unsalted', choiceFor, [DF_ID])?.to).toBe('virgin coconut oil')
   })
 
   test('curated margarine is usable under dairy-free and NOT under an unrelated restriction', () => {
@@ -696,8 +697,25 @@ describe('resolveSwap (ADR-0108)', () => {
     ])
     const df = choiceForActiveRestrictions(idx, choices, [DF_ID])
     const gf = choiceForActiveRestrictions(idx, choices, [GF_ID])
-    expect(resolveSwap(idx, 'butter, unsalted', df)?.to).toBe('margarine, unsalted')
-    expect(resolveSwap(idx, 'butter, unsalted', gf)?.to).toBe('virgin coconut oil')
+    expect(resolveSwap(idx, 'butter, unsalted', df, [DF_ID])?.to).toBe('margarine, unsalted')
+    expect(resolveSwap(idx, 'butter, unsalted', gf, [GF_ID])?.to).toBe('virgin coconut oil')
+  })
+
+  test('the default is the FIRST USABLE row, not blindly group.swaps[0]', () => {
+    // The first row is dairy-owned; under GF alone it must not win.
+    const owned = indexWithSwaps([{ from: 'whole milk', swaps: [
+      swap('almond milk, unsweetened', 14, { restrictions: ['dairy-free', 'egg-free'] }),
+      swap('oat milk', 5, { restrictions: ['gluten-free'] }),
+    ] }], [])
+    const gfChoice = choiceForActiveRestrictions(owned, {}, [GF_ID])
+    const dfChoice = choiceForActiveRestrictions(owned, {}, [DF_ID])
+    expect(resolveSwap(owned, 'whole milk', gfChoice, [GF_ID])?.to).toBe('oat milk')
+    expect(resolveSwap(owned, 'whole milk', dfChoice, [DF_ID])?.to).toBe('almond milk, unsweetened')
+    // An ungated choiceFor cannot smuggle an unusable row through the resolver.
+    expect(resolveSwap(owned, 'whole milk', () => 'almond milk, unsweetened', [GF_ID])?.to)
+      .toBe('oat milk')
+    expect(usableSubstitutes(owned, 'whole milk', [10]).map((s) => s.to)).toEqual([])
+    expect(resolveSwap(owned, 'whole milk', () => undefined, [10])).toBeUndefined()
   })
 
   test('base keys stay identical across a change of substitute', () => {
@@ -743,17 +761,55 @@ describe('real 900002 with the curated margarine choice', () => {
     )
   })
 
-  test('an unrelated active restriction falls back to the default everywhere', () => {
+  test('under Gluten-Free only, butter and milk stay BASE — the stored dairy picks are inactive', () => {
     const base = realFixture('user_recipes.json').recipes.find((r: any) => r.meta.id === 900002).doc
     const idx = realDictionaryIndex()
     const names = restrictedDocView(base, idx, choices, [GF_ID]).line_items.map(
       (l: any) => l.ingredient_name,
     )
-    expect(names).toContain('virgin coconut oil')
+    expect(names).toContain('butter, unsalted')
+    expect(names).toContain('whole milk')
     expect(names).not.toContain('margarine, unsalted')
+    expect(names).not.toContain('virgin coconut oil')
+    expect(names).not.toContain('almond milk, unsweetened')
+    // Flour is GF-owned, so it still swaps while the dairy lines stay base.
+    expect(names).toContain('gluten-free flour')
     const rows = groceryDisplayLines(base, idx, choices, [GF_ID])!
-    expect(rows.map((r) => r.name)).toContain('virgin coconut oil')
+    expect(rows.map((r) => r.name)).toContain('butter, unsalted')
+    expect(rows.map((r) => r.name)).toContain('whole milk')
+    expect(rows.map((r) => r.name)).toContain('gluten-free flour')
     expect(rows.map((r) => r.name)).not.toContain('margarine, unsalted')
+  })
+})
+
+/* ---------- ADR-0108 owner ruling on the REAL artifact ---------- */
+
+describe('real swaps.json ownership ties the Substitute list and the views', () => {
+  test('Dairy-Free alone offers only dairy-owned substitutes', () => {
+    const idx = realDictionaryIndex()
+    expect(usableSubstitutes(idx, 'butter, unsalted', [DF_ID]).map((s) => s.to)).toEqual([
+      'virgin coconut oil', 'extra virgin olive oil', 'margarine, unsalted',
+    ])
+    expect(usableSubstitutes(idx, 'whole milk', [DF_ID]).map((s) => s.to)).toEqual([
+      'almond milk, unsweetened',
+    ])
+    // soy sauce's pairings are GF/fish/shellfish/soy-owned, not dairy.
+    expect(usableSubstitutes(idx, 'soy sauce', [DF_ID])).toEqual([])
+  })
+
+  test('Gluten-Free alone keeps milk as milk and butter as butter', () => {
+    const idx = realDictionaryIndex()
+    const choices = {
+      [nameKey('whole milk')]: 'almond milk, unsweetened',
+      [nameKey('butter, unsalted')]: 'margarine, unsalted',
+    }
+    const choiceFor = choiceForActiveRestrictions(idx, choices, [GF_ID])
+    expect(choiceFor(nameKey('whole milk'))).toBeUndefined()
+    expect(resolveSwap(idx, 'whole milk', choiceFor, [GF_ID])).toBeUndefined()
+    expect(resolveSwap(idx, 'butter, unsalted', choiceFor, [GF_ID])).toBeUndefined()
+    // Flour IS GF-owned, so the same recipe still swaps that line.
+    expect(resolveSwap(idx, 'all-purpose flour', choiceFor, [GF_ID])?.to)
+      .toBe('gluten-free flour')
   })
 })
 
