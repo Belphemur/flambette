@@ -1,6 +1,19 @@
 {
-  "generatedAt": "2026-12-03T06:04:23Z",
+  "generatedAt": "2026-12-11T19:32:21Z",
   "versions": [
+    {
+      "version": "v2.17.0",
+      "date": "2026-12-11",
+      "title": "Cook Belgian waffles and choose what your household substitutes for dietary needs",
+      "features": [
+        {
+          "text": "cook Belgian waffles and choose what your household substitutes for dietary needs",
+          "scope": null,
+          "pr": 133,
+          "adr": null
+        }
+      ]
+    },
     {
       "version": "v2.16.3",
       "date": "2026-12-03",
