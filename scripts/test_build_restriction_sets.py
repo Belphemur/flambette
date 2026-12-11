@@ -20,7 +20,9 @@ Two tiers, mirroring the builder's `--check`:
 import json
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -311,3 +313,96 @@ class ArchiveFaithfulness(unittest.TestCase):
         unique = R.collect_upstream_swaps(per_restriction)
         expected = R.group_swaps(R.apply_review(list(unique.values()), R.load_review()))
         self.assertEqual(swaps_doc()["swaps"], expected)
+
+
+class CheckModeSwapValidation(unittest.TestCase):
+    """CodeRabbit PRRT_kwDOUce2Ss7C6rbn: `--check` must report a substitute
+    that lacks `restrictions` with THAT substitute's own (from, to) pair and
+    return 1 — never raise UnboundLocalError, never name the previous pair."""
+
+    def _run_check(self, swap_rows):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "build_restriction_dict", os.path.join(HERE, "build_restriction_dict.py")
+        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sys.path.insert(0, HERE)
+        import archive_catalog_profiles as A  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as td:
+            restrictions = os.path.join(td, "restrictions")
+            os.makedirs(os.path.join(restrictions, "removed"))
+            os.makedirs(os.path.join(restrictions, "pairs"))
+            ids = sorted(A.RESTRICTIONS, key=int)
+            pair_names = []
+            for a in ids:
+                for b in ids:
+                    if a >= b:
+                        continue
+                    first, second = sorted(
+                        (A.RESTRICTIONS[a][0], A.RESTRICTIONS[b][0])
+                    )
+                    pair_names.append("%s-%s" % (first, second))
+            index_path = os.path.join(restrictions, "index.json")
+            with open(index_path, "w") as f:
+                json.dump({
+                    "restrictions": [
+                        {"id": int(r), "slug": A.RESTRICTIONS[r][0],
+                         "label": A.RESTRICTIONS[r][1]}
+                        for r in ids
+                    ],
+                    "pairs": pair_names,
+                }, f)
+            for r in ids:
+                slug = A.RESTRICTIONS[r][0]
+                with open(os.path.join(restrictions, "removed", slug + ".json"), "w") as f:
+                    json.dump({"removed": []}, f)
+            for name in pair_names:
+                with open(os.path.join(restrictions, "pairs", name + ".json"), "w") as f:
+                    json.dump({"extras": []}, f)
+            swaps_path = os.path.join(restrictions, "swaps.json")
+            with open(swaps_path, "w") as f:
+                json.dump({"swaps": [{"from": "butter", "swaps": swap_rows}],
+                           "drops": {}}, f)
+            review_path = os.path.join(td, "substitution_review.json")
+            with open(review_path, "w") as f:
+                json.dump({"minCount": 1, "remove": [], "keep": [], "curated": []}, f)
+
+            patches = (
+                mock.patch.object(mod, "RESTRICTIONS_DIR", restrictions),
+                mock.patch.object(mod, "INDEX_OUT", index_path),
+                mock.patch.object(mod, "SWAPS_OUT", swaps_path),
+                mock.patch.object(mod, "REVIEW_IN", review_path),
+                mock.patch.object(mod, "load_base_docs", return_value={}),
+                mock.patch.object(sys, "argv", ["build_restriction_dict.py", "--check"]),
+            )
+            for p in patches:
+                p.start()
+            try:
+                with self.assertLogs(level="INFO") as cm:
+                    rc = mod.main()
+            finally:
+                for p in reversed(patches):
+                    p.stop()
+            return rc, "\n".join(cm.output)
+
+    def test_first_substitute_without_restrictions_is_reported_with_its_own_pair(self):
+        rc, out = self._run_check([
+            {"to": "margarine", "quantityRule": "verbatim", "count": 3},
+            {"to": "coconut oil", "quantityRule": "verbatim", "count": 2,
+             "restrictions": ["dairy-free"]},
+        ])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("swap without restrictions: butter -> margarine", out)
+
+    def test_later_substitute_without_restrictions_names_its_own_pair(self):
+        rc, out = self._run_check([
+            {"to": "margarine", "quantityRule": "verbatim", "count": 3,
+             "restrictions": ["dairy-free"]},
+            {"to": "coconut oil", "quantityRule": "verbatim", "count": 2},
+        ])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("swap without restrictions: butter -> coconut oil", out)
+        self.assertNotIn("swap without restrictions: butter -> margarine", out)

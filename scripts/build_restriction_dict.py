@@ -355,6 +355,7 @@ def main():
                 previous = None
                 saw_curated = False
                 for s in group["swaps"]:
+                    key = (group["from"], s.get("to"))
                     for k in ("to", "quantityRule", "count"):
                         if k not in s:
                             problems.append("swaps.json: swap missing %s" % k)
@@ -366,7 +367,6 @@ def main():
                         problems.append("swaps.json: bad restrictions: %s -> %s" % key)
                     if "from" in s:
                         problems.append("swaps.json: grouped swap repeats from")
-                    key = (group["from"], s.get("to"))
                     if key in seen:
                         problems.append("swaps.json: duplicate swap %s -> %s" % key)
                     seen.add(key)
