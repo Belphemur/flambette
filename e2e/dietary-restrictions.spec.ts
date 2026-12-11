@@ -477,7 +477,8 @@ test('Dairy-Free alone lists only dairy-owned substitute rows', async ({ page })
   await expect(section.locator('[data-test^="substitute-row-"]')).toHaveCount(1)
   await expect(page.getByTestId('substitute-row-butter-unsalted')).toBeVisible()
   // Representative gluten/soy/egg-owned rows must NOT leak into a DF list.
-  for (const slug of ['soy-sauce', 'panko-bread-crumbs', 'all-purpose-flour', 'mayonnaise']) {
+  // nameKey singularises plurals: 'panko bread crumbs' -> 'panko-bread-crumb'.
+  for (const slug of ['soy-sauce', 'panko-bread-crumb', 'all-purpose-flour', 'mayonnaise']) {
     await expect(page.getByTestId(`substitute-row-${slug}`)).toHaveCount(0)
   }
 })
@@ -500,7 +501,8 @@ test('the two-column Substitutes card keeps row and option selectors working', a
   expect(columns).toBe(test.info().project.name === 'Pixel 7' ? 1 : 2)
 
   const first = page.getByTestId('substitute-option-soy-sauce-tamari-soy-sauce')
-  const second = page.getByTestId('substitute-option-soy-sauce-coconut-aminos')
+  // nameKey singularises 'coconut aminos' -> 'coconut amino'.
+  const second = page.getByTestId('substitute-option-soy-sauce-coconut-amino')
   await expect(first).toHaveAttribute('aria-pressed', 'true')
   await second.click()
   await expect(second).toHaveAttribute('aria-pressed', 'true')
