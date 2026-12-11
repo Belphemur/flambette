@@ -460,10 +460,20 @@ class OwnershipOverride(unittest.TestCase):
         emitted = R.apply_review([], review)
         self.assertEqual(emitted[0]["restrictions"], ["egg-free"])
 
-    def test_committed_mayonnaise_rows_carry_exactly_the_ruled_owners(self):
+    def test_committed_rows_carry_exactly_the_curated_owners(self):
         emitted = {(g["from"], s["to"]): s
                    for g in swaps_doc()["swaps"] for s in g["swaps"]}
-        self.assertEqual(emitted[("mayonnaise", "vegan mayonnaise")]["restrictions"],
-                         ["egg-free"])
-        self.assertEqual(emitted[("mayonnaise", "avocado oil mayonnaise")]["restrictions"],
-                         ["soy-free"])
+        expected = {
+            ("mayonnaise", "vegan mayonnaise"): ["egg-free"],
+            ("mayonnaise", "avocado oil mayonnaise"): ["soy-free"],
+            ("soy sauce", "tamari soy sauce"): ["gluten-free"],
+            ("small flour tortillas", "small corn tortillas"): ["gluten-free"],
+            ("butter, unsalted", "extra virgin olive oil"): ["dairy-free"],
+            ("Worcestershire sauce", "soy sauce"):
+                ["fish-free", "nightshade-free", "sulfite-free"],
+            ("whole milk", "almond milk, unsweetened"): ["dairy-free"],
+            ("fish sauce", "soy sauce"): ["fish-free"],
+        }
+        for pair, owners in expected.items():
+            with self.subTest(pair=pair):
+                self.assertEqual(emitted[pair]["restrictions"], owners)
