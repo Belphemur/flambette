@@ -333,7 +333,6 @@
      "count": 12,
      "restrictions": [
       "dairy-free",
-      "tree-nut-free",
       "egg-free"
      ]
     }
@@ -358,12 +357,7 @@
     {
      "to": "pure maple syrup",
      "quantityRule": "verbatim",
-     "count": 5,
-     "restrictions": [
-      "dairy-free",
-      "fish-free",
-      "egg-free"
-     ]
+     "count": 5
     }
    ]
   },
@@ -446,7 +440,6 @@
      "count": 1,
      "restrictions": [
       "dairy-free",
-      "tree-nut-free",
       "egg-free"
      ]
     }

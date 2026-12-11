@@ -53,6 +53,13 @@ def swaps_doc():
     return load_json(SWAPS_OUT)
 
 
+def neutral_ownership_pairs():
+    """ADR-0108: an empty ownership override emits a row with no owner key."""
+    review = load_json(os.path.join(HERE, "substitution_review.json"))
+    return {tuple(key.split(" -> ")) for key, owners
+            in review.get("ownership", {}).items() if not owners}
+
+
 class SplitTreeWellFormed(unittest.TestCase):
     """Tier 1 — committed artifacts, offline always."""
 
@@ -116,9 +123,13 @@ class SplitTreeWellFormed(unittest.TestCase):
                 self.assertGreaterEqual(s["count"], 0)
                 self.assertIn(s["quantityRule"], {"verbatim", "rescale", "re-authored"})
                 owners = s.get("restrictions")
-                self.assertIsInstance(owners, list, "swap missing restrictions")
-                self.assertTrue(owners, "swap with no owning restriction")
-                self.assertEqual(len(set(owners)), len(owners), "duplicate owners")
+                if owners is None:
+                    self.assertIn((group["from"], s["to"]), neutral_ownership_pairs(),
+                                  "swap without restrictions")
+                else:
+                    self.assertIsInstance(owners, list, "swap missing restrictions")
+                    self.assertTrue(owners, "swap with no owning restriction")
+                    self.assertEqual(len(set(owners)), len(owners), "duplicate owners")
                 if s.get("curated"):
                     saw_curated = True
                     self.assertEqual(s["count"], 0)

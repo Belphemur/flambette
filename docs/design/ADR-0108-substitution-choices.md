@@ -79,8 +79,11 @@ source file. For provenance-noise cases the reviewed source also carries an
 the mayonnaise rows are owned by `egg-free` (vegan mayo removes egg) and
 `soy-free` (avocado-oil mayo removes soybean/canola oil) only. The Settings list AND both dictionary views offer/apply a row
 only when one of its owners is active. A row with NO recorded list is the
-defensive legacy case (usable under everything); after this build every row
-has a list. Consequently a Gluten-Free-only household sees milk stay milk
+defensive legacy case (usable under everything), as is a curated row whose
+`ownership` value is an EMPTY list: the generator omits its `restrictions`
+key entirely. Owner ruling 2026-12-11 makes `honey -> pure maple syrup` such
+a restriction-neutral row (honey is excluded by a bee-product rule, and no
+runtime restriction slug covers it). Consequently a Gluten-Free-only household sees milk stay milk
 and butter stay butter in the Liège Waffles; a Dairy-Free-only household sees
 only dairy-owned rows in Settings.
 

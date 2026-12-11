@@ -49,6 +49,9 @@
   "butter, unsalted -> extra virgin olive oil": ["dairy-free"],
   "Worcestershire sauce -> soy sauce": ["fish-free", "nightshade-free", "sulfite-free"],
   "whole milk -> almond milk, unsweetened": ["dairy-free"],
-  "fish sauce -> soy sauce": ["fish-free"]
+  "fish sauce -> soy sauce": ["fish-free"],
+  "honey -> pure maple syrup": [],
+  "vanilla ice cream -> vanilla ice cream, vegan": ["dairy-free", "egg-free"],
+  "granola -> granola, vegan": ["dairy-free", "egg-free"]
  }
 }

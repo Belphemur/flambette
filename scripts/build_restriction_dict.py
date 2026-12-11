@@ -82,6 +82,10 @@ def ownership_overrides(review):
     alongside something else in a variant, so a low-count sighting can be
     noise. `ownership` lets the reviewed input state the exact owner slugs for
     such a pair; unlike the archive union it is authoritative, not inferred.
+    An EMPTY list is restriction-neutral: it drops the `restrictions` key
+    from the emitted row so the runtime's absent-list branch keeps the row
+    usable under every active chip (honey -> maple syrup excludes bee product,
+    which no runtime restriction covers).
     """
     raw = review.get("ownership", {})
     if not isinstance(raw, dict):
@@ -91,10 +95,12 @@ def ownership_overrides(review):
         if (not isinstance(key, str) or key.count(" -> ") != 1
                 or not all(part.strip() for part in key.split(" -> "))):
             raise ValueError("substitution_review.json: ownership keys must be '<from> -> <to>'")
-        if (not isinstance(owners, list) or not owners
+        if (not isinstance(owners, list)
                 or any(not isinstance(slug, str) or not slug for slug in owners)
                 or len(set(owners)) != len(owners)):
-            raise ValueError("substitution_review.json: ownership values must be non-empty slug lists")
+            raise ValueError(
+                "substitution_review.json: ownership values must be slug lists "
+                "(empty = restriction-neutral)")
         frm, to = key.split(" -> ")
         overrides[(frm, to)] = list(owners)
     return overrides
@@ -180,7 +186,12 @@ def apply_review(swaps, review):
     for s in kept_swaps:
         override = overrides.get((s["from"], s["to"]))
         if override is not None:
-            s["restrictions"] = list(override)
+            if override:
+                s["restrictions"] = list(override)
+            else:
+                # Absent list is the runtime's restriction-neutral case
+                # (`substituteUsable` returns true for any active chip).
+                s.pop("restrictions", None)
     return kept_swaps
 
 
@@ -390,17 +401,24 @@ def main():
                 for s in group["swaps"]:
                     key = (group["from"], s.get("to"))
                     override = ownership.get(key)
+                    owners = s.get("restrictions")
+                    # A neutral override is emitted WITHOUT the key; compare
+                    # that shape against [] instead of against None.
+                    actual_owners = [] if (override == [] and owners is None) else owners
                     if override is not None:
                         # A curated owner list replaces the archive union; the
                         # reviewed input, not provenance, is authoritative here.
-                        if s.get("restrictions") != override:
+                        if actual_owners != override:
                             problems.append(
                                 "swaps.json: ownership override drift: %s -> %s" % key)
                     for k in ("to", "quantityRule", "count"):
                         if k not in s:
                             problems.append("swaps.json: swap missing %s" % k)
-                    owners = s.get("restrictions")
-                    if not isinstance(owners, list) or not owners:
+                    if override == []:
+                        if owners is not None:
+                            problems.append(
+                                "swaps.json: restriction-neutral swap carries owners: %s -> %s" % key)
+                    elif not isinstance(owners, list) or not owners:
                         problems.append("swaps.json: swap without restrictions: %s -> %s" % key)
                     elif (any(slug not in known_slugs for slug in owners)
                           or len(set(owners)) != len(owners)):
@@ -418,7 +436,8 @@ def main():
                         if not c:
                             problems.append("swaps.json: unapproved curated swap %s -> %s" % key)
                         elif (s.get("quantityRule") != c["quantityRule"]
-                              or s.get("restrictions") != (override or c["restrictions"])
+                              or actual_owners != (override if override is not None
+                                                   else c["restrictions"])
                               or s.get("count") != 0):
                             problems.append("swaps.json: curated fields drift: %s -> %s" % key)
                     else:
