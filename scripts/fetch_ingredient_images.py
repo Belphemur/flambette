@@ -66,8 +66,6 @@ import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
-from PIL import Image
-
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = "/home/balor/workspace/mealime-media/raw_ingredient_images"
 OUT_DIR = os.path.join(BASE, "public", "img", "ingredients")
@@ -216,6 +214,24 @@ def match(name: str, mealdb: set[str]) -> tuple[str, str] | None:
     return None
 
 
+def top_up_review(
+    existing: list[str],
+    new_entries: dict[str, dict],
+    matched: dict[str, tuple[str, str]],
+) -> list[str]:
+    """Names a top-up newly added through the loose first-token fallback.
+
+    Mirrors the full run's review rule (first-match level, image rows only,
+    ADR-0099) and NEVER drops an owner-curated entry. CodeRabbit
+    PRRT_kwDOUce2Ss7CpIbE.
+    """
+    fresh = {
+        nk for nk, entry in new_entries.items()
+        if "image" in entry and matched.get(nk, ("", ""))[1] == "first"
+    }
+    return sorted(set(existing or []) | fresh)
+
+
 def fetch(url: str, dest: str) -> bool:
     """Download url to dest (raw archive), resumable. True on success."""
     if os.path.exists(dest) and os.path.getsize(dest) > 500:
@@ -243,6 +259,9 @@ def fetch(url: str, dest: str) -> bool:
 
 def derive_webp(raw_path: str, out_path: str) -> bool:
     """400px webp derivative from the archived raw PNG."""
+    # Import on use so the offline gates can import this module without PIL.
+    from PIL import Image
+
     if os.path.exists(out_path) and os.path.getsize(out_path) > 500:
         return True
     try:
@@ -364,6 +383,9 @@ def main() -> int:
         entries = committed["entries"]
         committed["unmatched"] = sorted(
             set(committed.get("unmatched", [])) | set(new_unmatched)
+        )
+        committed["review"] = top_up_review(
+            committed.get("review", []), new_entries, matched
         )
         committed["count"] = len(entries)
         committed["withImages"] = sum(1 for e in entries.values() if "image" in e)
