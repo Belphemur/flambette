@@ -32,6 +32,7 @@ export const SHARED_STATE_KEYS = [
   'ratings',
   'ratingTombstones',
   'qtyOverrides',
+  'substitutionChoices',
   'planIdentity',
 ] as const
 

@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-10-05T18:28:54",
- "count": 871,
+ "generatedAt": "2026-12-10T17:14:27",
+ "count": 875,
  "ingredients": [
   {
    "name": "2% milk",
@@ -240,7 +240,7 @@
    "name": "baking soda",
    "nameKey": "baking soda",
    "category": "Baking & Spices",
-   "unit": null
+   "unit": "tsp"
   },
   {
    "name": "balsamic glaze",
@@ -1749,6 +1749,12 @@
    "unit": "ml"
   },
   {
+   "name": "fresh baker's yeast",
+   "nameKey": "fresh baker's yeast",
+   "category": "Baking & Spices",
+   "unit": "g"
+  },
+  {
    "name": "fresh basil",
    "nameKey": "fresh basil",
    "category": "Produce",
@@ -2502,7 +2508,7 @@
    "name": "honey",
    "nameKey": "honey",
    "category": "Nut Butters, Honey & Jams",
-   "unit": null
+   "unit": "g"
   },
   {
    "name": "honey mustard",
@@ -2915,6 +2921,12 @@
   {
    "name": "margarine",
    "nameKey": "margarine",
+   "category": "Dairy, Cheese & Eggs",
+   "unit": null
+  },
+  {
+   "name": "margarine, unsalted",
+   "nameKey": "margarine, unsalted",
    "category": "Dairy, Cheese & Eggs",
    "unit": null
   },
@@ -3433,6 +3445,12 @@
    "nameKey": "pear",
    "category": "Produce",
    "unit": null
+  },
+  {
+   "name": "pearl sugar",
+   "nameKey": "pearl sugar",
+   "category": "Baking & Spices",
+   "unit": "g"
   },
   {
    "name": "pecan halves",
@@ -4717,6 +4735,12 @@
    "nameKey": "tamari soy sauce",
    "category": "Oils, Sauces & Condiments",
    "unit": null
+  },
+  {
+   "name": "tap water",
+   "nameKey": "tap water",
+   "category": "Other",
+   "unit": "ml"
   },
   {
    "name": "tapioca starch",

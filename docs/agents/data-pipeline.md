@@ -8,7 +8,9 @@ artifact is a broken build).
 | Script | Output | Purpose |
 | --- | --- | --- |
 | `extract_ingredients.py` | `public/data/ingredients.json` | autocomplete index; census of the catalog PLUS a curated supplemental table (`gluten-free`, `lactose-free`, `dairy-free`, plant milks, everyday staples the recipes never name). A supplemental row is a filler, never an override: rows whose nameKey the catalog already produces are skipped. `--check` exits 1 on a stale/missing artifact; goldens: `scripts/test_extract_ingredients.py` (ADR-0052) |
+| `fetch_ingredient_images.py` | `public/data/ingredient_detail.json`, `public/img/ingredients/*.webp` | MealDB-derived image/substitute corpus (ADR-0099/0100). `--offline` re-derives from the raw archive; `--check` verifies a pure MealDB derivation; `--top-up --offline` adds ONLY index keys missing from the committed artifact using the same matcher/deriver, preserving owner-curated transparent images (the committed artifact is a curated SUPERSET of a fresh derivation). Goldens: `scripts/test_ingredient_detail.py` |
 | `fetch_ciquel.py` | `data/reference/` (gitignored) | dev tool: fetches the ANSES CIQUAL food-composition table (Zenodo 4770202) and diffs it against the index so the supplemental table can be reviewed. NOT consumed by the app; `bun run data:ciquel` prints the shoppable gaps (`uv run --with xlrd` — the English XLS is legacy BIFF8, unparseable by stdlib) |
+| `build_restriction_dict.py` | `public/data/restrictions/{index,swaps}.json`, `removed/`, `pairs/`, `events/` | the on-demand restriction ladder (ADR-0059/0106/0108). `swaps.json` rows carry `restrictions: [<slugs>]`: the restrictions whose archived docs produced the from→to pairing (a pairing seen under several restrictions lists them all, in numeric id order); curated rows keep the slugs from `substitution_review.json`. Ownership is provenance, never a name guess, and ties the substitute to the active chips in Settings and both dictionary views. `count` remains the highest count observed for the pairing. The reviewed input's optional `ownership` map, keyed `"<from> -> <to>"`, replaces a pairing's archive-union owners with an exact curated list where a sighting was provenance noise (the two mayonnaise rows); an EMPTY list is restriction-neutral and emits the row WITHOUT `restrictions`, which the runtime treats as usable under any active chip (`honey -> pure maple syrup`). `--check` validates the committed tree; goldens: `scripts/test_build_restriction_sets.py` |
 | `build_pack_index.py` | `public/data/pack_index.json` | planner ingredient footprint (ADR-0024) |
 | `verify_pack_index_parity.ts` | — | gates the Python builder against the TS it mirrors |
 | `extract_timer_hints.py` | `public/data/recipes/<variantId>.timer.json` | per-recipe timer-hint sidecars for the cooking view's timer suggestions (ADR-0041); goldens: `python3 scripts/test_extract_timer_hints.py` |
@@ -17,18 +19,29 @@ artifact is a broken build).
 | `sync_catalog.py` | the whole catalog | brings the frozen catalog up to date (docs + webp images + builder_data); incremental, keeps what we already have |
 
 ```bash
+python3 scripts/build_restriction_dict.py  # rebuild the restriction ladder (regenerates swaps.json ownership)
+python3 scripts/build_restriction_dict.py --check  # stale-tree gate for the restriction artifacts
 bun run data:pack     # rebuild pack_index.json
 bun run data:verify   # assert Python == src/lib/containers.ts + quantity.ts
 bun run data:ingredients  # rebuild ingredients.json (census + supplemental table)
 bun run data:adr-index    # rebuild docs/design/index.md (the ADR index)
 bun run test:data         # goldens on every committed generated artifact
 python3 scripts/extract_ingredients.py --check   # stale-artifact gate (CI)
+python3 scripts/fetch_ingredient_images.py --top-up --offline  # account for new index keys without rewriting curated images
 python3 scripts/build_adr_index.py --check        # stale-index gate (CI)
 python3 scripts/build_adr_index.py --next         # next free ADR number
 python3 scripts/extract_timer_hints.py   # regen per-recipe .timer.json sidecars (idempotent, deletes stale)
 python3 scripts/test_extract_timer_hints.py  # 15 golden extraction cases
 python3 scripts/extract_recipe_types.py --check  # stale recipe_types.json gate
 ```
+
+Ingredient-detail top-up: a new `ingredients.json` nameKey must land in
+`ingredient_detail.json`'s `entries` or `unmatched` (golden-enforced). Do NOT
+hand-edit the artifact; run `--top-up --offline` (or the full derivation when
+the curated-image superset is intentionally being replaced). A full re-derive
+today would delete the owner-curated transparent webps, so `--top-up` is the
+safe path for index growth; it reuses existing webps instead of overwriting
+them.
 
 Catalog refresh (ADR-0043): `python3 scripts/sync_catalog.py` is the ONLY way
 the catalog grows. It pulls `get_builder_data` (token read from a FILE —

@@ -54,8 +54,9 @@ it is exactly the fabrication ADR-0054 forbids.
    densities into `LIQUID_DENSITY`. Then
    `CIQUAL_XML_DIR=<dir> python3 scripts/build_ciqual_nutrition.py`.
    Completion criterion: every ingredient resolves with no SystemExit.
-4. **Write an authoring script** mirroring
-   `scripts/add_user_recipe_pancake.py` (copy, rename). `LINE_ITEMS` as
+4. **Write an authoring script** mirroring the shared
+   `scripts/user_recipe_common.py` helpers (`build_doc`, `build_entry`,
+   macro fractions) and the single-recipe 900002 waffle example. `LINE_ITEMS` as
    (quantity, ingredient_name) reusing the CATALOG's exact spelling so
    grocery lines merge; `INSTRUCTIONS` as (primary, secondary|None) —
    secondary lines carry the per-step measured amounts (ADR-0022). Derive
@@ -63,6 +64,70 @@ it is exactly the fabrication ADR-0054 forbids.
    through `recipe_nutrition()` (never transcribe). `meta.macros` are
    CALORIE FRACTIONS summing to 1.0, not grams.
    Completion criterion: script exits 0; fractions sum to 1.0.
+4a. **Dietary-restriction substitution check (MANDATORY, every recipe).
+   PROCEDURE only — the policy lives in "Dietary Restrictions" below.**
+   - Run the dictionary grep against the FINAL line-item names and compare
+     each EXACTLY (the runtime compares normalized nameKeys for equality;
+     a substring hit is not a match):
+     `jq -r '.swaps[].from' public/data/restrictions/swaps.json | sort -u`.
+   - PREFER a covered name when one names the same product (ADR-0056 §6):
+     ONE recipe per dish, and its restriction view comes from the runtime
+     swaps. NEVER author a separate restricted duplicate. Verify the swap
+     with a probe against the FINAL line-item names (see "Dietary
+     Restrictions" below) — an uncovered spelling renders raw under the
+     restriction.
+   - A swap rewrites the displayed ingredient LINE only; the step prose
+     stays authentic BY DESIGN (ADR-0056 decision 5, resolved qodo thread
+     2). A covered line with food-naming prose is expected, not a defect;
+     generalizing the prose is an optional readability choice the author
+     may make, never a coverage gate. The cooking checklist matches the
+     base prose name and displays the substituted line name with a
+     base-derived key (ADR-0103), so a tick survives the toggle.
+   - Fix the store aisle when introducing a name the dictionary does not
+     cover: extend BOTH the `HEURISTIC` list in `scripts/extract_ingredients.py`
+     and `bucketFor` keywords in `src/lib/sections.ts`, or the item lands in
+     "Other". Those tables are ORDERED and return the FIRST keyword hit
+     (`src/lib/grocery.ts` files each group through `bucketFor`), so adding a
+     keyword is not enough: VERIFY the resulting bucket and move/guard the
+     earlier generic match when it wins. Adding `pea milk` to Dairy does not
+     re-file it while Produce's earlier `pea` keyword still matches first.
+   Completion criterion: you can state, for every line item, whether the
+   dictionary covers it — and either it does, or you recorded why not.
+4b. **Parallel steps (write dead time as prep time).** Recipes wait —
+   dough rises, ovens preheat, things chill. A step that is 90% waiting
+   must SAY what to do meanwhile instead of leaving dead air the cook
+   fills by guessing:
+   - Fold the overlap into the prose: "Let the dough rise for 15 minutes.
+     Meanwhile, weigh out the rest of the ingredients and melt the
+     butter."
+   - A waiting step's secondary line still carries the wait itself, but
+     PREFIX it so the step-line scaling parser does not mistake it for a
+     scalable ingredient: `"Rise: 15 minutes"`, not `"15 minutes rise"`
+     (a leading number scales with servings — "15 minutes" would render
+     as "7 ½ minutes" at ½ factor). Same for per-piece weights:
+     `"Piece weight: 90-140 g"`.
+   - One action per step still holds: the "meanwhile" clause moves the
+     NEXT step's prep INTO the wait, it does not merge two cooking
+     actions into one step.
+   - TIMER HONESTY (household recipes): the cooking view's suggested
+     timers read `public/data/recipes/<id>.timer.json`, which
+     `scripts/extract_timer_hints.py` writes ONLY for frozen-catalog
+     docs — a household recipe gets NO sidecar, so its timed steps show
+     no suggested timer (the honest 404 affordance). Do not claim in the
+     prose that a timer will appear; if a timed household recipe needs
+     one, extending the extractor to `user_recipes.json` is its own
+     pipeline change.
+   - AMOUNT PLACEMENT: amounts that change with servings live ONLY in
+     the secondary (detail) lines; step prose must never restate one
+     ("knead the first flour amount…", not "knead 800 g of flour") — at
+     any serving count other than the authored one a hardcoded prose
+     number contradicts the scaled checklist.
+   - YIELD ARITHMETIC: batch mass ÷ piece weight rounds to `serving_count`
+     (2 898 g ÷ 115 g ≈ 25); the prose's piece count and weight must be
+     that same pair — re-derive nutrition after the count is fixed. A
+     serving-dependent piece count must never be hardcoded in step prose.
+   Completion criterion: no step is pure waiting with nothing to do
+   alongside it when a real parallel task exists.
 5. **Images**: center-crop square → `300×300` thumbnail and `600×600`
    presentation, RGB, lossy webp q80-82, filenames
    `{thumbnail,presentation}_user_recipe_<slug>_<hash>.webp` under
@@ -100,9 +165,10 @@ it is exactly the fabrication ADR-0054 forbids.
 
 - Id band: `USER_RECIPE_ID_BASE = 900_000`; allocate via `nextUserRecipeId`
   semantics (python loaders enforce the band + duplicate gates loudly).
-- Servings: the authored batch size is DATA (pancake = 8); RecipeDetail
-  seeds user recipes at their authored count, Mealime ones at
-  `ui.defaultServings`.
+- Servings: ALL recipes seed via `planServingsFor` (the plan entry, else
+  `ui.defaultServings`; fresh-install default 6). The authored `serving_count`
+  is artifact DATA — the scale factor's denominator only, never a first-open
+  serving count.
 - Display rounding: `humanizeAmount`/`humanizeScaledQuantity`
   (counts round DOWN: 2.25 eggs → 2; mass/volume → integer ≥5 units).
 - ONE scaler everywhere: `scaleQuantity` in `src/lib/recipe.ts`
@@ -113,41 +179,50 @@ it is exactly the fabrication ADR-0054 forbids.
   contributing food publishes it — partial sums never ship.
 - No "Mealime" wording in user-facing copy for household recipes.
 
-## Dietary Restrictions (ADR-0056, option C — the substitution dictionary runtime)
+## Dietary Restrictions (ADR-0056 decision 6, superseded in part by ADR-0109 — the substitution dictionary)
 
-User recipes are NOT removed by the dietary-restriction mechanism, and that
-is the documented behaviour, not a gap: the restriction data (`public/data/
-restrictions/` — a split tree: index.json, swaps.json, removed/<slug>.json,
-pairs/<a>-<b>.json) is keyed by upstream `recipe_id` and sourced from
-upstream's own restricted renderings, so the mechanism can never produce a
-variant for a household recipe. A user recipe therefore stays visible under
-EVERY active restriction, and its ingredient text stays authentic.
+**ONE recipe per dish. Household recipes are IN the display mechanism.**
+The restriction artifacts under `public/data/restrictions/` are a split tree
+(`index.json`, `swaps.json`, `removed/<slug>.json`, `pairs/<a>-<b>.json`,
+`events/<slug>.json`). Removal and the exact per-recipe events rework are
+keyed by upstream `recipe_id`; display SWAPS are keyed by normalized ingredient
+`nameKey` and apply to every doc. A household recipe has no archived upstream
+rework, so it takes the DICTIONARY path (`restrictedDocView` /
+`groceryDisplayLines`) — never the `eventsDocView` / `eventsDisplayLines`
+path. It is never removed: a user id is not in any `removed/<slug>.json` or
+pair extras. Do NOT author a SEPARATE "dairy-free", GF, etc. duplicate: that
+was ADR-0056's original decision 6, superseded in part by ADR-0109 (PR #133).
 
-If the author WANTS a restricted variant (say, a gluten-free version of the
-pancake), add it as a SEPARATE household recipe — upstream's own model:
-restricted variants are per-recipe authored docs, not a runtime transform.
+**Name line items for the dictionary.** Compare each FINAL `LINE_ITEMS`
+name EXACTLY (normalized `nameKey` equality) against
+`public/data/restrictions/swaps.json` `swaps[].from`; a substring or a
+qualifier such as `butter, unsalted, melted` is NOT a match for
+`butter, unsalted`. When the wanted substitute is already covered, use the
+covered name so the household gets the same view as a catalog doc. A swap
+rewrites the displayed ingredient LINE only; step prose stays authentic
+(ADR-0056 decision 5), and the cooking checklist matches the base prose name
+while displaying the swapped name with a base-derived key (ADR-0103).
 
-**Prefer dictionary-covered ingredient names.** When a household recipe is
-MEANT to work under a restriction (e.g. a gluten-free recipe), write its
-ingredient names so the runtime can substitute them automatically. The
-runtime matches each base line's nameKey against the dictionary's swaps
-(from → to) and renders the substitute name with the base quantity
-(verbatim). An ingredient the dictionary doesn't cover stays DISPLAYED as
-written — the restriction still filters the recipe FROM discovery (by
-removed), but lines whose names aren't in any swap pass through unchanged.
+MANDATORY PROBE (not just a grep): after regenerating, load the real doc and
+the real `swaps.json` in a scratch bun script, call
+`restrictedDocView(doc, index, {}, [restrictionId])` and
+`groceryDisplayLines(doc, index, {}, [restrictionId])` (ADR-0108: the grouped
+dictionary plus the household choice map), and assert the expected
+`to` names are displayed and the `from` names are gone while the quantity,
+line id and `keyName`/`keyIngredient` stay base-derived. Delete the scratch
+script afterwards. The grep is the coverage census:
 
-The covered from ingredients are listed across `public/data/restrictions/
-swaps.json` (every restriction's swaps[].from). To check whether an ingredient is
-covered, grep the dictionary:
 ```bash
-jq -r '.[].swaps[].from' public/data/restrictions/swaps.json | sort -u
+jq -r '.swaps[].from' public/data/restrictions/swaps.json | sort -u
 ```
-Prefer a name that already appears there (any restriction's swap — the runtime
-considers ALL active restrictions' swaps together). For example, `soy sauce`
-is covered under GF (→ `tamari soy sauce`), dairy-free, fish-free, and
-shellfish-free; `rotini pasta` is covered under GF (→ `gluten-free rotini pasta`);
-`butter, unsalted` is covered under dairy-free (→ `virgin coconut oil`) and
-egg-free (→ `virgin coconut oil`).
+
+The runtime considers ALL active restrictions' swaps together. For example
+`soy sauce` is covered under GF (→ `tamari soy sauce`), dairy-free,
+fish-free and shellfish-free; `butter, unsalted` is covered under dairy-free
+and egg-free (→ `virgin coconut oil`); `whole milk` is covered under
+dairy-free (→ `almond milk, unsweetened`). The single 900002 Liège Waffles
+recipe is the model: its line items use `butter, unsalted` and `whole milk`
+verbatim, and the Dairy-Free view swaps them without a second recipe.
 
 If a NEW substitution is needed (an ingredient the dictionary doesn't yet
 cover), the author MUST add it to the dictionary, not hardcode it in the
@@ -156,14 +231,13 @@ recipe: extend `scripts/build_restriction_dict.py`'s swap-extraction logic
 under ../mealime-media/raw_profiles/restrictions/), rebuild with
 `python3 scripts/build_restriction_dict.py`, and run bun run test:data
 (which gates on test_build_restriction_sets.py's SplitTreeWellFormed and
-ArchiveFaithfulness golden classes — well-formedness and symmetry). The updated `public/data/restrictions/` tree must be committed alongside the recipe. A household
-recipe that references an uncovered ingredient does not break anything — it
-just renders the raw name under the restriction — but a NEW substitution
-must flow through the dictionary so the runtime applies it uniformly across
-every catalog doc under that restriction, never just one recipe.
-
-Keep the surgical-edit rule: update only this section of the skill, don't
-rewrite the whole SKILL.md.
+ArchiveFaithfulness golden classes — well-formedness and symmetry). Never
+hand-edit `swaps.json`: the updated `public/data/restrictions/` tree must be
+committed alongside the recipe so the runtime applies the substitution
+uniformly across every catalog doc and the household recipe. A substitute
+that does NOT exist upstream is added through the `curated` list of
+`scripts/substitution_review.json` (never by editing `swaps.json`), and it
+names the restriction slugs it is for.
 
 ## Pitfalls
 
@@ -183,8 +257,8 @@ rewrite the whole SKILL.md.
 
 ## Verification
 
-- Preview: card + NEW badge, detail sheet seeded at authored servings with
-  authored amounts (no "2.3 large eggs"), cooking view chips + timers,
-  nutrition percentages sane.
+- Preview: card + NEW badge, detail sheet seeded at the plan/default
+  servings with correctly scaled amounts (no "2.3 large eggs"), cooking
+  view chips + timers, nutrition percentages sane.
 - `bun run data:verify` + `bun run test:data` clean on a FRESH checkout —
   they prove the committed table, not your local cache.

@@ -1,0 +1,57 @@
+{
+ "minCount": 3,
+ "remove": [
+  ["butter, unsalted", "salt"],
+  ["all-purpose flour", "black pepper"],
+  ["fish sauce", "pure maple syrup"],
+  ["honey", "soy sauce"],
+  ["natural peanut butter", "cinnamon, ground"],
+  ["vanilla extract", "natural almond butter"],
+  ["butter, unsalted", "neutral vegetable oil"],
+  ["lemon", "lemons"],
+  ["shallot", "shallots"],
+  ["fish sauce", "salt"],
+  ["crushed red pepper", "black pepper"],
+  ["new potatoes", "cremini mushrooms"],
+  ["pork chops, boneless", "pre-cooked vegan sausage"],
+  ["ketchup", "chili-garlic sauce"]
+ ],
+ "keep": [
+  ["Worcestershire sauce", "coconut aminos"],
+  ["granola", "granola, nut free"],
+  ["vanilla whey-based protein powder (containing 20 grams protein/serving)", "vanilla plant-based protein powder (containing 20 grams protein/serving)"],
+  ["Gala apples", "Granny Smith apples"],
+  ["Thai curry paste, red", "Thai curry paste, green"],
+  ["Worcestershire sauce", "balsamic vinegar"],
+  ["all-purpose flour", "almond meal/flour"],
+  ["granola", "granola, vegan"],
+  ["large flour tortillas", "small gluten-free tortillas"],
+  ["peanuts, roasted unsalted", "almonds"],
+  ["pecan halves", "pumpkin seeds"],
+  ["smoked paprika", "paprika"],
+  ["tamari soy sauce", "coconut aminos"],
+  ["whole grain buns or rolls", "whole grain pitas"],
+  ["cornstarch", "arrowroot starch/powder"]
+ ],
+ "curated": [
+  {
+   "from": "butter, unsalted",
+   "to": "margarine, unsalted",
+   "quantityRule": "verbatim",
+   "restrictions": ["dairy-free"]
+  }
+ ],
+ "ownership": {
+  "mayonnaise -> vegan mayonnaise": ["egg-free"],
+  "mayonnaise -> avocado oil mayonnaise": ["soy-free"],
+  "soy sauce -> tamari soy sauce": ["gluten-free"],
+  "small flour tortillas -> small corn tortillas": ["gluten-free"],
+  "butter, unsalted -> extra virgin olive oil": ["dairy-free"],
+  "Worcestershire sauce -> soy sauce": ["fish-free", "nightshade-free", "sulfite-free"],
+  "whole milk -> almond milk, unsweetened": ["dairy-free"],
+  "fish sauce -> soy sauce": ["fish-free"],
+  "honey -> pure maple syrup": [],
+  "vanilla ice cream -> vanilla ice cream, vegan": ["dairy-free", "egg-free"],
+  "granola -> granola, vegan": ["dairy-free", "egg-free"]
+ }
+}

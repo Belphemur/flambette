@@ -325,6 +325,32 @@ export const STORE_SLICES: SliceDef<any>[] = [
       useQtyOverridesStore().replaceAll(value)
     },
   },
+  /* ADR-0108 household substitution choices — same-store sync slice. The
+     shape-only funnel is enough here: the artifact is not loaded during a
+     backup import, and the resolver ignores any retired name at render.
+     A backup WITHOUT this file leaves current choices untouched (default
+     `onAbsent` re-writes the state read at export time). */
+  {
+    file: 'substitution-choices.json',
+    label: 'substitution choices',
+    persistKeys: ['mealime-planner:v1:substitutionChoices'],
+    read: () => ({ ...useSubstitutionChoicesStore().map }),
+    validate(value) {
+      if (typeof value !== 'object' || value === null || Array.isArray(value)) {
+        return 'substitution-choices.json must be an object'
+      }
+      for (const [key, to] of Object.entries(value)) {
+        if (!key) return 'substitution keys must be non-empty base names'
+        if (typeof to !== 'string' || !to.trim()) {
+          return 'substitution choices must be non-empty strings'
+        }
+      }
+      return null
+    },
+    write(value) {
+      useSubstitutionChoicesStore().replaceAll(value)
+    },
+  },
   /* Persisted ui prefs (history-sharing opt-OUT + quick filters + household
      room + theme + step timers). ADR-0027 unified the Recipes-tab filters
      into one `quickFilters` object; the legacy `dietFilters` array is still
@@ -943,16 +969,28 @@ export function applyBackup(zipBytes: Uint8Array): ApplyResult {
   }
 
   /* ---- apply ---- */
-  for (const { slice, value, present } of validated) {
-    if (present) {
-      slice.write(value)
-    } else if (slice.onAbsent) {
-      slice.onAbsent()
-    } else {
-      // Missing slice file: keep current state (no-op apply) — write()
-      // re-writes what read() just captured.
-      slice.write(value)
+  // CodeRabbit PRRT_kwDOUce2Ss7CnUv8: the registry writes several
+  // household slices, and some slice watchers flush synchronously. Publish
+  // ONCE after the whole restore, never halfway through it — otherwise a
+  // synchronous slice (substitution choices) can push the imported cook
+  // history while the sharing opt-out in settings.json is not yet applied.
+  // The guard lives in the ONE push writer (room.ts), so it covers every
+  // current and future slice, not just this ordering.
+  const finishBackupImport = useRoomStore().startBackupImport()
+  try {
+    for (const { slice, value, present } of validated) {
+      if (present) {
+        slice.write(value)
+      } else if (slice.onAbsent) {
+        slice.onAbsent()
+      } else {
+        // Missing slice file: keep current state (no-op apply) — write()
+        // re-writes what read() just captured.
+        slice.write(value)
+      }
     }
+  } finally {
+    finishBackupImport()
   }
 
   const byFile = new Map(validated.filter((v) => v.present).map((v) => [v.slice.file, v.value]))
@@ -977,6 +1015,7 @@ export function applyBackup(zipBytes: Uint8Array): ApplyResult {
  * a wall of imports; imports are hoisted by ES modules so this is safe. */
 import { usePlanStore } from '../stores/plan'
 import { useGroceryStore } from '../stores/grocery'
+import { useSubstitutionChoicesStore } from '../stores/substitutionChoices'
 import { AUTO_PLAN_RULESETS, useUiStore } from '../stores/ui'
 import { useCustomIngredientsStore } from '../stores/customIngredients'
 import { useFavouritesStore } from '../stores/favourites'

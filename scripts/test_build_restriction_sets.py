@@ -20,7 +20,9 @@ Two tiers, mirroring the builder's `--check`:
 import json
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
@@ -49,6 +51,13 @@ def index_doc():
 
 def swaps_doc():
     return load_json(SWAPS_OUT)
+
+
+def neutral_ownership_pairs():
+    """ADR-0108: an empty ownership override emits a row with no owner key."""
+    review = load_json(os.path.join(HERE, "substitution_review.json"))
+    return {tuple(key.split(" -> ")) for key, owners
+            in review.get("ownership", {}).items() if not owners}
 
 
 class SplitTreeWellFormed(unittest.TestCase):
@@ -99,13 +108,36 @@ class SplitTreeWellFormed(unittest.TestCase):
         self.assertIsInstance(swaps.get("drops"), list)
 
     def test_swaps_are_well_formed(self):
+        """ADR-0108: one group per from, ordered swaps, curated entries last."""
         swaps = swaps_doc()
-        for s in swaps["swaps"]:
-            for k in ("from", "to", "quantityRule", "count"):
-                self.assertIn(k, s, "swap missing %s" % k)
-            self.assertIsInstance(s["count"], int)
-            self.assertTrue(s["count"] > 0, "swap count must be positive")
-            self.assertIn(s["quantityRule"], {"verbatim", "rescale", "re-authored"})
+        for group in swaps["swaps"]:
+            self.assertIn("from", group)
+            self.assertIn("swaps", group)
+            self.assertTrue(group["swaps"], "empty swap group")
+            previous = None
+            saw_curated = False
+            for s in group["swaps"]:
+                for k in ("to", "quantityRule", "count"):
+                    self.assertIn(k, s, "swap missing %s" % k)
+                self.assertIsInstance(s["count"], int)
+                self.assertGreaterEqual(s["count"], 0)
+                self.assertIn(s["quantityRule"], {"verbatim", "rescale", "re-authored"})
+                owners = s.get("restrictions")
+                if owners is None:
+                    self.assertIn((group["from"], s["to"]), neutral_ownership_pairs(),
+                                  "swap without restrictions")
+                else:
+                    self.assertIsInstance(owners, list, "swap missing restrictions")
+                    self.assertTrue(owners, "swap with no owning restriction")
+                    self.assertEqual(len(set(owners)), len(owners), "duplicate owners")
+                if s.get("curated"):
+                    saw_curated = True
+                    self.assertEqual(s["count"], 0)
+                else:
+                    self.assertFalse(saw_curated, "upstream swap after curated")
+                    if previous is not None:
+                        self.assertLessEqual(s["count"], previous)
+                    previous = s["count"]
 
     def test_drops_are_well_formed(self):
         swaps = swaps_doc()
@@ -116,13 +148,30 @@ class SplitTreeWellFormed(unittest.TestCase):
             self.assertTrue(d["count"] > 0)
 
     def test_swaps_deduped_by_from_to(self):
-        """Swaps are deduplicated across restrictions (first match wins by count)."""
+        """Each (from,to) appears once, inside the from group."""
         swaps = swaps_doc()
         seen = set()
-        for s in swaps["swaps"]:
-            key = (s["from"], s["to"])
-            self.assertNotIn(key, seen, "duplicate swap: %s -> %s" % key)
-            seen.add(key)
+        for group in swaps["swaps"]:
+            for s in group["swaps"]:
+                key = (group["from"], s["to"])
+                self.assertNotIn(key, seen, "duplicate swap: %s -> %s" % key)
+                seen.add(key)
+
+    def test_reviewed_removals_and_curated_are_in_artifact(self):
+        """The reviewed input is authoritative: removals go, curated lands last."""
+        review = load_json(os.path.join(HERE, "substitution_review.json"))
+        artifact = swaps_doc()
+        emitted = {(g["from"], s["to"]): s for g in artifact["swaps"] for s in g["swaps"]}
+        for pair in review["remove"]:
+            self.assertNotIn(tuple(pair), emitted, "reviewed removal survived")
+        for c in review["curated"]:
+            s = emitted[(c["from"], c["to"])]
+            self.assertEqual(s["restrictions"], c["restrictions"])
+            for group in artifact["swaps"]:
+                if group["from"] == c["from"]:
+                    self.assertIs(group["swaps"][-1], s)
+                    self.assertFalse(group["swaps"][0].get("curated"),
+                                     "curated entry cannot be the default")
 
     def test_removed_files_exist_and_well_formed(self):
         for slug in EXPECTED_SLUGS:
@@ -202,7 +251,7 @@ class SplitTreeWellFormed(unittest.TestCase):
         """Size bounds from ADR-0059 (approximate; actual data pins tighter).
 
         ADR-0059 estimated index ~2 KB, swaps ~8 KB, removed ~4 KB, pairs ~1 KB.
-        The committed data is larger (swaps.json carries both the 57 unique swaps
+        The committed data is larger (swaps.json now carries grouped substitutes
         AND the 303 drop entries; nightshade-free removes 1,980 recipes). The
         bounds below are the ACTUAL committed sizes + 20% growth margin, which
         is what matters: sizes are stable, not unbounded.
@@ -261,15 +310,222 @@ class ArchiveFaithfulness(unittest.TestCase):
                     RESTRICTIONS_DIR, "removed", slug + ".json"))["removed"],
                     "%s (%s)" % (slug, suffix))
 
-    def test_swaps_dedup_across_restrictions(self):
-        """Swaps.json deduplicates (from,to) pairs across all restrictions."""
+    def test_swaps_match_generator_output(self):
+        """The grouped artifact is exactly what the builder derives from the archive."""
         import sys
         sys.path.insert(0, HERE)
-        import archive_catalog_profiles as A
-        swaps = swaps_doc()
-        # Each unique (from, to) should appear once, matching what the archive produces
-        seen = set()
-        for s in swaps["swaps"]:
-            key = (s["from"], s["to"])
-            self.assertNotIn(key, seen)
-            seen.add(key)
+        import build_restriction_dict as R
+        base_docs = R.load_base_docs()
+        per_restriction = {}
+        for rid_str in sorted(R.A.RESTRICTIONS, key=int):
+            per_restriction[rid_str] = {
+                "swaps": R.swaps_for_restriction(int(rid_str), base_docs),
+            }
+        unique = R.collect_upstream_swaps(per_restriction)
+        expected = R.group_swaps(R.apply_review(list(unique.values()), R.load_review()))
+        self.assertEqual(swaps_doc()["swaps"], expected)
+
+
+class CheckModeSwapValidation(unittest.TestCase):
+    """CodeRabbit PRRT_kwDOUce2Ss7C6rbn: `--check` must report a substitute
+    that lacks `restrictions` with THAT substitute's own (from, to) pair and
+    return 1 — never raise UnboundLocalError, never name the previous pair."""
+
+    def _run_check(self, swap_rows, review=None, frm="butter"):
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location(
+            "build_restriction_dict", os.path.join(HERE, "build_restriction_dict.py")
+        )
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        sys.path.insert(0, HERE)
+        import archive_catalog_profiles as A  # noqa: E402
+
+        with tempfile.TemporaryDirectory() as td:
+            restrictions = os.path.join(td, "restrictions")
+            os.makedirs(os.path.join(restrictions, "removed"))
+            os.makedirs(os.path.join(restrictions, "pairs"))
+            ids = sorted(A.RESTRICTIONS, key=int)
+            pair_names = []
+            for a in ids:
+                for b in ids:
+                    if a >= b:
+                        continue
+                    first, second = sorted(
+                        (A.RESTRICTIONS[a][0], A.RESTRICTIONS[b][0])
+                    )
+                    pair_names.append("%s-%s" % (first, second))
+            index_path = os.path.join(restrictions, "index.json")
+            with open(index_path, "w") as f:
+                json.dump({
+                    "restrictions": [
+                        {"id": int(r), "slug": A.RESTRICTIONS[r][0],
+                         "label": A.RESTRICTIONS[r][1]}
+                        for r in ids
+                    ],
+                    "pairs": pair_names,
+                }, f)
+            for r in ids:
+                slug = A.RESTRICTIONS[r][0]
+                with open(os.path.join(restrictions, "removed", slug + ".json"), "w") as f:
+                    json.dump({"removed": []}, f)
+            for name in pair_names:
+                with open(os.path.join(restrictions, "pairs", name + ".json"), "w") as f:
+                    json.dump({"extras": []}, f)
+            swaps_path = os.path.join(restrictions, "swaps.json")
+            with open(swaps_path, "w") as f:
+                json.dump({"swaps": [{"from": frm, "swaps": swap_rows}],
+                           "drops": {}}, f)
+            review_path = os.path.join(td, "substitution_review.json")
+            with open(review_path, "w") as f:
+                json.dump(review if review is not None else
+                          {"minCount": 1, "remove": [], "keep": [], "curated": []}, f)
+
+            patches = (
+                mock.patch.object(mod, "RESTRICTIONS_DIR", restrictions),
+                mock.patch.object(mod, "INDEX_OUT", index_path),
+                mock.patch.object(mod, "SWAPS_OUT", swaps_path),
+                mock.patch.object(mod, "REVIEW_IN", review_path),
+                mock.patch.object(mod, "load_base_docs", return_value={}),
+                mock.patch.object(sys, "argv", ["build_restriction_dict.py", "--check"]),
+            )
+            for p in patches:
+                p.start()
+            try:
+                with self.assertLogs(level="INFO") as cm:
+                    rc = mod.main()
+            finally:
+                for p in reversed(patches):
+                    p.stop()
+            return rc, "\n".join(cm.output)
+
+    def test_first_substitute_without_restrictions_is_reported_with_its_own_pair(self):
+        rc, out = self._run_check([
+            {"to": "margarine", "quantityRule": "verbatim", "count": 3},
+            {"to": "coconut oil", "quantityRule": "verbatim", "count": 2,
+             "restrictions": ["dairy-free"]},
+        ])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("swap without restrictions: butter -> margarine", out)
+
+    def test_later_substitute_without_restrictions_names_its_own_pair(self):
+        rc, out = self._run_check([
+            {"to": "margarine", "quantityRule": "verbatim", "count": 3,
+             "restrictions": ["dairy-free"]},
+            {"to": "coconut oil", "quantityRule": "verbatim", "count": 2},
+        ])
+        self.assertEqual(rc, 1, out)
+        self.assertIn("swap without restrictions: butter -> coconut oil", out)
+        self.assertNotIn("swap without restrictions: butter -> margarine", out)
+
+    def test_check_accepts_override_not_in_archive_union(self):
+        review = {"minCount": 1, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"mayonnaise -> vegan mayonnaise": ["egg-free"]}}
+        rc, out = self._run_check(
+            [{"to": "vegan mayonnaise", "quantityRule": "verbatim",
+              "count": 78, "restrictions": ["egg-free"]}],
+            review=review, frm="mayonnaise")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("split tree well-formed", out)
+
+    def test_check_rejects_artifact_that_ignores_the_override(self):
+        review = {"minCount": 1, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"mayonnaise -> vegan mayonnaise": ["egg-free"]}}
+        rc, out = self._run_check(
+            [{"to": "vegan mayonnaise", "quantityRule": "verbatim", "count": 78,
+              "restrictions": ["gluten-free", "dairy-free", "fish-free",
+                                "egg-free", "sulfite-free"]}],
+            review=review, frm="mayonnaise")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("ownership override drift: mayonnaise -> vegan mayonnaise", out)
+
+    def test_check_accepts_restriction_neutral_override_without_owners(self):
+        review = {"minCount": 1, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"honey -> pure maple syrup": []}}
+        rc, out = self._run_check(
+            [{"to": "pure maple syrup", "quantityRule": "verbatim", "count": 5}],
+            review=review, frm="honey")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("split tree well-formed", out)
+
+    def test_check_rejects_neutral_override_that_still_carries_owners(self):
+        review = {"minCount": 1, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"honey -> pure maple syrup": []}}
+        rc, out = self._run_check(
+            [{"to": "pure maple syrup", "quantityRule": "verbatim", "count": 5,
+              "restrictions": ["dairy-free"]}],
+            review=review, frm="honey")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("restriction-neutral swap carries owners: honey -> pure maple syrup", out)
+
+
+class OwnershipOverride(unittest.TestCase):
+    """Owner ruling 2026-12-11: curated pair owners replace provenance noise."""
+
+    def test_apply_review_replaces_collected_owners_with_override(self):
+        import sys
+        sys.path.insert(0, HERE)
+        import build_restriction_dict as R
+
+        review = {"minCount": 3, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"mayonnaise -> vegan mayonnaise": ["egg-free"]}}
+        swaps = [{"from": "mayonnaise", "to": "vegan mayonnaise",
+                  "quantityRule": "verbatim", "count": 78,
+                  "restrictions": ["gluten-free", "dairy-free", "fish-free",
+                                    "egg-free", "sulfite-free"]}]
+        emitted = R.apply_review(swaps, review)
+        self.assertEqual(emitted[0]["restrictions"], ["egg-free"])
+        self.assertEqual(emitted[0]["count"], 78, "override must not change the count")
+
+    def test_override_also_applies_to_a_curated_row(self):
+        import sys
+        sys.path.insert(0, HERE)
+        import build_restriction_dict as R
+
+        review = {"minCount": 3, "remove": [], "keep": [],
+                  "curated": [{"from": "butter, unsalted", "to": "margarine, unsalted",
+                                "quantityRule": "verbatim", "restrictions": ["dairy-free"]}],
+                  "ownership": {"butter, unsalted -> margarine, unsalted": ["egg-free"]}}
+        emitted = R.apply_review([], review)
+        self.assertEqual(emitted[0]["restrictions"], ["egg-free"])
+
+    def test_empty_override_emits_a_restriction_neutral_row(self):
+        import sys
+        sys.path.insert(0, HERE)
+        import build_restriction_dict as R
+
+        review = {"minCount": 3, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"honey -> pure maple syrup": []}}
+        swaps = [{"from": "honey", "to": "pure maple syrup",
+                  "quantityRule": "verbatim", "count": 5,
+                  "restrictions": ["dairy-free", "fish-free", "egg-free"]}]
+        emitted = R.apply_review(swaps, review)
+        self.assertNotIn("restrictions", emitted[0],
+                         "neutral rows omit the key so the runtime's absent-list branch applies")
+        self.assertEqual(emitted[0]["count"], 5, "override must not change the count")
+
+    def test_committed_rows_carry_exactly_the_curated_owners(self):
+        emitted = {(g["from"], s["to"]): s
+                   for g in swaps_doc()["swaps"] for s in g["swaps"]}
+        expected = {
+            ("mayonnaise", "vegan mayonnaise"): ["egg-free"],
+            ("mayonnaise", "avocado oil mayonnaise"): ["soy-free"],
+            ("soy sauce", "tamari soy sauce"): ["gluten-free"],
+            ("small flour tortillas", "small corn tortillas"): ["gluten-free"],
+            ("butter, unsalted", "extra virgin olive oil"): ["dairy-free"],
+            ("Worcestershire sauce", "soy sauce"):
+                ["fish-free", "nightshade-free", "sulfite-free"],
+            ("whole milk", "almond milk, unsweetened"): ["dairy-free"],
+            ("fish sauce", "soy sauce"): ["fish-free"],
+            ("vanilla ice cream", "vanilla ice cream, vegan"): ["dairy-free", "egg-free"],
+            ("granola", "granola, vegan"): ["dairy-free", "egg-free"],
+            ("honey", "pure maple syrup"): [],
+        }
+        for pair, owners in expected.items():
+            with self.subTest(pair=pair):
+                if not owners:
+                    self.assertNotIn("restrictions", emitted[pair],
+                                     "honey -> maple syrup is restriction-neutral")
+                else:
+                    self.assertEqual(emitted[pair]["restrictions"], owners)

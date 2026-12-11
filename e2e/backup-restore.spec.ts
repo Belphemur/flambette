@@ -173,6 +173,7 @@ test('full round-trip: seed, export, fresh context, import — everything is res
     'rating_tombstones.json',
     'ratings.json',
     'settings.json',
+    'substitution-choices.json',
   ])
   const map = entries as Map<string, Uint8Array>
   const json = (n: string) => JSON.parse(decoder.decode(map.get(n)!))

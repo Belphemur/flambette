@@ -31,6 +31,7 @@ ROOT = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
 
 from build_ciqual_nutrition import recipe_nutrition, load_table  # noqa: E402
+from user_recipe_common import build_doc as build_doc_common, build_entry, calorie_fractions  # noqa: E402
 
 # ADR-0054 reserves the 900 000+ band for household recipes (the frozen
 # catalog's highest id is 40 919), so a user id can never shadow a Mealime one.
@@ -114,27 +115,10 @@ COOKWARES = [
 
 
 def build_doc(nutrition):
-    return {
-        "id": VARIANT_ID,
-        "recipe_id": RECIPE_ID,
-        "serving_count": 8,
-        "cooking_minutes": COOKING_MINUTES,
-        "name": NAME,
-        "slug": SLUG,
-        "units": "Metric",
-        "thumbnail_image_url": IMAGE_BASE + "thumbnail_" + STEM + ".jpeg",
-        "presentation_image_url": IMAGE_BASE + "presentation_" + STEM + ".jpeg",
-        "cookwares": COOKWARES,
-        "instructions": [
-            {"id": VARIANT_ID * 100 + i, "primary_message": p, "secondary_message": s}
-            for i, (p, s) in enumerate(INSTRUCTIONS, start=1)
-        ],
-        "line_items": [
-            {"id": VARIANT_ID * 1000 + i, "quantity": q, "ingredient_name": n}
-            for i, (q, n) in enumerate(LINE_ITEMS, start=1)
-        ],
-        "nutrition": nutrition,
-    }
+    return build_doc_common(
+        VARIANT_ID, RECIPE_ID, NAME, SLUG, 8, COOKING_MINUTES,
+        IMAGE_BASE, STEM, COOKWARES, LINE_ITEMS, INSTRUCTIONS, nutrition,
+    )
 
 
 def main() -> int:
@@ -146,64 +130,11 @@ def main() -> int:
 
     energy = nutrition["energy"]
     sodium = nutrition["sodium"]
-    # `macros` on the meta is the card's protein/carbs/fats line. In
-    # builder_data it is a set of CALORIE FRACTIONS (fats 0.54 = 54% of the
-    # serving's kcal from fat), NOT grams — verified against the frozen
-    # catalog (Grape Tomato Flatbread: fats 0.540, calories 759; a grams
-    # reading would be physically impossible). The card renders the fraction
-    # directly: writing grams made the pancake's card claim 1686% fat.
-    kcal = {"fat": 9.0, "carbs": 4.0, "protein": 4.0}
-    macro_grams = {"fats": nutrition["fat"], "carbs": nutrition["carbs"], "protein": nutrition["protein"]}
-    kcal_per_macro = {"fats": 9.0, "carbs": 4.0, "protein": 4.0}
-    kcal_from_macros = sum(grams * kcal_per_macro[key] for key, grams in macro_grams.items())
-    macros = {k: (grams * kcal_per_macro[k] / kcal_from_macros) for k, grams in macro_grams.items()}
-    meta = {
-        "id": VARIANT_ID,
-        "name": NAME,
-        "is_pro": False,
-        "is_secret": False,
-        "macros": macros,
-        # No invented stars: an unreviewed household recipe has no rating, and
-        # `rating: 0` is what the catalog uses for an unrated variant.
-        "rating": 0,
-        "rating_count": 0,
-        "popularity": {},
-        "calories": energy,
-        "sodium_mg": sodium,
-        "cooking_minutes": COOKING_MINUTES,
-        "serving_count": 8,
-        "ingredient_names": [n for _q, n in LINE_ITEMS],
-        # No variety tags: the tag ids are a Mealime taxonomy, and inventing one
-        # would put the recipe in an overlap bucket it does not belong to.
-        "variety_tag_ids": [],
-        "price_per_serving": None,
-        "thumbnail_image_url": doc["thumbnail_image_url"],
-        "presentation_image_url": doc["presentation_image_url"],
-        # The user recipe has no CDN document; the doc is embedded in
-        # user_recipes.json and served from memory by getRecipe(). The empty
-        # uuid is honest about that and is never fetched.
-        "published_recipe_uuid": "",
-        "recipe_id": RECIPE_ID,
-        "first_published_at": ADDED_AT_MS,
-        "ruleset": "breakfast",
-    }
-
-    data = {
-        "category_name": CATEGORY,
-        "boost": 0,
-        "variety_tags": [],
-        "perishable_amounts": {},
-        "month_seasonalities": [],
-        "recipe_id": RECIPE_ID,
-    }
-
-    entry = {
-        "addedAt": ADDED_AT_MS,
-        "source": "user",
-        "meta": meta,
-        "data": data,
-        "doc": doc,
-    }
+    entry = build_entry(
+        VARIANT_ID, RECIPE_ID, NAME, CATEGORY, 8, COOKING_MINUTES,
+        IMAGE_BASE, STEM, ADDED_AT_MS, "breakfast", LINE_ITEMS, nutrition, doc,
+    )
+    macros = calorie_fractions(nutrition)
 
     path = os.path.join(ROOT, "public", "data", "user_recipes.json")
     payload = {"version": 1, "recipes": []}

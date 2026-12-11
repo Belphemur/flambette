@@ -226,7 +226,7 @@ HEURISTIC = [
     ]),
     ("Deli & Specialty Cheese", ["deli", "lunch meat"]),
     ("Dairy, Cheese & Eggs", [
-        "milk", "cream", "butter", "yogurt", "yoghurt", "cheese", "parmesan",
+        "milk", "cream", "butter", "margarine", "yogurt", "yoghurt", "cheese", "parmesan",
         "parmigiano", "cheddar", "mozzarella", "feta", "goat cheese",
         "halloumi", "ricotta", "mascarpone", "cream cheese", "sour cream",
         "crème fraîche", "creme fraiche", "egg", "ghee", "custard",
@@ -402,6 +402,9 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("garlic-infused oil", "Oils, Sauces & Condiments"),
     ("ghee", "Dairy, Cheese & Eggs"),
     ("margarine", "Dairy, Cheese & Eggs"),
+    # ADR-0108: the one curated restriction substitute that is not a recipe
+    # line item — shoppable, so it needs a real index/aisle like any other.
+    ("margarine, unsalted", "Dairy, Cheese & Eggs"),
     # ---- Sweeteners ------------------------------------------------------
     ("agave nectar", "Nut Butters, Honey & Jams"),
     ("date syrup", "Nut Butters, Honey & Jams"),

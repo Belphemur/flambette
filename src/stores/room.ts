@@ -14,6 +14,8 @@ import {
 import { useCustomIngredientsStore, type CustomIngredient } from './customIngredients'
 import { usePantryStore, type PantryIngredient } from './pantry'
 import { useQtyOverridesStore } from './groceryQtyOverrides'
+import { useSubstitutionChoicesStore } from './substitutionChoices'
+import { useRestrictions } from '../composables/useRestrictions'
 import { useFavouritesStore, DEFAULT_STAMP } from './favourites'
 import { usePlanStore, cookedEventKey, type CookedEntry } from './plan'
 import { useGroceryStore } from './grocery'
@@ -126,6 +128,16 @@ interface SharedState {
    * absence means "don't touch", NEVER a wipe.
    */
   qtyOverrides?: Record<string, string>
+  /**
+   * ADR-0108 — base-name key → the household's chosen substitute. Plain
+   * whole-state LWW under the room `rev` (the `customs`/`pantry` shape):
+   * a deletion is a cleared key in the WHOLE map, so no tombstones.
+   * Emitted ALWAYS (an empty map is a real answer) and OPTIONAL on the
+   * wire: an older peer sends no key and keeps its own choices — absence
+   * means "don't touch", NEVER a wipe. The receiver re-runs the store's
+   * normalization funnel, so a peer payload cannot bypass its invariants.
+   */
+  substitutionChoices?: Record<string, string>
   /**
    * ADR-0034 — the identity of the household's CURRENT plan (the id it was
    * minted with and when it was started). Plain whole-state state, not a
@@ -248,6 +260,11 @@ export const useRoomStore = defineStore('room', () => {
   const favourites = useFavouritesStore()
   const ratings = useRatingStore()
   const qtyOverrides = useQtyOverridesStore()
+  const substitutionChoices = useSubstitutionChoicesStore()
+  // The offered-swap groups the adoption funnel validates against (ADR-0108).
+  // Pre-load swaps is null, so the funnel then applies shape only; the
+  // resolver still ignores a stale choice once the real data arrives.
+  const restrictionIndex = useRestrictions()
   const ui = useUiStore()
   // ADR-0063: this device's room identity (UUIDv7 + safe-word name). The
   // FIRST join/create generates it (see `connect`); every later dial reuses
@@ -317,6 +334,17 @@ export const useRoomStore = defineStore('room', () => {
   let keepaliveTimer: ReturnType<typeof setInterval> | null = null
   /** True while we're writing a remote snapshot into the local stores. */
   let applyingRemote = false
+  /**
+   * True for the WHOLE duration of a backup import (CodeRabbit
+   * PRRT_kwDOUce2Ss7CnUv8). A restore writes many household slices in
+   * registry order, and some watchers flush synchronously; without this
+   * sibling of `applyingRemote` an early slice (substitution choices)
+   * publishes rows from an earlier slice (cooked history) BEFORE the
+   * later `settings.json` slice has restored the sharing opt-out. The
+   * guard suppresses every intermediate push; the import publishes once,
+   * after the last slice, from `finishBackupImport()`.
+   */
+  let applyingBackup = false
 
   /**
    * ADR-0102: the trigger paths ask this instead of each holding a
@@ -326,6 +354,26 @@ export const useRoomStore = defineStore('room', () => {
    */
   function isApplyingRemote(): boolean {
     return applyingRemote
+  }
+
+  /**
+   * Suspend all pushes while a backup is applied. The returned function
+   * MUST be called in a `finally`: it re-arms pushes and sends exactly
+   * one snapshot of the fully restored state (no-op off-room —
+   * `schedulePush` only carries an unsent edit when a room code exists).
+   */
+  function startBackupImport(): () => void {
+    applyingBackup = true
+    // A debounce already queued before the import must not fire inside
+    // the suspension window: the final push carries the whole state.
+    if (pushTimer) {
+      clearTimeout(pushTimer)
+      pushTimer = null
+    }
+    return () => {
+      applyingBackup = false
+      schedulePush(true)
+    }
   }
   /**
    * True from the moment a local edit is queued for push until that push
@@ -448,6 +496,9 @@ export const useRoomStore = defineStore('room', () => {
     // ALWAYS (an empty map is the household's answer, like `customs`),
     // and the receiver re-runs the normalization funnel (`replaceAll`).
     state.qtyOverrides = { ...qtyOverrides.map }
+    // ADR-0108: whole-state LWW, emitted ALWAYS — an empty map says the
+    // household has no recorded picks (every ingredient shows its default).
+    state.substitutionChoices = { ...substitutionChoices.map }
     // ADR-0031: the favourites RECORDS (with delete markers) and the star
     // ratings are emitted ONLY when non-empty — an absent key means
     // "nothing to merge", never "clear the household", so a peer that
@@ -598,6 +649,15 @@ export const useRoomStore = defineStore('room', () => {
       // same normalization funnel as backup import, so an inbound payload
       // can never break the store's invariants (trims, cap, non-empty).
       if (state.qtyOverrides) qtyOverrides.replaceAll(state.qtyOverrides)
+      // Substitution choices (ADR-0108): whole-state LWW; an ABSENT key is
+      // "don't touch" (an older peer), never a wipe. The funnel re-derives
+      // keys and drops values the current dictionary no longer offers.
+      if (state.substitutionChoices) {
+        substitutionChoices.replaceAll(
+          state.substitutionChoices,
+          restrictionIndex.index.value.swaps,
+        )
+      }
     } finally {
       applyingRemote = false
       // Finding #2 (qodo) + CodeRabbit mirror case: an inbound merge can
@@ -632,7 +692,7 @@ export const useRoomStore = defineStore('room', () => {
    * snapshot never bounces back, in either mode.
    */
   function schedulePush(immediate = false) {
-    if (applyingRemote) return
+    if (applyingRemote || applyingBackup) return
     if (status.value !== 'live') {
       // The edit is real and must survive the join that is still in
       // flight: remember it, and let the join handler publish it.
@@ -659,6 +719,7 @@ export const useRoomStore = defineStore('room', () => {
     }
     pushTimer = setTimeout(() => {
       pushTimer = null
+      if (applyingBackup) return // finishBackupImport publishes the final state
       if (!socketLive()) {
         // The socket went away inside the debounce window: the edit never
         // reached the room and must be published on the next join.
@@ -752,6 +813,9 @@ export const useRoomStore = defineStore('room', () => {
         // actions (set/clear/sweep) replace the ref, so the identity watch
         // below sees every edit the same way.
         qtyOverrides.map,
+        // ADR-0108: the household's substitutes are preference state, so a
+        // pick publishes immediately like the other preference stores.
+        substitutionChoices.map, // see the immediate-push watcher below
         // ADR-0034: the plan identity is household state, and it can be
         // minted LAZILY (a legacy install, an inbound snapshot) long after
         // the plan itself stopped changing — without these the new id would
@@ -776,6 +840,16 @@ export const useRoomStore = defineStore('room', () => {
     { deep: true, flush: 'sync' },
   )
 
+  // ADR-0108: a Settings pick is a household preference — no debounce, the
+  // same immediate path the stars use. The debounced watcher above also
+  // lists the map (for snapshot/join convergence); both go through the ONE
+  // schedulePush writer, with applyingRemote guarding the echo.
+  watch(
+    () => substitutionChoices.map,
+    () => schedulePush(true),
+    { deep: true, flush: 'sync' },
+  )
+
   // ADR-0102 plan-started: the plan store's 0 → ≥1 transition asks the
   // relay to fan a `plan-started` notification out. The registration
   // lives HERE because this store owns the socket — the plan store must
@@ -785,7 +859,7 @@ export const useRoomStore = defineStore('room', () => {
   // when the socket is not live. The subscription lives as long as the
   // store (one per session) — no unsubscribe path is needed.
   onPlanStarted(() => {
-    if (!applyingRemote) notify('plan-started')
+    if (!applyingRemote && !applyingBackup) notify('plan-started')
   })
 
   // ADR-0031: favourites publish immediately too, but the watcher
@@ -1385,5 +1459,6 @@ export const useRoomStore = defineStore('room', () => {
     sendPushUnregister,
     notify,
     isApplyingRemote,
+    startBackupImport,
   }
 })

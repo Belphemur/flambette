@@ -187,9 +187,17 @@ class NutrientMap(unittest.TestCase):
 
     def test_confidence_d_is_refused_by_default(self):
         self.assertNotIn("D", ciqual.ACCEPTED_CONFIDENCE)
-        # Only granulated sugar opts in, and only with a reason.
+        # Opt-ins, each with a recorded reason: granulated sugar's sucrose
+        # (the D grade is a database label on a pure food), pearl sugar
+        # (the same food under its crystal name), and tap water + baking
+        # soda's protein rows (real zero / a label on <0.2% of the dough —
+        # refusing either would drop the protein KEY from every recipe the
+        # coverage rule sums).
         admitting = [k for k, f in load_table()["foods"].items() if f["confidence"] == "D"]
-        self.assertEqual(admitting, ["granulated sugar"])
+        self.assertEqual(
+            admitting,
+            ["baking soda", "granulated sugar", "pearl sugar", "tap water"],
+        )
 
     def test_sugars_are_on_the_apps_basis(self):
         # CIQUAL's `sucres` row excludes lactose (whole milk publishes none at
@@ -334,6 +342,33 @@ class NameKeyParity(unittest.TestCase):
         # mapping is keyed the way the grocery list resolves a line item.
         for key in load_table()["foods"]:
             self.assertEqual(ciqual.name_key(key), key)
+
+
+class UnitConversions(unittest.TestCase):
+    """Spoon weights belong to `tsp` only; count/g conversions stay intact."""
+
+    def grams(self, quantity, name):
+        table = load_table()
+        return ciqual.line_item_grams(
+            {"quantity": quantity, "ingredient_name": name},
+            table["unitGrams"],
+            table["liquidDensity"],
+            table["spoonGrams"],
+        )
+
+    def test_teaspoon_weights_are_bound_to_tsp(self):
+        self.assertEqual(self.grams("2 tsp", "salt"), 12.0)
+        self.assertEqual(self.grams("½ tsp", "baking soda"), 2.4)
+
+    def test_unsupported_units_are_refused(self):
+        # A name-key weight must never silently convert a tablespoon.
+        self.assertIsNone(self.grams("1 tbsp", "salt"))
+        self.assertIsNone(self.grams("1 tbsp", "baking soda"))
+        self.assertIsNone(self.grams("1 tsp", "egg"))
+
+    def test_gram_and_count_conversions_are_unchanged(self):
+        self.assertEqual(self.grams("400 g", "all-purpose flour"), 400.0)
+        self.assertEqual(self.grams("3 large eggs", "egg"), 150.0)
 
 
 class CommittedArtifact(unittest.TestCase):

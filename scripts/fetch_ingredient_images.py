@@ -44,6 +44,12 @@ Usage:
     python3 scripts/fetch_ingredient_images.py           # fetch + derive
     python3 scripts/fetch_ingredient_images.py --offline # derive from raws only
     python3 scripts/fetch_ingredient_images.py --check   # committed artifact freshness
+    python3 scripts/fetch_ingredient_images.py --top-up --offline  # add only index keys missing from the committed artifact
+
+The committed artifact since the transparent-image campaign is a CURATED
+superset of this script's MealDB derivation (872 entries / 858 local webps).
+A full re-derive would delete those owner-authored images, so `--top-up`
+uses the same matcher/deriver but preserves every existing row and file.
 """
 
 from __future__ import annotations
@@ -59,8 +65,6 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-
-from PIL import Image
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RAW_DIR = "/home/balor/workspace/mealime-media/raw_ingredient_images"
@@ -210,6 +214,24 @@ def match(name: str, mealdb: set[str]) -> tuple[str, str] | None:
     return None
 
 
+def top_up_review(
+    existing: list[str],
+    new_entries: dict[str, dict],
+    matched: dict[str, tuple[str, str]],
+) -> list[str]:
+    """Names a top-up newly added through the loose first-token fallback.
+
+    Mirrors the full run's review rule (first-match level, image rows only,
+    ADR-0099) and NEVER drops an owner-curated entry. CodeRabbit
+    PRRT_kwDOUce2Ss7CpIbE.
+    """
+    fresh = {
+        nk for nk, entry in new_entries.items()
+        if "image" in entry and matched.get(nk, ("", ""))[1] == "first"
+    }
+    return sorted(set(existing or []) | fresh)
+
+
 def fetch(url: str, dest: str) -> bool:
     """Download url to dest (raw archive), resumable. True on success."""
     if os.path.exists(dest) and os.path.getsize(dest) > 500:
@@ -237,6 +259,9 @@ def fetch(url: str, dest: str) -> bool:
 
 def derive_webp(raw_path: str, out_path: str) -> bool:
     """400px webp derivative from the archived raw PNG."""
+    # Import on use so the offline gates can import this module without PIL.
+    from PIL import Image
+
     if os.path.exists(out_path) and os.path.getsize(out_path) > 500:
         return True
     try:
@@ -257,7 +282,14 @@ def main() -> int:
         action="store_true",
         help="verify the committed artifact matches a fresh derivation",
     )
+    ap.add_argument(
+        "--top-up",
+        action="store_true",
+        help="add only index keys missing from the committed artifact, preserving curated rows/webps",
+    )
     args = ap.parse_args()
+    if args.check and args.top_up:
+        ap.error("--check and --top-up are mutually exclusive")
 
     os.makedirs(RAW_DIR, exist_ok=True)
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -306,6 +338,81 @@ def main() -> int:
     print(f"unmatched (glyph fallback): {len(unmatched)}")
     print(f"distinct mealdb images needed: {len(sources)}")
     print(f"review (first-token fallback, curate): {len(review)}")
+
+    if args.top_up:
+        # The artifact is the authority for EXISTING rows: the owner-curated
+        # transparent images are not reproducible from the MealDB raws. Only
+        # index keys in NEITHER bucket are derived here, so every indexed
+        # name ends up accounted for without rewriting curated work.
+        with open(ARTIFACT) as f:
+            committed = json.load(f)
+        with open(SUBS_TABLE) as f:
+            subs_table = json.load(f)["substitutions"]
+        accounted = set(committed.get("entries", {})) | set(committed.get("unmatched", []))
+        # CodeRabbit PRRT_kwDOUce2Ss7C6rby: a MATCHED key whose derivation
+        # failed on an earlier top-up (the raw PNG was not archived yet) must
+        # stay retryable — sitting in `unmatched` or in a substitutes-only
+        # row is not "done". Genuine no-match keys (absent from `matched`)
+        # are glyph fallbacks and are never retried; every OTHER accounted
+        # key is owner-curated and left untouched.
+        cur_entries = committed.get("entries", {})
+        missing = [
+            nk for nk in name_keys
+            if nk not in accounted
+            or (nk in matched and "image" not in cur_entries.get(nk, {}))
+        ]
+        if not missing:
+            print("ingredient_detail.json already accounts for every index nameKey")
+            return 0
+        wanted = sorted({matched[nk][0] for nk in missing if nk in matched})
+        ok_sources: set[str] = set()
+        for source in wanted:
+            raw_path = os.path.join(RAW_DIR, f"{source}.png")
+            out_path = os.path.join(OUT_DIR, f"{source}.webp")
+            if os.path.exists(out_path):
+                # Already referenced by a curated row — never overwrite it.
+                ok_sources.add(source)
+                continue
+            if not os.path.exists(raw_path) and not args.offline:
+                fetch(IMG_URL.format(name=urllib.parse.quote(source)), raw_path)
+            if derive_webp(raw_path, out_path):
+                ok_sources.add(source)
+        new_entries: dict[str, dict] = {}
+        new_unmatched: list[str] = []
+        for nk in missing:
+            entry: dict = {}
+            hit = matched.get(nk)
+            if hit and hit[0] in ok_sources:
+                entry["image"] = f"img/ingredients/{hit[0]}.webp"
+            if nk in subs_table:
+                entry["substitutes"] = subs_table[nk]["subs"]
+            if entry:
+                new_entries[nk] = entry
+            else:
+                new_unmatched.append(nk)
+        committed["entries"] = {**committed.get("entries", {}), **new_entries}
+        entries = committed["entries"]
+        # A retried key that now carries an image is no longer a glyph
+        # fallback — drop it from `unmatched` instead of leaving it in both.
+        committed["unmatched"] = sorted(
+            (set(committed.get("unmatched", [])) | set(new_unmatched))
+            - {nk for nk, e in new_entries.items() if "image" in e}
+        )
+        committed["review"] = top_up_review(
+            committed.get("review", []), new_entries, matched
+        )
+        committed["count"] = len(entries)
+        committed["withImages"] = sum(1 for e in entries.values() if "image" in e)
+        committed["withSubstitutes"] = sum(1 for e in entries.values() if "substitutes" in e)
+        committed["generatedAt"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+        with open(ARTIFACT, "w") as f:
+            json.dump(committed, f, indent=1, sort_keys=True)
+            f.write("\n")
+        print(
+            f"top-up: {len(new_entries)} entries, {len(new_unmatched)} glyph fallbacks "
+            f"({', '.join(missing)})"
+        )
+        return 0
 
     if not args.check:
         failed: list[str] = []

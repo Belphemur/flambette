@@ -386,6 +386,129 @@ test('activating ONE chip fires index + swaps + one removed file', async ({ page
   expect(requests.filter((r) => r.startsWith('pairs/'))).toHaveLength(0)
 })
 
+/* ---------- ADR-0108: one household substitute choice, every surface ---------- */
+
+test('a dairy-free household can choose margarine for butter everywhere', async ({ page }) => {
+  await page.goto('/settings')
+  await expect(page.getByTestId('substitutes-section')).toHaveCount(0)
+
+  await page.getByTestId('restriction-chip-dairy-free').click()
+  await expect(page.getByTestId('restriction-chip-dairy-free')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await expect(page.getByTestId('substitutes-section')).toBeVisible()
+  await expect(page.getByTestId('substitute-row-butter-unsalted')).toBeVisible()
+  const margarine = page.getByTestId(
+    'substitute-option-butter-unsalted-margarine-unsalted',
+  )
+  await expect(margarine).toHaveAttribute('aria-pressed', 'false')
+  await margarine.click()
+  await expect(margarine).toHaveAttribute('aria-pressed', 'true')
+
+  // The Liège waffles recipe keeps its authored butter line; only the
+  // display name changes, on the detail surface.
+  await page.goto('/recipe/900002')
+  await expect(page.getByTestId('detail-ingredients')).toContainText('margarine, unsalted')
+  await expect(page.getByTestId('detail-ingredients')).toContainText('almond milk, unsweetened')
+
+  // The cooking checklist matches on the BASE name by line id and shows
+  // the resolved substitute name (measuredAmounts.ts household fix).
+  await page.goto('/cooking/900002')
+  // Step 3 is where the waffle's butter detail line lives ("500 g butter,
+  // unsalted"); the checklist matches it by base name and line id.
+  await page.getByTestId('cook-next').click()
+  await page.getByTestId('cook-next').click()
+  await expect(page.getByTestId('step-counter')).toContainText('Step 3 / 7')
+  await expect(
+    page.getByTestId('measured-chip').filter({ hasText: 'margarine, unsalted' }),
+  ).toBeVisible()
+
+  await page.goto('/recipe/900002')
+  await page.getByTestId('add-to-plan').click()
+  await gotoTab(page, 'Grocery')
+  await expect(
+    page.getByTestId('grocery-row').filter({ hasText: 'margarine, unsalted' }),
+  ).toHaveCount(1)
+})
+
+/**
+ * ADR-0108 ruling (2026-12-11): upstream pairings are now OWNED by the
+ * restrictions whose archived docs produced them. Butter's pairings are
+ * dairy/egg/shellfish-owned, never gluten-owned, so under Gluten-Free alone
+ * the butter row disappears entirely (there is no coconut option to press).
+ * The stored dairy pick is not cleared and comes back when Dairy-Free
+ * returns; in the meantime the waffle keeps its authored butter and milk.
+ */
+test('an inactive stored substitute stays stored but is not offered under Gluten-Free', async ({ page }) => {
+  await page.goto('/settings')
+  const dairyFree = page.getByTestId('restriction-chip-dairy-free')
+  await dairyFree.click()
+  const margarine = page.getByTestId('substitute-option-butter-unsalted-margarine-unsalted')
+  await expect(margarine).toBeVisible()
+  await margarine.click()
+  await expect(margarine).toHaveAttribute('aria-pressed', 'true')
+
+  await page.getByTestId('restriction-chip-gluten-free').click()
+  await dairyFree.click() // Gluten-Free only
+  await expect(page.getByTestId('substitutes-section')).toBeVisible() // GF rows remain
+  await expect(page.getByTestId('substitute-row-butter-unsalted')).toHaveCount(0)
+  await expect(page.getByTestId('substitute-option-butter-unsalted-virgin-coconut-oil')).toHaveCount(0)
+  await expect(margarine).toHaveCount(0)
+
+  await page.goto('/recipe/900002')
+  await expect(page.getByTestId('detail-ingredients')).toContainText('butter, unsalted')
+  await expect(page.getByTestId('detail-ingredients')).toContainText('whole milk')
+  await expect(page.getByTestId('detail-ingredients')).not.toContainText('margarine, unsalted')
+  await expect(page.getByTestId('detail-ingredients')).not.toContainText('almond milk, unsweetened')
+
+  await page.goto('/settings')
+  await dairyFree.click() // the stored choice was never cleared
+  await expect(margarine).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('Dairy-Free alone lists only dairy-owned substitute rows', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByTestId('restriction-chip-dairy-free').click()
+  const section = page.getByTestId('substitutes-section')
+  await expect(section).toBeVisible()
+  // Measured from swaps.json: butter is the only from-name with >=2
+  // dairy-owned substitutes after the reviewed keep/remove rules.
+  await expect(section.locator('[data-test^="substitute-row-"]')).toHaveCount(1)
+  await expect(page.getByTestId('substitute-row-butter-unsalted')).toBeVisible()
+  // Representative gluten/soy/egg-owned rows must NOT leak into a DF list.
+  // nameKey singularises plurals: 'panko bread crumbs' -> 'panko-bread-crumb'.
+  for (const slug of ['soy-sauce', 'panko-bread-crumb', 'all-purpose-flour', 'mayonnaise']) {
+    await expect(page.getByTestId(`substitute-row-${slug}`)).toHaveCount(0)
+  }
+})
+
+test('the two-column Substitutes card keeps row and option selectors working', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByTestId('restriction-chip-gluten-free').click()
+  const section = page.getByTestId('substitutes-section')
+  const row = page.getByTestId('substitute-row-soy-sauce')
+  await expect(row).toBeVisible()
+
+  // Full card width (lg:col-span-12), and the rows grid uses TWO columns at
+  // the same lg breakpoint (one on the Pixel 7 phone project).
+  const widthRatio = await section.evaluate((el) => {
+    const parent = el.parentElement!
+    return el.getBoundingClientRect().width / parent.getBoundingClientRect().width
+  })
+  expect(widthRatio).toBeGreaterThan(0.95)
+  const columns = await row.evaluate((el) => getComputedStyle(el.parentElement!).gridTemplateColumns.trim().split(/\s+/).length)
+  expect(columns).toBe(test.info().project.name === 'Pixel 7' ? 1 : 2)
+
+  const first = page.getByTestId('substitute-option-soy-sauce-tamari-soy-sauce')
+  // nameKey singularises 'coconut aminos' -> 'coconut amino'.
+  const second = page.getByTestId('substitute-option-soy-sauce-coconut-amino')
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await second.click()
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await expect(first).toHaveAttribute('aria-pressed', 'false')
+})
+
 test('activating a SECOND chip fires the pair file (and the first removed stays)', async ({ page }) => {
   const requests = await interceptedRequests(page)
   await page.goto('/settings')

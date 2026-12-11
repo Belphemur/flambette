@@ -278,6 +278,68 @@ INGREDIENT_MAP = {
         "alim_code": "11065",
         "choice": "Vanille, extrait alcoolique — the alcohol-based vanilla extract the recipe calls for.",
     },
+    "fresh baker's yeast": {
+        "alim_code": "11010",
+        "choice": (
+            "Levure de boulanger, compressée — FRESH compressed baker's "
+            "yeast (cake/cube yeast, the 75 g quantity the Liège recipe "
+            "asks for; dry yeast would be ~1/3 of that weight and the "
+            "line item names it so a shopper cannot buy the wrong "
+            "product). NOT 11045 (déshydratée) and NOT 11009 "
+            "(alimentaire/nutritional yeast)."
+        ),
+    },
+    "honey": {
+        "alim_code": "31008",
+        "choice": "Miel — the honey the Liège dough is sweetened with.",
+    },
+    "baking soda": {
+        "alim_code": "11507",
+        "choice": "Bicarbonate de soude — sodium bicarbonate itself, so its sodium is counted once.",
+        # CIQUAL grades baking soda's protein row D (0.1 g estimated) — but
+        # refusing it would drop the protein KEY from every recipe that
+        # leans on baking soda (the coverage rule omits a key any
+        # contributor fails to publish). Leavening is ~0.15% of this dough;
+        # the row is per-food, explicit, and recorded in the artifact.
+        "admit_confidence": ["D"],
+        "admit_reason": (
+            "CIQUAL grades bicarbonate's protein row D (0.1 g estimated); "
+            "the leavening is under 0.2% of the dough, so the label is a "
+            "database formality rather than a real estimate. Admitted so the "
+            "protein key survives the every-contributor coverage rule."
+        ),
+    },
+    "pearl sugar": {
+        "alim_code": "31016",
+        "choice": (
+            "Sucre blanc — pearl sugar (sucre perlé) is refined white sucrose "
+            "in coarse crystals; chemically and nutritionally the same food, "
+            "so the granulated-sugar row stands in. Same D-grade sugars "
+            "admission as the granulated entry above."
+        ),
+        "admit_confidence": ["D"],
+        "admit_reason": (
+            "Pearl sugar is 100% sucrose; CIQUAL grades sucrose's sugars rows "
+            "D for the same database-label reason recorded on the granulated entry."
+        ),
+    },
+        "tap water": {
+        "alim_code": "18066",
+        "choice": "Eau du robinet — the tap water half of the lukewarm milk-and-water liquid.",
+        # CIQUAL grades tap water's protein row D (0 g). It is a REAL ZERO —
+        # water contains no protein — so the grade is a label, not an
+        # estimate; refusing it would drop the protein KEY from every recipe
+        # that dilutes with water (the coverage rule omits a key any
+        # contributor fails to publish). The admission is per-food, explicit,
+        # and recorded in the artifact.
+        "admit_confidence": ["D"],
+        "admit_reason": (
+            "CIQUAL grades tap water's protein row D (0 g); water's protein "
+            "is a real zero, so the grade is a database label rather than an "
+            "estimate. Admitted so the protein key survives the "
+            "every-contributor coverage rule."
+        ),
+    },
 }
 
 # Count units -> grams per count. CIQUAL is per 100 g, so a recipe's "3 large
@@ -285,7 +347,28 @@ INGREDIENT_MAP = {
 # CIQUAL's own `Oeuf, cru` row is per 100 g of edible portion, so the whole-egg
 # figure is used here rather than a shell-inclusive weight. The error across
 # three eggs is a few grams — under 1% of the pancake's energy.
-UNIT_GRAMS = {"egg": 50.0, "large egg": 50.0, "large eggs": 50.0}
+#
+# A nameKey entry converts a COUNT unit to grams (the count itself has no
+# weight, so `line_item_grams` falls through to the nameKey after the g/ml
+# branches). 50 g is a conventional large egg.
+UNIT_GRAMS = {
+    "egg": 50.0,
+    "large egg": 50.0,
+    "large eggs": 50.0,
+}
+
+# TEASPOON weights are a separate table: the conversion is bound to `tsp`
+# ONLY, never to the name key alone (`1 tbsp salt` must be refused, not
+# silently counted as 6 g). Fine table salt is ~6 g per teaspoon (2 tsp ≈
+# 12 g); baking soda is ~4.8 g per teaspoon (½ tsp ≈ 2.4 g). Both are
+# documented approximations, the same class as LIQUID_DENSITY below, and
+# they let a recipe author salt and leaven in the units the app's scaler
+# renders exactly.
+SPOON_UNITS = {"tsp", "teaspoon", "teaspoons"}
+SPOON_GRAMS = {
+    "salt": 6.0,
+    "baking soda": 4.8,
+}
 
 # Liquid density for a volume->mass conversion, g/ml. Water-based liquids
 # (milk, stock, juice) are 1.00 to within 0.5%; this is a documented
@@ -652,6 +735,8 @@ def derive(source_dir):
         },
         "unit": "per 100 g edible portion",
         "unitGrams": dict(sorted(UNIT_GRAMS.items())),
+        "spoonGrams": dict(sorted(SPOON_GRAMS.items())),
+        "spoonUnits": sorted(SPOON_UNITS),
         "liquidDensity": dict(sorted(LIQUID_DENSITY.items())),
         "foods": foods,
     }
@@ -712,12 +797,14 @@ def parse_quantity(raw):
     return amount, s.strip()
 
 
-def line_item_grams(line_item, unit_grams, liquid_density):
+def line_item_grams(line_item, unit_grams, liquid_density, spoon_grams=None):
     """Grams of one `line_items` entry, or None when it cannot be derived.
 
-    NEVER guesses. A count unit with no documented weight, or an unknown unit,
-    returns None so the caller refuses to publish a nutrition block rather than
-    publishing one built on a guess.
+    NEVER guesses. A count unit with no documented weight, an unsupported
+    spoon unit (`1 tbsp salt`), or any other unknown unit returns None so the
+    caller refuses to publish a nutrition block rather than publishing one
+    built on a guess. The name-key table applies only to COUNT units; spoon
+    weights are bound to `SPOON_UNITS` explicitly.
     """
     parsed = parse_quantity(line_item.get("quantity") or "")
     if parsed is None:
@@ -731,6 +818,9 @@ def line_item_grams(line_item, unit_grams, liquid_density):
     key = name_key(line_item.get("ingredient_name") or "")
     if u in unit_grams:
         return amount * unit_grams[u]
+    if u in SPOON_UNITS:
+        weights = SPOON_GRAMS if spoon_grams is None else spoon_grams
+        return amount * weights[key] if key in weights else None
     if key in unit_grams:
         return amount * unit_grams[key]
     return None
@@ -756,6 +846,7 @@ def recipe_nutrition(doc, table):
     """
     foods = table["foods"]
     unit_grams = table.get("unitGrams", {})
+    spoon_grams = table.get("spoonGrams", {})
     liquid_density = table.get("liquidDensity", {})
     contributions = []  # (ingredient key, grams, per100g block)
     if not (doc.get("line_items") or []):
@@ -764,11 +855,11 @@ def recipe_nutrition(doc, table):
         # raise here would fail the whole data gate on one degenerate entry).
         return {}
     for line in doc.get("line_items") or []:
-        grams = line_item_grams(line, unit_grams, liquid_density)
+        grams = line_item_grams(line, unit_grams, liquid_density, spoon_grams)
         if grams is None:
             raise SystemExit(
                 "cannot convert %r (%s) to grams — add a documented weight to "
-                "unitGrams, or express the line item in grams"
+                "unitGrams/spoonGrams, or express the line item in grams"
                 % (line.get("quantity"), line.get("ingredient_name"))
             )
         key = name_key(line.get("ingredient_name") or "")

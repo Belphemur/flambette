@@ -7,7 +7,9 @@ import { useRatingStore } from './rating'
 import { usePantryStore } from './pantry'
 import { useIdentityStore } from './identity'
 import { useQtyOverridesStore } from './groceryQtyOverrides'
-import { STORE_SLICES } from '../lib/backup'
+import { STORE_SLICES, applyBackup } from '../lib/backup'
+import { zipStore } from '../lib/zip'
+import { useSubstitutionChoicesStore } from './substitutionChoices'
 
 /**
  * Room store behaviour that the wire-level e2e cannot reach: what the
@@ -1382,5 +1384,52 @@ describe('cleared-state wire versioning (ADR-0094)', () => {
     // household saying "nothing is cleared" (a really old peer has no
     // cleared key at all), so the local map empties.
     expect(plan.clearedIngredients[7]).toBeUndefined()
+  })
+})
+
+/**
+ * A backup restore is a burst of writes to household stores. The
+ * substitution-choices slice used to flush synchronously in the MIDDLE of
+ * that burst, publishing the imported history while `shareCookedHistory`
+ * was still true — the opt-out in settings.json had not landed yet. CodeRabbit
+ * review thread PRRT_kwDOUce2Ss7CnUv8.
+ */
+describe('room store — backup import publishes only after every slice lands', () => {
+  test('an opt-out backup never pushes imported history while sharing is still on', async () => {
+    const { socket } = await startRoom()
+    const plan = usePlanStore()
+    const ui = useUiStore()
+    const choices = useSubstitutionChoicesStore()
+    const encoder = new TextEncoder()
+    const file = (name: string, value: unknown) => ({
+      name,
+      data: encoder.encode(JSON.stringify(value)),
+    })
+    const zip = zipStore([
+      file('meta.json', { app: 'mealime-planner', schema: 1, exportedAt: '2026-12-10T00:00:00Z' }),
+      file('cooked-history.json', [{ variantId: 2195, cookedAt: 1700000000000, id: 'restored-cook' }]),
+      file('substitution-choices.json', { butter: 'margarine' }),
+      file('settings.json', { shareCookedHistory: false }),
+    ])
+
+    // The importing device currently SHARES and holds no such cook.
+    ui.shareCookedHistory = true
+    choices.setChoice('butter', 'coconut oil')
+    plan.replaceCookedHistory([])
+    await sleep(400) // let pre-import debounced pushes flush
+    socket.sent.length = 0
+
+    const result = applyBackup(zip)
+    expect(result.ok).toBe(true)
+    expect(ui.shareCookedHistory).toBe(false)
+    expect(plan.cookedHistory.map((h) => h.id)).toEqual(['restored-cook'])
+
+    await sleep(400) // any deferred push must also honour the final state
+    const states = socket.frames('state')
+    // Not ONE snapshot may carry the imported rows while sharing is on.
+    expect(states.filter((f) => (f.state as Record<string, unknown>).cookedHistory)).toHaveLength(0)
+    // And the whole import is published exactly once, after settings landed.
+    expect(states).toHaveLength(1)
+    expect((states[0].state as Record<string, unknown>).cookedHistory).toBeUndefined()
   })
 })

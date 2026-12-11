@@ -1,7 +1,7 @@
 # ADR-0056 — dietary restrictions: a committed substitution dictionary, runtime-applied
 
 * Extends: ADR-0018 (diet chips — superseded for restriction-type filtering), ADR-0057 (profile-archive machinery), ADR-0013 (backup registry), ADR-0003 (derived grocery), ADR-0024 (Auto-Plan eligibility outside the pure lib), ADR-0022 (measured amounts under step text)
-* Status: **Accepted, superseded-in-part** — artifact layout superseded by ADR-0059 (split tree); swap/drop/removal logic survives
+* Status: accepted (superseded in part by ADR-0109) (2026-10-06) — decision 6 moved to ADR-0109; artifact layout superseded by ADR-0059 (split tree); swap/drop/removal logic survives
 * Companions: `scripts/build_restriction_dict.py`, `scripts/build_restriction_sets.py` (verification-only), `src/lib/restrictions.ts`, `src/composables/useRestrictions.ts`; DATA: `public/data/restrictions/` (index.json, swaps.json, removed/<slug>.json, pairs/<a>-<b>.json); `public/data/restriction_dict.json` DELETED
 
 ## Context

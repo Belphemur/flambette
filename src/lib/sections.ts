@@ -132,7 +132,7 @@ const HEURISTIC: [StoreSection, string[]][] = [
   ]],
   ['Deli & Specialty Cheese', ['deli', 'lunch meat']],
   ['Dairy, Cheese & Eggs', [
-    'milk', 'cream', 'butter', 'yogurt', 'yoghurt', 'cheese', 'parmesan',
+    'milk', 'cream', 'butter', 'margarine', 'yogurt', 'yoghurt', 'cheese', 'parmesan',
     'parmigiano', 'cheddar', 'mozzarella', 'feta', 'goat cheese',
     'halloumi', 'ricotta', 'mascarpone', 'cream cheese', 'sour cream',
     'cr\u00e8me fra\u00eeche', 'creme fraiche', 'egg', 'ghee', 'custard',

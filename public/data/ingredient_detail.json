@@ -1,5 +1,5 @@
 {
- "count": 871,
+ "count": 875,
  "entries": {
   "2% milk": {
    "image": "img/ingredients/2_milk.webp"
@@ -1299,6 +1299,9 @@
     "balsamic vinaigrette"
    ]
   },
+  "fresh baker's yeast": {
+   "image": "img/ingredients/yeast.webp"
+  },
   "fresh basil": {
    "image": "img/ingredients/fresh_basil.webp",
    "substitutes": [
@@ -2180,6 +2183,9 @@
   "margarine": {
    "image": "img/ingredients/margarine.webp"
   },
+  "margarine, unsalted": {
+   "image": "img/ingredients/margarine.webp"
+  },
   "marinara sauce": {
    "image": "img/ingredients/marinara_sauce.webp",
    "substitutes": [
@@ -2573,6 +2579,9 @@
     "apples",
     "peaches"
    ]
+  },
+  "pearl sugar": {
+   "image": "img/ingredients/sugar.webp"
   },
   "pecan halve": {
    "image": "img/ingredients/pecan_halve.webp",
@@ -3561,6 +3570,9 @@
     "coconut aminos"
    ]
   },
+  "tap water": {
+   "image": "img/ingredients/water.webp"
+  },
   "tapioca starch": {
    "image": "img/ingredients/tapioca_starch.webp"
   },
@@ -3959,7 +3971,7 @@
    ]
   }
  },
- "generatedAt": "2026-10-28T23:30:37+00:00",
+ "generatedAt": "2026-12-10T23:32:39+00:00",
  "license": "Free at point of access per themealdb.com/api.php; supporter key only required for app-store releases. Attribution recorded in the ADR.",
  "review": [
   "basil pesto",
@@ -4234,6 +4246,6 @@
   "yuba",
   "za'atar"
  ],
- "withImages": 871,
+ "withImages": 875,
  "withSubstitutes": 338
 }

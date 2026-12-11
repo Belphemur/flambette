@@ -26,10 +26,13 @@ Asserts, offline:
 Wire into CI via `bun run test:data` (package.json).
 """
 
+import importlib.util
 import json
 import os
 import sys
+import tempfile
 import unittest
+from unittest import mock
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ARTIFACT = os.path.join(BASE, "public", "data", "ingredient_detail.json")
@@ -68,6 +71,15 @@ class IngredientDetailGoldens(unittest.TestCase):
                 "image" in e or "substitutes" in e,
                 f"empty entry for {nk}",
             )
+
+    def test_every_index_nameKey_is_accounted_for(self):
+        # CodeRabbit PRRT_kwDOUce2Ss7CnUvq: an index name may sit in `entries`
+        # (image and/or curated substitutes) or in `unmatched` (glyph
+        # fallback), but NEVER in neither — the generator's freshness check
+        # requires every indexed name to be accounted for. A name in both
+        # buckets is legacy baggage, not a failure of this coverage rule.
+        missing = self.index_keys - set(self.entries) - set(self.artifact["unmatched"])
+        self.assertEqual(missing, set(), f"index names missing from both buckets: {sorted(missing)[:10]}")
 
     def test_every_entry_key_is_a_real_index_nameKey(self):
         stray = set(self.entries) - self.index_keys
@@ -118,6 +130,198 @@ class IngredientDetailGoldens(unittest.TestCase):
         # it — owner directive) and the source is named.
         self.assertIn("TheMealDB", self.artifact["source"])
         self.assertTrue(self.artifact["license"].strip())
+
+
+
+class IngredientDetailTopUp(unittest.TestCase):
+    """CodeRabbit PRRT_kwDOUce2Ss7CpIbE: a top-up must extend `review`.
+
+    Exercises the real `--top-up --offline` main() against a tiny temp
+    artifact: one new name matched by the loose first-token fallback and one
+    matched exactly. Only the first belongs in the owner-curation list, and
+    an existing curated name must survive both the merge and a second run.
+    """
+
+    @classmethod
+    def setUpClass(cls):
+        path = os.path.join(BASE, "scripts", "fetch_ingredient_images.py")
+        spec = importlib.util.spec_from_file_location("fetch_ingredient_images", path)
+        cls.module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(cls.module)
+
+    def _simple_fixture(self, td, index_names, artifact_doc, mealdb_extra):
+        """A minimal top-up fixture: temp raw/out dirs, index and artifact."""
+        raw = os.path.join(td, "raw")
+        out = os.path.join(td, "out")
+        os.makedirs(raw)
+        os.makedirs(out)
+        artifact = os.path.join(td, "ingredient_detail.json")
+        index = os.path.join(td, "index.json")
+        mealdb = sorted(set(self.module.ALIASES.values()) | set(mealdb_extra))
+        with open(os.path.join(raw, "mealdb_ingredients.json"), "w") as f:
+            json.dump({"meals": [{"strIngredient": n} for n in mealdb]}, f)
+        with open(index, "w") as f:
+            json.dump({"ingredients": [{"nameKey": n} for n in index_names]}, f)
+        with open(artifact, "w") as f:
+            json.dump(artifact_doc, f)
+        patches = (
+            mock.patch.object(self.module, "ARTIFACT", artifact),
+            mock.patch.object(self.module, "INDEX", index),
+            mock.patch.object(self.module, "RAW_DIR", raw),
+            mock.patch.object(self.module, "OUT_DIR", out),
+            mock.patch.object(sys, "argv", [
+                "fetch_ingredient_images.py", "--top-up", "--offline",
+            ]),
+        )
+        return artifact, mealdb, patches
+
+    def test_top_up_retries_a_matched_key_whose_derivation_failed(self):
+        # CodeRabbit PRRT_kwDOUce2Ss7C6rby: a matched key whose image could
+        # not be derived yet must be retried on the next top-up, not treated
+        # as done because it already sits in `unmatched`.
+        with tempfile.TemporaryDirectory() as td:
+            artifact, mealdb, patches = self._simple_fixture(
+                td,
+                ["existing thing", "apple juice"],
+                {
+                    "entries": {
+                        "existing thing": {
+                            "image": "img/ingredients/apple.webp",
+                            "substitutes": ["sugar"],
+                        },
+                    },
+                    "unmatched": [],
+                    "review": ["a curated first match"],
+                },
+                {"apple", "sugar"},
+            )
+            self.assertEqual(self.module.match("apple juice", set(mealdb))[1], "first")
+
+            # First top-up: the derivation fails, so the matched key lands in
+            # `unmatched` — but it must stay retryable.
+            with mock.patch.object(self.module, "derive_webp", return_value=False), \
+                 patches[0], patches[1], patches[2], patches[3], patches[4]:
+                self.assertEqual(self.module.main(), 0)
+            with open(artifact) as f:
+                first = json.load(f)
+            self.assertEqual(first["unmatched"], ["apple juice"])
+            self.assertNotIn("apple juice", first["entries"])
+            self.assertEqual(
+                first["entries"]["existing thing"],
+                {"image": "img/ingredients/apple.webp", "substitutes": ["sugar"]},
+            )
+
+            # Second top-up: the image is derivable now -> the same key gets
+            # its image even though it already sits in `unmatched`.
+            with mock.patch.object(self.module, "derive_webp", return_value=True), \
+                 patches[0], patches[1], patches[2], patches[3], patches[4]:
+                self.assertEqual(self.module.main(), 0)
+            with open(artifact) as f:
+                second = json.load(f)
+            self.assertEqual(
+                second["entries"]["apple juice"]["image"],
+                "img/ingredients/apple.webp",
+            )
+            self.assertNotIn("apple juice", second["unmatched"])
+            self.assertEqual(
+                second["entries"]["existing thing"],
+                {"image": "img/ingredients/apple.webp", "substitutes": ["sugar"]},
+            )
+            # apple juice is a first-token match, so once it has an image
+            # it correctly joins the owner-curation review list.
+            self.assertEqual(
+                second["review"], ["a curated first match", "apple juice"]
+            )
+
+    def test_top_up_never_retries_a_genuine_no_match(self):
+        # A key the matcher cannot match is a glyph fallback: it stays in
+        # `unmatched` and no later top-up re-derives it.
+        with tempfile.TemporaryDirectory() as td:
+            artifact, mealdb, patches = self._simple_fixture(
+                td,
+                ["zzz mystery"],
+                {"entries": {}, "unmatched": [], "review": []},
+                {"apple"},
+            )
+            self.assertIsNone(self.module.match("zzz mystery", set(mealdb)))
+
+            with mock.patch.object(self.module, "derive_webp", return_value=True), \
+                 patches[0], patches[1], patches[2], patches[3], patches[4]:
+                self.assertEqual(self.module.main(), 0)
+            with open(artifact) as f:
+                first = json.load(f)
+            self.assertEqual(first["unmatched"], ["zzz mystery"])
+            self.assertNotIn("zzz mystery", first["entries"])
+
+            # A second top-up must not retry it: the fast path returns before
+            # any derivation, so the mocked derive must never fire.
+            with mock.patch.object(
+                self.module, "derive_webp",
+                side_effect=AssertionError("retried a genuine no-match key"),
+            ), patches[0], patches[1], patches[2], patches[3], patches[4]:
+                self.assertEqual(self.module.main(), 0)
+            with open(artifact) as f:
+                second = json.load(f)
+            self.assertEqual(second, first)
+
+    def test_top_up_adds_only_first_matches_to_review(self):
+        with tempfile.TemporaryDirectory() as td:
+            raw = os.path.join(td, "raw")
+            out = os.path.join(td, "out")
+            os.makedirs(raw)
+            os.makedirs(out)
+            artifact = os.path.join(td, "ingredient_detail.json")
+            index = os.path.join(td, "index.json")
+            # Alias targets are asserted to exist by main(); add them so the
+            # fixture stays valid if the curated alias table grows.
+            mealdb = sorted(set(self.module.ALIASES.values()) | {"apple", "sugar"})
+            with open(os.path.join(raw, "mealdb_ingredients.json"), "w") as f:
+                json.dump({"meals": [{"strIngredient": n} for n in mealdb]}, f)
+            with open(index, "w") as f:
+                json.dump({"ingredients": [
+                    {"nameKey": "already here"},
+                    {"nameKey": "apple juice"},
+                    {"nameKey": "sugar"},
+                ]}, f)
+            with open(artifact, "w") as f:
+                json.dump({
+                    "entries": {"already here": {"image": "img/ingredients/apple.webp"}},
+                    "unmatched": [],
+                    "review": ["a curated first match"],
+                }, f)
+            for source in ("apple", "sugar"):
+                with open(os.path.join(out, f"{source}.webp"), "wb") as f:
+                    f.write(b"x" * 600)
+
+            # Verify the fixture exercises the levels the rule is about.
+            self.assertEqual(self.module.match("apple juice", set(mealdb))[1], "first")
+            self.assertEqual(self.module.match("sugar", set(mealdb))[1], "exact")
+
+            patches = (
+                mock.patch.object(self.module, "ARTIFACT", artifact),
+                mock.patch.object(self.module, "INDEX", index),
+                mock.patch.object(self.module, "RAW_DIR", raw),
+                mock.patch.object(self.module, "OUT_DIR", out),
+                mock.patch.object(sys, "argv", [
+                    "fetch_ingredient_images.py", "--top-up", "--offline",
+                ]),
+            )
+            with patches[0], patches[1], patches[2], patches[3], patches[4]:
+                self.assertEqual(self.module.main(), 0)
+            with open(artifact) as f:
+                first = json.load(f)
+            self.assertEqual(
+                first["review"],
+                ["a curated first match", "apple juice"],
+            )
+            self.assertNotIn("sugar", first["review"])
+
+            # A second top-up has nothing to add and drops no curated row.
+            with patches[0], patches[1], patches[2], patches[3], patches[4]:
+                self.assertEqual(self.module.main(), 0)
+            with open(artifact) as f:
+                second = json.load(f)
+            self.assertEqual(second["review"], first["review"])
 
 
 if __name__ == "__main__":

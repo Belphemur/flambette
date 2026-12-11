@@ -187,8 +187,11 @@ export function scaleSeasoningAware(
  * target servings, applying the seasoning rules when the line names a
  * seasoning. Unparseable lines and the unscaled case (factor === 1) pass
  * through verbatim, exactly like the pre-ADR behaviour.
+ * `scaleStepLine` is exported as the ONE step-detail scaling vocabulary so
+ * the household checklist can render a divided line item's per-step amount
+ * with exactly the same quantization as the step text itself.
  */
-function scaleStepLine(line: string, base: number, target: number, factor: number): string {
+export function scaleStepLine(line: string, base: number, target: number, factor: number): string {
   const parsed = parseQuantity(line)
   if (!parsed || factor === 1) return line
   // ADR-0055: ONE scaling vocabulary on every surface. The line, the chip

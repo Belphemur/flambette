@@ -42,6 +42,7 @@ export const SYNCED_STORES = [
   'ratings',
   'ratingTombstones',
   'qtyOverrides',
+  'substitutionChoices',
   'planIdentity',
 ] as const
 

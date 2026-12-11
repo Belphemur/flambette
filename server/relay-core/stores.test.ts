@@ -247,6 +247,7 @@ describe('the migration runner (ADR-0088 §4) over a real in-memory SQLite', () 
       { version: 3, name: 'the pantry becomes a synchronized store' },
       { version: 4, name: 'grocery quantity overrides become a synchronized store (ADR-0100)' },
       { version: 5, name: 'server-side Web Push subscriptions (ADR-0102)' },
+      { version: 6, name: 'substitution choices become a synchronized store (ADR-0108)' },
     ])
     db.close()
   })
@@ -407,6 +408,6 @@ describe('migration 002 splits the DO legacy blobs (ADR-0088 §4)', () => {
   })
 
   test('the runner is ascending and append-only (never renumber a shipped step)', () => {
-    expect(MIGRATIONS.map((step) => step.version)).toEqual([1, 2, 3, 4, 5])
+    expect(MIGRATIONS.map((step) => step.version)).toEqual([1, 2, 3, 4, 5, 6])
   })
 })

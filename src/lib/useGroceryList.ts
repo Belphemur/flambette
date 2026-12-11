@@ -23,6 +23,7 @@ import { useGroceryStore } from '../stores/grocery'
 import { useRoomStore } from '../stores/room'
 import { useUiStore } from '../stores/ui'
 import { useQtyOverridesStore } from '../stores/groceryQtyOverrides'
+import { useSubstitutionChoicesStore } from '../stores/substitutionChoices'
 import { GroceryFinishLatch } from './notificationTriggers'
 import { eventsDisplayLines, groceryDisplayLines } from './restrictions'
 import { useRestrictions } from '../composables/useRestrictions'
@@ -67,6 +68,8 @@ export function useGroceryList() {
   // (the metric overlay), while every key stays the base doc's (the
   // key/display split).
   const restrictionPrefs = useRestrictions()
+  // ADR-0108: the household's chosen substitutes ride the same display pass.
+  const substitutionChoices = useSubstitutionChoicesStore()
   watch(
     () => restrictionPrefs.activeIds.value,
     () => void restrictionPrefs.ensureLoaded(),
@@ -102,9 +105,12 @@ export function useGroceryList() {
           cleared: cleared?.length ? cleared : undefined,
           displayLines:
             eventsDisplayLines(doc, restrictionPrefs.index.value, restrictionPrefs.activeIds.value) ??
-            groceryDisplayLines(doc, restrictionPrefs.index.value,
-              restrictionPrefs.activeIds.value)
-            ?? undefined,
+            groceryDisplayLines(
+              doc,
+              restrictionPrefs.index.value,
+              substitutionChoices.map,
+              restrictionPrefs.activeIds.value,
+            ) ?? undefined,
         },
       ]
     }),
