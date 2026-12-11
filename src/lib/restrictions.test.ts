@@ -667,6 +667,20 @@ describe('resolveSwap (ADR-0108)', () => {
     expect(resolveSwap(idx, 'butter, unsalted', choiceFor)?.to).toBe('extra virgin olive oil')
   })
 
+  test('a stored choice with a different spelling highlights the canonical option (PRRT_kwDOUce2Ss7CpIbH)', () => {
+    // A backup or a room sync can carry 'Margarine, Unsalted' while the
+    // swap group spells it 'margarine, unsalted' — Settings presses options
+    // by the exact name, so the helper must hand back the group's spelling.
+    const choices = { [butterKey]: 'Margarine, Unsalted' }
+    const choiceFor = choiceForActiveRestrictions(idx, choices, [DF_ID])
+    expect(choiceFor(butterKey)).toBe('margarine, unsalted')
+    expect(resolveSwap(idx, 'butter, unsalted', choiceFor)?.to).toBe('margarine, unsalted')
+    // The stored choice is read-only here: an unrelated restriction still
+    // falls back to the default rather than applying a curated margarine.
+    expect(choiceForActiveRestrictions(idx, choices, [GF_ID])(butterKey)).toBeUndefined()
+    expect(choices[butterKey]).toBe('Margarine, Unsalted')
+  })
+
   test('a retired/no-longer-offered choice falls back to the default', () => {
     const choiceFor = choiceForActiveRestrictions(idx, { [butterKey]: 'margarine, retired' }, [DF_ID])
     expect(resolveSwap(idx, 'butter, unsalted', choiceFor)?.to).toBe('virgin coconut oil')

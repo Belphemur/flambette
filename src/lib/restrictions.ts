@@ -569,7 +569,10 @@ export function choiceForActiveRestrictions(
     if (!choice) return undefined
     const group = index.swaps ? swapGroupsByKey(index).get(fromKey) : undefined
     const match = group?.swaps.find((s) => nameKey(s.to) === nameKey(choice))
-    return match && substituteUsable(match, slugs) ? choice : undefined
+    // Return the GROUP's spelling, not the stored one: a choice that arrived
+    // through a backup/room sync can differ in case, and Settings presses its
+    // option by exact name (CodeRabbit PRRT_kwDOUce2Ss7CpIbH).
+    return match && substituteUsable(match, slugs) ? match.to : undefined
   }
 }
 
