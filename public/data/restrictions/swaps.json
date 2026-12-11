@@ -8,9 +8,7 @@
      "quantityRule": "verbatim",
      "count": 283,
      "restrictions": [
-      "gluten-free",
-      "fish-free",
-      "shellfish-free"
+      "gluten-free"
      ]
     },
     {
@@ -172,8 +170,7 @@
      "quantityRule": "verbatim",
      "count": 29,
      "restrictions": [
-      "gluten-free",
-      "shellfish-free"
+      "gluten-free"
      ]
     }
    ]
@@ -208,8 +205,7 @@
      "quantityRule": "verbatim",
      "count": 9,
      "restrictions": [
-      "dairy-free",
-      "shellfish-free"
+      "dairy-free"
      ]
     },
     {
@@ -244,9 +240,7 @@
      "quantityRule": "verbatim",
      "count": 19,
      "restrictions": [
-      "dairy-free",
       "fish-free",
-      "shellfish-free",
       "nightshade-free",
       "sulfite-free"
      ]
@@ -312,8 +306,7 @@
      "quantityRule": "verbatim",
      "count": 14,
      "restrictions": [
-      "dairy-free",
-      "egg-free"
+      "dairy-free"
      ]
     }
    ]
@@ -326,8 +319,7 @@
      "quantityRule": "verbatim",
      "count": 12,
      "restrictions": [
-      "fish-free",
-      "egg-free"
+      "fish-free"
      ]
     }
    ]

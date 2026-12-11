@@ -43,6 +43,12 @@
  ],
  "ownership": {
   "mayonnaise -> vegan mayonnaise": ["egg-free"],
-  "mayonnaise -> avocado oil mayonnaise": ["soy-free"]
+  "mayonnaise -> avocado oil mayonnaise": ["soy-free"],
+  "soy sauce -> tamari soy sauce": ["gluten-free"],
+  "small flour tortillas -> small corn tortillas": ["gluten-free"],
+  "butter, unsalted -> extra virgin olive oil": ["dairy-free"],
+  "Worcestershire sauce -> soy sauce": ["fish-free", "nightshade-free", "sulfite-free"],
+  "whole milk -> almond milk, unsweetened": ["dairy-free"],
+  "fish sauce -> soy sauce": ["fish-free"]
  }
 }
