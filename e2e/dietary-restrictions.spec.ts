@@ -433,12 +433,14 @@ test('a dairy-free household can choose margarine for butter everywhere', async 
 })
 
 /**
- * CodeRabbit PRRT_kwDOUce2Ss7CnUvz: a saved margarine choice must not
- * disappear, but under Gluten-Free it is not offered — highlight what the
- * recipe/grocery views resolve (the default), and restore the pick when
- * Dairy-Free is enabled again.
+ * ADR-0108 ruling (2026-12-11): upstream pairings are now OWNED by the
+ * restrictions whose archived docs produced them. Butter's pairings are
+ * dairy/egg/shellfish-owned, never gluten-owned, so under Gluten-Free alone
+ * the butter row disappears entirely (there is no coconut option to press).
+ * The stored dairy pick is not cleared and comes back when Dairy-Free
+ * returns; in the meantime the waffle keeps its authored butter and milk.
  */
-test('an inactive stored substitute highlights the option actually in effect', async ({ page }) => {
+test('an inactive stored substitute stays stored but is not offered under Gluten-Free', async ({ page }) => {
   await page.goto('/settings')
   const dairyFree = page.getByTestId('restriction-chip-dairy-free')
   await dairyFree.click()
@@ -449,14 +451,60 @@ test('an inactive stored substitute highlights the option actually in effect', a
 
   await page.getByTestId('restriction-chip-gluten-free').click()
   await dairyFree.click() // Gluten-Free only
-  const coconut = page.getByTestId('substitute-option-butter-unsalted-virgin-coconut-oil')
-  await expect(coconut).toBeVisible()
-  await expect(coconut).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('substitutes-section')).toBeVisible() // GF rows remain
+  await expect(page.getByTestId('substitute-row-butter-unsalted')).toHaveCount(0)
+  await expect(page.getByTestId('substitute-option-butter-unsalted-virgin-coconut-oil')).toHaveCount(0)
   await expect(margarine).toHaveCount(0)
 
+  await page.goto('/recipe/900002')
+  await expect(page.getByTestId('detail-ingredients')).toContainText('butter, unsalted')
+  await expect(page.getByTestId('detail-ingredients')).toContainText('whole milk')
+  await expect(page.getByTestId('detail-ingredients')).not.toContainText('margarine, unsalted')
+  await expect(page.getByTestId('detail-ingredients')).not.toContainText('almond milk, unsweetened')
+
+  await page.goto('/settings')
   await dairyFree.click() // the stored choice was never cleared
   await expect(margarine).toHaveAttribute('aria-pressed', 'true')
-  await expect(coconut).toHaveAttribute('aria-pressed', 'false')
+})
+
+test('Dairy-Free alone lists only dairy-owned substitute rows', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByTestId('restriction-chip-dairy-free').click()
+  const section = page.getByTestId('substitutes-section')
+  await expect(section).toBeVisible()
+  // Measured from swaps.json: butter is the only from-name with >=2
+  // dairy-owned substitutes after the reviewed keep/remove rules.
+  await expect(section.locator('[data-test^="substitute-row-"]')).toHaveCount(1)
+  await expect(page.getByTestId('substitute-row-butter-unsalted')).toBeVisible()
+  // Representative gluten/soy/egg-owned rows must NOT leak into a DF list.
+  for (const slug of ['soy-sauce', 'panko-bread-crumbs', 'all-purpose-flour', 'mayonnaise']) {
+    await expect(page.getByTestId(`substitute-row-${slug}`)).toHaveCount(0)
+  }
+})
+
+test('the two-column Substitutes card keeps row and option selectors working', async ({ page }) => {
+  await page.goto('/settings')
+  await page.getByTestId('restriction-chip-gluten-free').click()
+  const section = page.getByTestId('substitutes-section')
+  const row = page.getByTestId('substitute-row-soy-sauce')
+  await expect(row).toBeVisible()
+
+  // Full card width (lg:col-span-12), and the rows grid uses TWO columns at
+  // the same lg breakpoint (one on the Pixel 7 phone project).
+  const widthRatio = await section.evaluate((el) => {
+    const parent = el.parentElement!
+    return el.getBoundingClientRect().width / parent.getBoundingClientRect().width
+  })
+  expect(widthRatio).toBeGreaterThan(0.95)
+  const columns = await row.evaluate((el) => getComputedStyle(el.parentElement!).gridTemplateColumns.trim().split(/\s+/).length)
+  expect(columns).toBe(test.info().project.name === 'Pixel 7' ? 1 : 2)
+
+  const first = page.getByTestId('substitute-option-soy-sauce-tamari-soy-sauce')
+  const second = page.getByTestId('substitute-option-soy-sauce-coconut-aminos')
+  await expect(first).toHaveAttribute('aria-pressed', 'true')
+  await second.click()
+  await expect(second).toHaveAttribute('aria-pressed', 'true')
+  await expect(first).toHaveAttribute('aria-pressed', 'false')
 })
 
 test('activating a SECOND chip fires the pair file (and the first removed stays)', async ({ page }) => {
