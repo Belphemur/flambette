@@ -113,10 +113,13 @@ class SplitTreeWellFormed(unittest.TestCase):
                 self.assertIsInstance(s["count"], int)
                 self.assertGreaterEqual(s["count"], 0)
                 self.assertIn(s["quantityRule"], {"verbatim", "rescale", "re-authored"})
+                owners = s.get("restrictions")
+                self.assertIsInstance(owners, list, "swap missing restrictions")
+                self.assertTrue(owners, "swap with no owning restriction")
+                self.assertEqual(len(set(owners)), len(owners), "duplicate owners")
                 if s.get("curated"):
                     saw_curated = True
                     self.assertEqual(s["count"], 0)
-                    self.assertTrue(s["restrictions"])
                 else:
                     self.assertFalse(saw_curated, "upstream swap after curated")
                     if previous is not None:
@@ -300,11 +303,11 @@ class ArchiveFaithfulness(unittest.TestCase):
         sys.path.insert(0, HERE)
         import build_restriction_dict as R
         base_docs = R.load_base_docs()
-        unique = {}
+        per_restriction = {}
         for rid_str in sorted(R.A.RESTRICTIONS, key=int):
-            for s in R.swaps_for_restriction(int(rid_str), base_docs):
-                key = (s["from"], s["to"])
-                if key not in unique or s["count"] > unique[key]["count"]:
-                    unique[key] = s
+            per_restriction[rid_str] = {
+                "swaps": R.swaps_for_restriction(int(rid_str), base_docs),
+            }
+        unique = R.collect_upstream_swaps(per_restriction)
         expected = R.group_swaps(R.apply_review(list(unique.values()), R.load_review()))
         self.assertEqual(swaps_doc()["swaps"], expected)

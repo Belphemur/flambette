@@ -101,12 +101,40 @@ def load_review():
     return review
 
 
+def collect_upstream_swaps(per_restriction):
+    """Dedupe pairings across restrictions, recording EVERY owner (ADR-0108).
+
+    `swaps_for_restriction` reads ONE restriction's own archived docs, so the
+    slug it was called with is the pairing's provenance — never a guess from
+    the substitute's name. A pairing seen under several restrictions is owned
+    by ALL of them. `count` keeps its old meaning: the highest count seen for
+    the pairing (the first encoding wins a tie, as before). Slug order follows
+    the numeric archive id loop, so the emitted list is deterministic.
+    """
+    unique = {}
+    for rid_str in sorted(per_restriction, key=int):
+        slug = A.RESTRICTIONS[int(rid_str)][0]
+        for s in per_restriction[rid_str]["swaps"]:
+            key = (s["from"], s["to"])
+            previous = unique.get(key)
+            if previous is None:
+                unique[key] = {**s, "restrictions": [slug]}
+                continue
+            if s["count"] > previous["count"]:
+                previous["count"] = s["count"]
+                previous["quantityRule"] = s["quantityRule"]
+            if slug not in previous["restrictions"]:
+                previous["restrictions"].append(slug)
+    return unique
+
+
 def apply_review(swaps, review):
     """Filter/repair upstream pairings with the reviewed source (ADR-0108).
 
     A pairing is emitted at count >= minCount or when reviewed as a keep. A
     removal wins over a keep whatever the count. Curated entries are appended
-    with count 0, so they sort after every upstream pairing.
+    with count 0, so they sort after every upstream pairing. The owner list
+    collected above is preserved verbatim.
     """
     removed = {tuple(p) for p in review["remove"]}
     kept = {tuple(p) for p in review["keep"]}
@@ -125,7 +153,12 @@ def apply_review(swaps, review):
 
 
 def group_swaps(swaps):
-    """One entry per `from`, substitutes by count desc with curated entries last."""
+    """One entry per `from`, substitutes by count desc with curated entries last.
+
+    Every row carries `restrictions`: the slugs whose archived data produced
+    the pairing (curated rows carry the slugs from substitution_review.json).
+    The runtime offers a row only under one of those slugs (ADR-0108).
+    """
     groups = {}
     for s in sorted(swaps, key=lambda s: (bool(s.get("curated")), -s["count"], s["from"], s["to"])):
         row = {k: v for k, v in s.items() if k != "from"}
@@ -282,6 +315,7 @@ def main():
         curated = {
             (c["from"], c["to"]): c for c in review["curated"]
         }
+        known_slugs = {A.RESTRICTIONS[int(rid)][0] for rid in A.RESTRICTIONS}
 
         # index.json
         if not os.path.exists(INDEX_OUT):
@@ -324,6 +358,12 @@ def main():
                     for k in ("to", "quantityRule", "count"):
                         if k not in s:
                             problems.append("swaps.json: swap missing %s" % k)
+                    owners = s.get("restrictions")
+                    if not isinstance(owners, list) or not owners:
+                        problems.append("swaps.json: swap without restrictions: %s -> %s" % key)
+                    elif (any(slug not in known_slugs for slug in owners)
+                          or len(set(owners)) != len(owners)):
+                        problems.append("swaps.json: bad restrictions: %s -> %s" % key)
                     if "from" in s:
                         problems.append("swaps.json: grouped swap repeats from")
                     key = (group["from"], s.get("to"))
@@ -441,12 +481,7 @@ def main():
     # the emitted union is archival/golden data, not a display rule (only the
     # per-recipe events/<slug>.json entry may hide a line). Keeping the
     # per-restriction split preserves the historical measurement.
-    unique_swaps = {}
-    for rid_str in sorted(A.RESTRICTIONS, key=int):
-        for s in per_restriction[rid_str]["swaps"]:
-            key = (s["from"], s["to"])
-            if key not in unique_swaps or s["count"] > unique_swaps[key]["count"]:
-                unique_swaps[key] = s
+    unique_swaps = collect_upstream_swaps(per_restriction)
     reviewed_swaps = apply_review(list(unique_swaps.values()), load_review())
     all_swaps = group_swaps(reviewed_swaps)
     drops_by_restriction = {}
