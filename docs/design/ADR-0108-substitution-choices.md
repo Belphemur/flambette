@@ -1,6 +1,6 @@
 # ADR-0108: Substitution choices — let a household pick among several substitutes
 
-Status: accepted (2026-12-10)
+Status: accepted (2026-12-10; ownership ruling 2026-12-11)
 
 ## Context
 
@@ -11,9 +11,10 @@ the per-recipe events path for catalog recipes, and the dictionary path
 ADR-0056 decision 6 (superseded in part by ADR-0109, PR #133) includes
 household recipes.
 
-The dictionary is a flat list of `{from, to, quantityRule, count}` rows, and
-`count` is how many upstream recipes used that pairing. Measured on the
-current artifact:
+The dictionary is a flat list of `{from, to, quantityRule, count, restrictions}`
+rows: `count` is how many upstream recipes used that pairing, and
+`restrictions` names every restriction whose archived docs produced it.
+Measured on the pre-ownership artifact:
 
 - 62 rows over 41 `from` names.
 - 13 `from` names have MORE THAN ONE `to`: `soy sauce` (tamari 283, coconut
@@ -42,8 +43,9 @@ Today both dictionary views (`restrictedDocView`, `groceryDisplayLines`) call
 Some ingredients have several good substitutes, not one. Today the app picks
 one behind the scenes and the household cannot change it. This change makes
 the app show the alternatives for an ingredient and lets the household pick
-the one it wants. The pick is remembered per household and shared to its
-devices like the other settings.
+the one it wants — but only the alternatives allowed by the ACTIVE dietary
+restrictions. The pick is remembered per household and shared to its devices
+like the other settings.
 
 ## Decision
 
@@ -56,28 +58,28 @@ carries an ordered list of substitutes:
 {
   "from": "butter, unsalted",
   "swaps": [
-    { "to": "virgin coconut oil", "quantityRule": "verbatim", "count": 23 },
-    { "to": "extra virgin olive oil", "quantityRule": "verbatim", "count": 9 },
-    { "to": "margarine, unsalted", "quantityRule": "verbatim", "count": 0, "curated": true, "restrictions": ["dairy-free"] }
+    { "to": "virgin coconut oil", "quantityRule": "verbatim", "count": 23,
+      "restrictions": ["dairy-free", "egg-free"] },
+    { "to": "extra virgin olive oil", "quantityRule": "verbatim", "count": 9,
+      "restrictions": ["dairy-free", "shellfish-free"] },
+    { "to": "margarine, unsalted", "quantityRule": "verbatim", "count": 0,
+      "curated": true, "restrictions": ["dairy-free"] }
   ]
 }
 ```
 
-Today every substitute applies whenever ANY restriction is active: the list is
-not tied to a restriction. A curated substitute names the restrictions it is
-for (`restrictions`), and the Settings list and the views offer it only when
-one of those is active. Upstream pairings keep applying under any active
-restriction, as they do now.
-
-> Open question for the owner (2026-12-10, found while verifying this
-> record's implementation): because upstream pairings are not tied to a
-> restriction, a household whose ONLY active restriction is gluten-free sees
-> the Liège waffles with almond milk for milk and maple syrup for honey, which
-> are dairy-free and vegan substitutes. This is the behaviour the app already
-> had before this record. The build script reads the archive one restriction
-> at a time, so it can record on each substitute which restriction it came
-> from. Doing so would offer each substitute only under a restriction it
-> belongs to. Not decided; not part of this record's implementation.
+**Accepted ruling (owner, 2026-12-11 — resolves the 2026-12-10 open question):**
+every substitute is tied to the restriction(s) that produced it. `restrictions`
+is provenance, not a name guess: the build script reads the archive one
+restriction at a time, records the slug whose docs produced a pairing, and a
+pairing seen under several restrictions is owned by ALL of them (slug order
+follows numeric archive id). Curated rows keep the slugs from the reviewed
+source file. The Settings list AND both dictionary views offer/apply a row
+only when one of its owners is active. A row with NO recorded list is the
+defensive legacy case (usable under everything); after this build every row
+has a list. Consequently a Gluten-Free-only household sees milk stay milk
+and butter stay butter in the Liège Waffles; a Dairy-Free-only household sees
+only dairy-owned rows in Settings.
 
 - Built by `scripts/build_restriction_dict.py`; never hand-edited.
 - An upstream pairing is emitted when it was used in at least 3 recipes, or
@@ -97,12 +99,13 @@ restriction, as they do now.
 `src/lib/restrictions.ts` gains a pure resolver:
 
 ```ts
-resolveSwap(index, fromName, choiceFor: (fromKey) => string | undefined): Substitute | undefined
+resolveSwap(index, fromName, choiceFor: (fromKey) => string | undefined, activeIds: readonly number[]): Substitute | undefined
 ```
 
-- No choice recorded, or a choice that no longer exists in the data: return
-  the default (first) substitute. A retired curated entry therefore falls back
-  silently instead of leaving a dangling name.
+- No choice recorded, or a choice that no longer exists among the USABLE
+  entries: return the first USABLE substitute (not blindly `group.swaps[0]`).
+  A retired curated entry therefore falls back silently instead of leaving a
+  dangling name.
 - Choice recorded and present: return that substitute.
 - `restrictedDocView` and `groceryDisplayLines` take the choice map as a
   parameter instead of ignoring their third argument. `keyName` and
@@ -123,11 +126,12 @@ store is deliberately NOT the owner: it is not a synced store.
 
 ### 4. UI: choose where the restriction is set
 
-In `SettingsTab.vue`, under the dietary-restriction chips, a "Substitutes"
-list shows one row per ingredient that has more than one usable substitute
-under the ACTIVE restrictions, curated ones included when one of their
-restrictions is active. Each row is the ingredient name plus the alternatives as
-segmented options; the default is selected first. Nothing is shown when no
+In `SettingsTab.vue`, under the dietary-restriction chips, a full-width
+"Substitutes" card lays its rows out in two columns at the Settings grid's
+`lg` breakpoint (one column on narrow phones). It shows one row per ingredient
+with more than one substitute OWNED by the ACTIVE restrictions. Each row is
+the ingredient name plus the alternatives as segmented options; the first
+usable option is the default and is selected first. Nothing is shown when no
 restriction is active or when every covered ingredient has a single option.
 
 ```mermaid
@@ -152,12 +156,18 @@ flowchart LR
   `SharedState.substitutionChoices` and migration 006); the decision-log
   line about reusing the ui settings store is superseded by that.
 - The resolver is called with the active ids by both dictionary views;
-  curated usability is checked against the slugs named in the data.
+  usability is checked against EVERY substitute's owner slugs, curated or not.
+- The 2026-12-11 ownership ruling changes the grouped artifact (a `restrictions`
+  list on every row), the Settings row filter, and the resolver's default; the
+  per-recipe events path is already per-restriction and unchanged.
 
 ## Consequences
 
 - A household with the Dairy-Free restriction can choose margarine instead of
   coconut oil for butter, in every recipe that uses unsalted butter.
+- Turning on Gluten-Free alone no longer applies dairy-owned pairings: the
+  Liège Waffles keeps `whole milk` and `butter, unsalted`, while its
+  gluten-owned flour still swaps to `gluten-free flour`.
 - The grocery list and the cooking checklist follow the pick, because they
   read the same resolver.
 - The data format change touches every reader of `swaps.json`: the build
@@ -218,8 +228,10 @@ household's other devices.
   every load.
 - The choices reuse the existing settings persistence, backup slice and sync
   path instead of a new store (DRY).
-- Substitutes are tied to a restriction in the data (see Decision 1): without
-  it a dairy-free margarine would be offered under an unrelated restriction.
+- Substitutes are tied to their source restriction(s) in the data (see
+  Decision 1 and the 2026-12-11 ruling): without it a dairy-free margarine —
+  or any upstream dairy pairing — would be offered under an unrelated
+  restriction.
 
 ## Alternatives considered
 
