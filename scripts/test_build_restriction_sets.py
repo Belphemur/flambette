@@ -440,6 +440,25 @@ class CheckModeSwapValidation(unittest.TestCase):
         self.assertEqual(rc, 1, out)
         self.assertIn("ownership override drift: mayonnaise -> vegan mayonnaise", out)
 
+    def test_check_accepts_restriction_neutral_override_without_owners(self):
+        review = {"minCount": 1, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"honey -> pure maple syrup": []}}
+        rc, out = self._run_check(
+            [{"to": "pure maple syrup", "quantityRule": "verbatim", "count": 5}],
+            review=review, frm="honey")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("split tree well-formed", out)
+
+    def test_check_rejects_neutral_override_that_still_carries_owners(self):
+        review = {"minCount": 1, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"honey -> pure maple syrup": []}}
+        rc, out = self._run_check(
+            [{"to": "pure maple syrup", "quantityRule": "verbatim", "count": 5,
+              "restrictions": ["dairy-free"]}],
+            review=review, frm="honey")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("restriction-neutral swap carries owners: honey -> pure maple syrup", out)
+
 
 class OwnershipOverride(unittest.TestCase):
     """Owner ruling 2026-12-11: curated pair owners replace provenance noise."""
@@ -471,6 +490,21 @@ class OwnershipOverride(unittest.TestCase):
         emitted = R.apply_review([], review)
         self.assertEqual(emitted[0]["restrictions"], ["egg-free"])
 
+    def test_empty_override_emits_a_restriction_neutral_row(self):
+        import sys
+        sys.path.insert(0, HERE)
+        import build_restriction_dict as R
+
+        review = {"minCount": 3, "remove": [], "keep": [], "curated": [],
+                  "ownership": {"honey -> pure maple syrup": []}}
+        swaps = [{"from": "honey", "to": "pure maple syrup",
+                  "quantityRule": "verbatim", "count": 5,
+                  "restrictions": ["dairy-free", "fish-free", "egg-free"]}]
+        emitted = R.apply_review(swaps, review)
+        self.assertNotIn("restrictions", emitted[0],
+                         "neutral rows omit the key so the runtime's absent-list branch applies")
+        self.assertEqual(emitted[0]["count"], 5, "override must not change the count")
+
     def test_committed_rows_carry_exactly_the_curated_owners(self):
         emitted = {(g["from"], s["to"]): s
                    for g in swaps_doc()["swaps"] for s in g["swaps"]}
@@ -484,7 +518,14 @@ class OwnershipOverride(unittest.TestCase):
                 ["fish-free", "nightshade-free", "sulfite-free"],
             ("whole milk", "almond milk, unsweetened"): ["dairy-free"],
             ("fish sauce", "soy sauce"): ["fish-free"],
+            ("vanilla ice cream", "vanilla ice cream, vegan"): ["dairy-free", "egg-free"],
+            ("granola", "granola, vegan"): ["dairy-free", "egg-free"],
+            ("honey", "pure maple syrup"): [],
         }
         for pair, owners in expected.items():
             with self.subTest(pair=pair):
-                self.assertEqual(emitted[pair]["restrictions"], owners)
+                if not owners:
+                    self.assertNotIn("restrictions", emitted[pair],
+                                     "honey -> maple syrup is restriction-neutral")
+                else:
+                    self.assertEqual(emitted[pair]["restrictions"], owners)
