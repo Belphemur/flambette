@@ -74,7 +74,10 @@ is provenance, not a name guess: the build script reads the archive one
 restriction at a time, records the slug whose docs produced a pairing, and a
 pairing seen under several restrictions is owned by ALL of them (slug order
 follows numeric archive id). Curated rows keep the slugs from the reviewed
-source file. The Settings list AND both dictionary views offer/apply a row
+source file. For provenance-noise cases the reviewed source also carries an
+`ownership` override keyed `"<from> -> <to>"` that replaces the archive union:
+the mayonnaise rows are owned by `egg-free` (vegan mayo removes egg) and
+`soy-free` (avocado-oil mayo removes soybean/canola oil) only. The Settings list AND both dictionary views offer/apply a row
 only when one of its owners is active. A row with NO recorded list is the
 defensive legacy case (usable under everything); after this build every row
 has a list. Consequently a Gluten-Free-only household sees milk stay milk
