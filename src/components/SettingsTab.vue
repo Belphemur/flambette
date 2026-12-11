@@ -926,13 +926,15 @@ function restartOnboarding(): void {
   </div>
 
   <!-- ADR-0108: ONE household place to pick among several substitutes. The
-  options follow the ACTIVE restrictions (curated ones included only when
-  their restriction is on); the first option is the default and is never
-  stored. Uses the same chips' DESIGN tokens, including the dark-mode flip. -->
+  options follow the ACTIVE restrictions (OWNED rows only — the build script
+  stamps each pairing with the slugs whose data produced it); the first
+  option is the default and is never stored. Full-width card, rows in two
+  columns from the Settings card grid's lg breakpoint. Uses the same chips'
+  DESIGN tokens, including the dark-mode flip. -->
   <div
   v-if="substitutionRows.length > 0"
   :class="CARD"
-  class="space-y-2.5 lg:col-span-6"
+  class="space-y-2.5 lg:col-span-12"
   data-test="substitutes-section"
   >
   <div class="flex items-start justify-between gap-3">
@@ -944,6 +946,7 @@ function restartOnboarding(): void {
   </div>
   <span :class="TILE"><Utensils :size="16" aria-hidden="true" /></span>
   </div>
+  <div class="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2">
   <div
   v-for="row in substitutionRows"
   :key="row.key"
@@ -972,6 +975,7 @@ function restartOnboarding(): void {
   >
   {{ option.to }}
   </button>
+  </div>
   </div>
   </div>
   <p class="text-body-sm text-text-muted">
