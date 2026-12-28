@@ -39,7 +39,9 @@ hues) are the design records.
   (requires a `User-Agent` header — urllib default gets 403; zeroes RGB under
   alpha<8; asserts alpha extrema (0,255) and >25% transparent before saving;
   costs ~$0.04 per image on the owner's OpenCode Console balance, so re-prompt
-  once at most, then accept the best).
+  once at most, then accept the best). On hosts where `opencode-console` is
+  not on PATH (this host), pass `OPENCODE_CONSOLE_BIN=<path-to-CLI>`; the
+  helper reads the token at run time and never stores it.
 - Read the governing ADR before editing: ADR-0052 (SUPPLEMENTAL filler rule),
   ADR-0099/0100 (detail corpus), ADR-0110 (the Fruit section and classifier).
 
