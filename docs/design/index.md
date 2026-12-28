@@ -107,7 +107,7 @@ architecture is shaped the way it is.
 | [0107](ADR-0107-container-fractions-below-base.md) | Container quantities scale fractionally below the authored servings | 2026-12-02 |
 | [0108](ADR-0108-substitution-choices.md) | Substitution choices — let a household pick among several substitutes | 2026-12-10 |
 | [0109](ADR-0109-household-recipes-use-the-swap-dictionary.md) | Household recipes use the swap dictionary, never a restricted duplicate _(supersedes ADR-0056)_ | 2026-12-10 |
-| [0110](ADR-0110-fruit-store-section.md) | A dedicated Fruit store section | 2026-12-28 |
+| [0110](ADR-0110-fruit-store-section.md) | A dedicated Fruit store section _(supersedes ADR-0076)_ | 2026-12-28 |
 
 ## Not in force
 

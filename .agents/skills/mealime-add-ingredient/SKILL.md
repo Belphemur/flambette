@@ -8,7 +8,7 @@ platforms: [linux, macos]
 metadata:
   hermes:
     tags: [Mealime, Ingredients, Data, flambette, Grocery]
-    related_skills: [mealime-add-recipe, mealime-add-sync-store]
+    related_skills: [mealime-add-recipe, mealime-add-sync-store, flambette-adr-records]
 ---
 
 # Add an Ingredient to flambette
@@ -35,7 +35,7 @@ hues) are the design records.
   host and the Hermes `image_gen` plugins are disabled; the working route is
   the OpenCode Console Google proxy (`gemini-nano-banana-3`, native
   transparency). Ship the helper next to this skill:
-  `scripts/gen_transparent_ingredient_image.py <stem> "<prompt>" public/img/ingredients`
+  `.agents/skills/mealime-add-ingredient/scripts/gen_transparent_ingredient_image.py <stem> "<prompt>" public/img/ingredients`
   (requires a `User-Agent` header — urllib default gets 403; zeroes RGB under
   alpha<8; asserts alpha extrema (0,255) and >25% transparent before saving;
   costs ~$0.04 per image on the owner's OpenCode Console balance, so re-prompt
@@ -44,14 +44,21 @@ hues) are the design records.
   helper reads the token at run time and never stores it.
 - Read the governing ADR before editing: ADR-0052 (SUPPLEMENTAL filler rule),
   ADR-0099/0100 (detail corpus), ADR-0110 (the Fruit section and classifier).
+- For ANY ADR record work (new section, supersession, Status flip) load the
+  `flambette-adr-records` skill first: take the number with
+  `python3 scripts/build_adr_index.py --next` (never count files), write the
+  record on the template, and when it supersedes an existing record say so in
+  BOTH records' Status lines — `Supersedes ADR-NNNN in part (...)` in the new
+  record's head (within the first ~3KB: the indexer's `SUPERSEDES_RE` scans
+  only the head, and the index row's `(supersedes ADR-NNNN)` tag comes from
+  that line) and `(superseded in part by ADR-NNNN)` on the old record. Then
+  regenerate the index and run `python3 scripts/build_adr_index.py --check`
+  plus `python3 scripts/test_build_adr_index.py`.
 
 ## How to Run
 
 Everything from the repo root via the `terminal` tool; file edits via `patch`
 (small deltas) or `write_file` (new files); discovery via `search_files`.
-A condensed copy of the reference `references/ingredient-add-pipeline.md`
-lives beside this skill.
-
 ## Quick Reference
 
 | Thing | Where |
@@ -66,7 +73,7 @@ lives beside this skill.
 | Detail goldens | `scripts/test_ingredient_detail.py` |
 | Index goldens | `scripts/test_extract_ingredients.py` |
 | Classifier unit tests | `src/lib/sections.test.ts` |
-| Transparent-image helper | `scripts/gen_transparent_ingredient_image.py` |
+| Transparent-image helper | `.agents/skills/mealime-add-ingredient/scripts/gen_transparent_ingredient_image.py` |
 
 ## Procedure
 
@@ -84,9 +91,12 @@ lives beside this skill.
      `coconut oil`, `coconut water`, `coconut sugar`, `coconut aminos`,
      `coconut flakes`, `coconut chips` keep their own aisle).
    - `scripts/extract_ingredients.py`: mirror the SAME keyword list, the
-     `_keyword_pattern` plural logic (`-y/-ies/-ys`) and `FRUIT_DERIVED_RE`
-     byte-for-byte. `test_the_committed_index_is_not_stale` compares a fresh
-     build against the committed JSON, so a one-sided edit fails loudly.
+     `_keyword_pattern` plural logic (`-y/-ies/-ys/-ie`) and `FRUIT_DERIVED_RE`
+     regex. `test_the_committed_index_is_not_stale` compares a fresh PYTHON
+     build against the committed JSON — it cannot see a TypeScript-only edit;
+     TS↔Python parity is pinned by the `bucketFor parity with the Python
+     mirror` test in `src/lib/sections.test.ts` (runs both over every catalog
+     + index name).
    - Completion criterion: you printed `bucket_for(<every name you add>)`
      AND the category of every existing key that contains the new word; only
      the intended names moved.
@@ -116,7 +126,7 @@ lives beside this skill.
    so the artifact updates from the table, never hand-authored.
 
 4. **Generate the transparent image** for each new key with
-   `scripts/gen_transparent_ingredient_image.py <stem> "<prompt>" public/img/ingredients`.
+   `.agents/skills/mealime-add-ingredient/scripts/gen_transparent_ingredient_image.py <stem> "<prompt>" public/img/ingredients`.
    Stem = flattened nameKey (lowercase, accents stripped, non-alnum runs → `_`;
    e.g. `dragon fruit`→`dragon_fruit`, `dried cherrie`→`dried_cherrie`,
    `lingonberrie`→`lingonberrie`). Prompt shape:
@@ -150,9 +160,16 @@ lives beside this skill.
    - If a new section was added: also update `aisleRole.ts` (`AISLE_HUES` +
      `AISLE_GLYPHS` are total over `STORE_SECTIONS`), DESIGN.md colours +
      `icon-aisle-*` entries, `src/style.css` `@theme` + `.dark`, `palette.test.ts`
-     `COLOR_TOKENS`, regenerate `DESIGN.tokens.json` (see the
-     `mealime-planner-dev` skill §2), and update the DESIGN.md department table
+     `COLOR_TOKENS`, regenerate `DESIGN.tokens.json`
+     (`npx -y @google/design.md@0.4.0 export --format dtcg DESIGN.md`; lint with
+     `npx -y @google/design.md lint DESIGN.md` — see
+     `docs/agents/conventions.md`), and update the DESIGN.md department table
      + the supersession note. Do NOT edit `AGENTS.md` without owner approval.
+   - Record the change as an ADR following the `flambette-adr-records` skill
+     whenever it re-scopes an accepted decision (a new section supersedes
+     ADR-0076's counts; a classifier/aisle rule change supersedes in part) and
+     make the supersession visible in BOTH records' Status lines (see
+     Prerequisites) before regenerating `docs/design/index.md`.
    - Docs: `docs/agents/data-pipeline.md` counts, `docs/agents/grocery-and-extras.md`,
      `docs/PRD.md` aisle list when a section is added.
    - Refresh stale count comments in tests if the index size is quoted

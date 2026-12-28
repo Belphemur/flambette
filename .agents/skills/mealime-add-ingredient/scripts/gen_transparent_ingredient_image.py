@@ -2,7 +2,7 @@
 """Generate ONE transparent ingredient webp (1024x1024 RGBA) for the flambette corpus.
 
 Usage:
-    python3 scripts/gen_transparent_ingredient_image.py <stem> "<photo prompt>" [out_dir]
+    python3 .agents/skills/mealime-add-ingredient/scripts/gen_transparent_ingredient_image.py <stem> "<photo prompt>" [out_dir]
 
 `stem` is the ingredient nameKey flattened: lowercase, accents stripped,
 non-alphanumeric runs -> "_" (e.g. "dragon fruit" -> "dragon_fruit",
@@ -19,8 +19,10 @@ Pitfalls baked in:
   * urllib's default User-Agent gets a 403 — a User-Agent header is REQUIRED.
   * the PNG carries RGB noise under alpha=0 (invisible, bloats the webp) —
     zero RGB where alpha < 8 before encoding.
-  * verify real transparency (alpha extrema (0,255), >25% fully transparent)
-    before saving; a failed check exits non-zero rather than writing a bad file.
+  * verify real transparency (alpha extrema exactly (0,255) — BOTH bounds — and
+    strictly more than 25% fully transparent) before saving; a failed check
+    exits non-zero rather than writing a bad file. A fully transparent image
+    (lo==hi==0) and an opaque one (hi<255) are both rejected.
 
 Environment:
   INGREDIENT_IMAGE_MODEL  model id (default: gemini-nano-banana-3)
@@ -107,9 +109,10 @@ def main() -> int:
     lo, hi = a.getextrema()
     zero = a.histogram()[0]
     total = w * h
-    if lo != 0 or zero < total * 0.25:
+    if lo != 0 or hi != 255 or zero <= total * 0.25:
         raise SystemExit(
-            f"image is not transparent (alpha extrema {lo,hi}, zero {zero}/{total})"
+            "image is not a transparent cutout "
+            f"(need alpha extrema (0,255) and >25% transparent; got ({lo},{hi}), zero {zero}/{total})"
         )
     os.makedirs(out_dir, exist_ok=True)
     out = os.path.join(out_dir, f"{stem}.webp")

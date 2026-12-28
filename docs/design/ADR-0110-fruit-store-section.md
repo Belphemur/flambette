@@ -2,6 +2,9 @@
 
 Status: accepted (2026-12-28) — implemented in PR #140
 
+Supersedes ADR-0076 in part (the 31-section / 29-department counts and every
+aisle number after Produce; the department-hue rules themselves stand).
+
 ## Context
 
 The grocery list buckets every ingredient into one of 31 store sections
@@ -27,8 +30,12 @@ corpus.
    `aisleNumber` derives the number, nothing is hand-numbered).
 2. **One classification rule, mirrored in TypeScript and Python**
    (`bucketFor` in `src/lib/sections.ts`; `bucket_for` in
-   `scripts/extract_ingredients.py`, which must stay byte-identical in
-   behaviour — the data goldens compare the two):
+   `scripts/extract_ingredients.py`, which must stay identical in behaviour.
+   The data goldens only compare a FRESH PYTHON BUILD against the committed
+   JSON — they cannot see a TypeScript-only edit — so parity is pinned by a
+   dedicated TS-vs-Python test (`src/lib/sections.test.ts`
+   `bucketFor parity with the Python mirror`), which runs both bucket
+   functions over every catalog + index name and asserts zero mismatches):
    - the existing top guard (`, ground|dried` or `powder` -> Baking & Spices)
      is unchanged;
    - `Frozen` stays the first keyword rule (`frozen blueberries` stays
@@ -61,10 +68,17 @@ corpus.
      `dried mango`, `dried blueberry`, `dried apple`, `dried strawberry`
      (it already held `dried apricot`, `raisin`, `sultana`, `prune`).
    - `Fruit` therefore holds **fresh fruit only**: whole fresh fruit, fresh
-     berries, fresh dates/figs/currants (nameKeys `date`, `fig`, `currant`,
-     `medjool dates, pitted`). Dried-fruit products (`raisin`, `sultana`,
-     `prune`, `dried *`), frozen fruit (`frozen *`), juices, candied fruit
-     and fruit derivatives stay in their existing aisles.
+     berries, fresh dates/figs (nameKeys `date`, `fig`, `medjool dates,
+     pitted`). Dried-fruit products (`raisin`, `sultana`, `prune`, `currant`,
+     `dried *`), frozen fruit (`frozen *`), juices, candied fruit and fruit
+     derivatives stay in their existing aisles. `currant` stays in
+     `Nuts, Seeds & Dried Fruit`: the catalog has no fresh-currant line, and
+     the school/baking Zante currant is a dried grape (its substitutes are
+     `raisins` / `dried cranberries`).
+   - The derived-product guard matches PLURAL product forms too (`juices?`,
+     `flakes?`, `cheeses?`, `yoghurts?`, ...) so `blackcurrant juices`,
+     `goat cheese with cranberries` or `yoghurt with blueberries` keep their
+     downstream aisle instead of being swallowed by the Fruit rule.
    - The `Produce` keyword list loses exactly the fruit words it previously
      owned; no vegetable keyword moves.
 3. **Aisle identity**: `Fruit` gets its own measured hue pair
@@ -92,9 +106,13 @@ corpus.
    `granny smith apple`, `grapefruit`, `kiwifruit`, `lemon`, `lime`, `mango`,
    `medjool dates, pitted`, `orange`, `peach`, `pear`, `pineapple`, `plum`,
    `raspberrie`, `red grape`, `strawberrie` (21 keys), plus the supplemental
-   rows `berries`, `cherries`, `cantaloupe`, `currants`, `dates`, `figs`,
+   rows `berries`, `cherries`, `cantaloupe`, `dates`, `figs`,
    `grapes`, `kiwi`, `longan`, `nectarines`, `papaya`, `persimmon`,
    `plantain`, `pomegranate`, `rambutan`, `rhubarb`, `watermelon`.
+   `currants` stays `Nuts, Seeds & Dried Fruit` (see Decision 2), and a
+   `date syrup` replacement row is explicitly listed in `Nut Butters, Honey &
+   Jams` so the guard cannot drop it to `Other` (`date` is a Fruit keyword
+   and `syrup` trips the guard).
    Two normalizations fall out of the same rule and are intended:
    `lemon juice` moves Produce -> Beverages (matching `lime juice`,
    `orange juice`, `grapefruit juice`, `pineapple juice`), and

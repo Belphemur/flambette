@@ -74,7 +74,8 @@ const HEURISTIC: [StoreSection, string[]][] = [
   ]],
   ['Nut Butters, Honey & Jams', [
     'peanut butter', 'almond butter', 'nut butter', 'cashew butter',
-    'sunflower butter', 'honey', 'jam', 'jelly', 'marmalade', 'preserves',
+    'sunflower butter', 'honey', 'date syrup', 'jam', 'jelly', 'marmalade',
+    'preserves',
   ]],
   ['Pasta & Sauces', [
     'pasta', 'spaghetti', 'penne', 'macaroni', 'fusilli', 'linguine',
@@ -117,7 +118,7 @@ const HEURISTIC: [StoreSection, string[]][] = [
     'tangerine', 'clementine', 'mandarin', 'mango', 'pineapple', 'strawberry',
     'blueberry', 'raspberry', 'blackberry', 'berry', 'cherry', 'peach',
     'nectarine', 'pear', 'plum', 'grape', 'melon', 'watermelon', 'cantaloupe',
-    'honeydew', 'kiwi', 'kiwifruit', 'apricot', 'fig', 'date', 'currant',
+    'honeydew', 'kiwi', 'kiwifruit', 'apricot', 'fig', 'date',
     'cranberry', 'gooseberry', 'blackcurrant', 'redcurrant', 'mulberry',
     'pomelo', 'kumquat', 'lychee', 'guava', 'dragon fruit', 'passion fruit',
     'starfruit', 'quince', 'jackfruit', 'tamarind', 'mangosteen',
@@ -127,7 +128,7 @@ const HEURISTIC: [StoreSection, string[]][] = [
     'nut', 'almond', 'walnut', 'cashew', 'pecan', 'pistachio', 'hazelnut',
     'macadamia', 'brazil nut', 'pine nut', 'peanut', 'seed', 'chia',
     'flax', 'linseed', 'hemp', 'sunflower seed', 'pumpkin seed',
-    'sesame seed', 'raisin', 'sultana', 'dried apricot',
+    'sesame seed', 'raisin', 'sultana', 'dried apricot', 'currant',
     'dried cherry', 'dried cranberry', 'dried fig', 'dried mango',
     'dried blueberry', 'dried apple', 'dried strawberry',
     'dried fruit', 'prune', 'desiccated coconut',
@@ -175,17 +176,20 @@ const HEURISTIC: [StoreSection, string[]][] = [
  * Produce. Mirrored byte-for-byte in scripts/extract_ingredients.py.
  */
 const FRUIT_DERIVED_GUARD =
-  /\b(?:juice|dried|frozen|candied|crystallized|syrup|sauce|oil|vinegar|wine|liqueur|leather|jam|jelly|marmalade|preserves|sorbet|yogurt|ice cream|powder|extract|seeds?|milk|water|cream|butter|sugar|flour|chocolate|tea|soda|lemonade|cider|tomato|pepper|potato|squash|eggplant|pickle|paste|puree|pur\u00e9e|pie|bread|cake|noodle|pasta|rice|soup|salad|salt|flakes?|chips?|aminos?|shredded|desiccated)\b/i
+  /\b(?:juices?|dried|frozen|candied|crystallized|syrups?|sauces?|oils?|vinegars?|wines?|liqueurs?|leathers?|jams?|jelly|jellies|marmalades?|preserves?|sorbets?|yogurts?|yoghurts?|cheeses?|ice cream|powders?|extracts?|seeds?|milks?|waters?|creams?|butters?|sugars?|flours?|chocolates?|teas?|sodas?|lemonades?|ciders?|tomato(?:es)?|peppers?|potato(?:es)?|squash|eggplants?|pickles?|pastes?|puree|pur\u00e9es?|pies?|breads?|cakes?|noodles?|pastas?|rices?|soups?|salads?|salts?|flakes?|chips?|aminos?|shredded|desiccated)\b/i
 
 const keywordRegexes: [StoreSection, RegExp[]][] = HEURISTIC.map(
   ([section, keywords]) => [
     section,
     keywords.map((kw) => {
       const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-      // ADR-0110: -y words also match their -ies plural (cherry/cherries,
-      // blueberry/blueberries) while keeping the legacy -s/-es forms.
+      // ADR-0110: -y words also match their -ies plural and the truncated
+      // -ie nameKey the grocery nameKey rule emits (cherry/cherries/cherrie,
+      // strawberry/strawberries/strawberrie), while keeping the legacy -s/-es
+      // forms. The -ie form is what `nameKey` produces for a plural, and the
+      // planner classifies nameKeys (not display names).
       const body = /y$/i.test(escaped)
-        ? `${escaped.slice(0, -1)}(?:y|ies|ys)`
+        ? `${escaped.slice(0, -1)}(?:y|ies|ys|ie)`
         : `${escaped}(?:s|es)?`
       return new RegExp(`\\b${body}\\b`, 'i')
     }),

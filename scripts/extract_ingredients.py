@@ -167,7 +167,8 @@ HEURISTIC = [
     ]),
     ("Nut Butters, Honey & Jams", [
         "peanut butter", "almond butter", "nut butter", "cashew butter",
-        "sunflower butter", "honey", "jam", "jelly", "marmalade", "preserves",
+        "sunflower butter", "honey", "date syrup", "jam", "jelly", "marmalade",
+        "preserves",
     ]),
     ("Pasta & Sauces", [
         "pasta", "spaghetti", "penne", "macaroni", "fusilli", "linguine",
@@ -210,7 +211,7 @@ HEURISTIC = [
         "tangerine", "clementine", "mandarin", "mango", "pineapple", "strawberry",
         "blueberry", "raspberry", "blackberry", "berry", "cherry", "peach",
         "nectarine", "pear", "plum", "grape", "melon", "watermelon", "cantaloupe",
-        "honeydew", "kiwi", "kiwifruit", "apricot", "fig", "date", "currant",
+        "honeydew", "kiwi", "kiwifruit", "apricot", "fig", "date",
         "cranberry", "gooseberry", "blackcurrant", "redcurrant", "mulberry",
         "pomelo", "kumquat", "lychee", "guava", "dragon fruit", "passion fruit",
         "starfruit", "quince", "jackfruit", "tamarind", "mangosteen",
@@ -220,7 +221,7 @@ HEURISTIC = [
         "nut", "almond", "walnut", "cashew", "pecan", "pistachio", "hazelnut",
         "macadamia", "brazil nut", "pine nut", "peanut", "seed", "chia",
         "flax", "linseed", "hemp", "sunflower seed", "pumpkin seed",
-        "sesame seed", "raisin", "sultana", "dried apricot",
+        "sesame seed", "raisin", "sultana", "dried apricot", "currant",
         "dried cherry", "dried cranberry", "dried fig", "dried mango",
         "dried blueberry", "dried apple", "dried strawberry",
         "dried fruit", "prune", "desiccated coconut",
@@ -264,12 +265,15 @@ HEURISTIC = [
 def _keyword_pattern(kw: str) -> str:
     """Mirror the TS keyword regex builder in src/lib/sections.ts.
 
-    ADR-0110: -y words also match their -ies plural (cherry/cherries,
-    blueberry/blueberries) while keeping the legacy -s/-es forms.
+    ADR-0110: -y words also match their -ies plural and the -ie nameKey
+    (cherry/cherries/cherrie, blueberry/blueberries/blueberrie) while keeping
+    the legacy -s/-es forms.
     """
     escaped = re.escape(kw)
     if escaped.lower().endswith("y"):
-        body = escaped[:-1] + r"(?:y|ies|ys)"
+        # Also match the truncated -ie nameKey the grocery nameKey rule emits
+        # (cherry/cherries/cherrie): the planner classifies nameKeys.
+        body = escaped[:-1] + r"(?:y|ies|ys|ie)"
     else:
         body = escaped + r"(?:s|es)?"
     return r"\b" + body + r"\b"
@@ -282,11 +286,13 @@ _KEYWORD_RES = [
 
 # ADR-0110 derived-product guard — mirrored byte-for-byte in src/lib/sections.ts.
 FRUIT_DERIVED_RE = re.compile(
-    r"\b(?:juice|dried|frozen|candied|crystallized|syrup|sauce|oil|vinegar|wine|"
-    r"liqueur|leather|jam|jelly|marmalade|preserves|sorbet|yogurt|ice cream|"
-    r"powder|extract|seeds?|milk|water|cream|butter|sugar|flour|chocolate|tea|"
-    r"soda|lemonade|cider|tomato|pepper|potato|squash|eggplant|pickle|paste|"
-    r"puree|purée|pie|bread|cake|noodle|pasta|rice|soup|salad|salt|flakes?|"
+    r"\b(?:juices?|dried|frozen|candied|crystallized|syrups?|sauces?|oils?|"
+    r"vinegars?|wines?|liqueurs?|leathers?|jams?|jelly|jellies|marmalades?|"
+    r"preserves?|sorbets?|yogurts?|yoghurts?|cheeses?|ice cream|powders?|"
+    r"extracts?|seeds?|milks?|waters?|creams?|butters?|sugars?|flours?|"
+    r"chocolates?|teas?|sodas?|lemonades?|ciders?|tomato(?:es)?|peppers?|"
+    r"potato(?:es)?|squash|eggplants?|pickles?|pastes?|puree|purées?|pies?|"
+    r"breads?|cakes?|noodles?|pastas?|rices?|soups?|salads?|salts?|flakes?|"
     r"chips?|aminos?|shredded|desiccated)\b",
     re.I,
 )
@@ -518,7 +524,6 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("berries", "Fruit"),
     ("cherries", "Fruit"),
     ("cantaloupe", "Fruit"),
-    ("currants", "Fruit"),
     ("dates", "Fruit"),
     ("figs", "Fruit"),
     ("grapes", "Fruit"),
@@ -801,6 +806,7 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("candied nuts", "Nuts, Seeds & Dried Fruit"),
     ("coconut chips", "Nuts, Seeds & Dried Fruit"),
     ("coconut flakes", "Nuts, Seeds & Dried Fruit"),
+    ("currants", "Nuts, Seeds & Dried Fruit"),
     ("desiccated coconut", "Nuts, Seeds & Dried Fruit"),
     ("dried figs", "Nuts, Seeds & Dried Fruit"),
     ("dried cherries", "Nuts, Seeds & Dried Fruit"),
