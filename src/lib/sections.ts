@@ -11,6 +11,7 @@
 /** Canonical grocery store section names (from the data snapshot). */
 export const STORE_SECTIONS = [
   'Produce',
+  'Fruit',
   'Deli & Specialty Cheese',
   'Bakery',
   'Meat & Seafood',
@@ -107,18 +108,28 @@ const HEURISTIC: [StoreSection, string[]][] = [
     'chive', 'tarragon', 'arugula', 'rocket', 'watercress', 'bok choy',
     'fennel', 'parsnip', 'turnip', 'beet', 'radish', 'asparagus',
     'artichoke', 'squash', 'pumpkin', 'corn', 'pea', 'bean sprout',
+    'herb',
+  ]],
+  ['Fruit', [
+    // ADR-0110: fresh fruit ONLY — the derived-product guard below keeps
+    // juice/dried/candied and savoury look-alikes out of this aisle.
     'apple', 'banana', 'avocado', 'lemon', 'lime', 'orange', 'grapefruit',
-    'tangerine', 'clementine', 'mango', 'pineapple', 'strawberry',
-    'blueberry', 'raspberry', 'blackberry', 'cherry', 'peach', 'nectarine',
-    'pear', 'plum', 'grape', 'melon', 'watermelon', 'cantaloupe', 'kiwi',
-    'apricot', 'fig', 'date', 'herb',
+    'tangerine', 'clementine', 'mandarin', 'mango', 'pineapple', 'strawberry',
+    'blueberry', 'raspberry', 'blackberry', 'berry', 'cherry', 'peach',
+    'nectarine', 'pear', 'plum', 'grape', 'melon', 'watermelon', 'cantaloupe',
+    'honeydew', 'kiwi', 'kiwifruit', 'apricot', 'fig', 'date', 'currant',
+    'cranberry', 'gooseberry', 'blackcurrant', 'redcurrant', 'mulberry',
+    'pomelo', 'kumquat', 'lychee', 'guava', 'dragon fruit', 'passion fruit',
+    'starfruit', 'quince', 'jackfruit', 'tamarind', 'mangosteen',
   ]],
   ['Nuts, Seeds & Dried Fruit', [
     'nut', 'almond', 'walnut', 'cashew', 'pecan', 'pistachio', 'hazelnut',
     'macadamia', 'brazil nut', 'pine nut', 'peanut', 'seed', 'chia',
     'flax', 'linseed', 'hemp', 'sunflower seed', 'pumpkin seed',
     'sesame seed', 'raisin', 'sultana', 'dried apricot',
-    'dried cranberry', 'dried fruit', 'prune', 'desiccated coconut',
+    'dried cherry', 'dried cranberry', 'dried fig', 'dried mango',
+    'dried blueberry', 'dried apple', 'dried strawberry',
+    'dried fruit', 'prune', 'desiccated coconut',
     'shredded coconut', 'coconut flake',
   ]],
   ['Meat & Seafood', [
@@ -152,13 +163,31 @@ const HEURISTIC: [StoreSection, string[]][] = [
   ]],
   ['International', ['miso', 'mirin', 'nori', 'seaweed', 'tofu', 'tempeh', 'kimchi', 'wasabi', 'ponzu']],
   ['Snacks', ['chips', 'crisps', 'cracker', 'popcorn', 'pretzel', 'snack']],
-  ['Candy', ['candy', 'marshmallow', 'sprinkle', 'caramel bit', 'toffee']],
+  ['Candy', ['candy', 'candied', 'marshmallow', 'sprinkle', 'caramel bit', 'toffee']],
 ]
+
+/**
+ * ADR-0110 derived-product guard. A fruit word followed by a product word
+ * keeps its own aisle: juice -> Beverages, dried -> Nuts/Seeds, candied ->
+ * Candy, oils/vinegars/wines -> Oils or Wine, and savoury produce
+ * look-alikes (cherry tomato, orange bell pepper, eggplant, ...) stay
+ * Produce. Mirrored byte-for-byte in scripts/extract_ingredients.py.
+ */
+const FRUIT_DERIVED_GUARD =
+  /\b(?:juice|dried|frozen|candied|crystallized|syrup|sauce|oil|vinegar|wine|liqueur|leather|jam|jelly|marmalade|preserves|sorbet|yogurt|ice cream|powder|extract|seeds?|milk|water|cream|butter|sugar|flour|chocolate|tea|soda|lemonade|cider|tomato|pepper|potato|squash|eggplant|pickle|paste|puree|pur\u00e9e|pie|bread|cake|noodle|pasta|rice|soup|salad|salt)\b/i
 
 const keywordRegexes: [StoreSection, RegExp[]][] = HEURISTIC.map(
   ([section, keywords]) => [
     section,
-    keywords.map((kw) => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es)?\\b`, 'i')),
+    keywords.map((kw) => {
+      const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      // ADR-0110: -y words also match their -ies plural (cherry/cherries,
+      // blueberry/blueberries) while keeping the legacy -s/-es forms.
+      const body = /y$/i.test(escaped)
+        ? `${escaped.slice(0, -1)}(?:y|ies|ys)`
+        : `${escaped}(?:s|es)?`
+      return new RegExp(`\\b${body}\\b`, 'i')
+    }),
   ],
 )
 
@@ -169,6 +198,7 @@ export function bucketFor(ingredientName: string): StoreSection {
     return 'Baking & Spices'
   }
   for (const [section, regexes] of keywordRegexes) {
+    if (section === 'Fruit' && FRUIT_DERIVED_GUARD.test(ingredientName)) continue
     if (regexes.some((re) => re.test(ingredientName))) return section
   }
   return OTHER_SECTION

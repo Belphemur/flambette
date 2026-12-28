@@ -73,6 +73,8 @@ colors:
   danger-soft: "#FCA5A5"
   favourite: "#C9183C"
   favourite-soft: "#FB7185"
+  aisle-fruit: "#A61E4D"
+  aisle-fruit-soft: "#EB3B64"
   aisle-gold: "#8F7D00"
   aisle-gold-soft: "#EDE795"
   aisle-crust: "#7A3B10"
@@ -453,6 +455,12 @@ components:
     backgroundColor: "{colors.surface-dark-raised}"
     textColor: "{colors.nutrition-sodium-soft}"
     size: 18px
+  icon-aisle-fruit:
+    textColor: "{colors.aisle-fruit}"
+    size: 18px
+  icon-aisle-fruit-dark:
+    textColor: "{colors.aisle-fruit-soft}"
+    size: 18px
   icon-aisle-gold:
     textColor: "{colors.aisle-gold}"
     size: 18px
@@ -771,12 +779,13 @@ colour. Two departments are already identity-claimed by the food registry and
 REUSE its tokens — Produce wears `hue-vegetarian`, Meat & Seafood wears
 `hue-meat` — so an aisle band and a protein chip never disagree about what
 green or red means. The remaining departments draw on a dedicated `aisle-*`
-family: 14 measured hue pairs covering 29 departments by affinity, where
+family: 15 measured hue pairs covering 30 departments by affinity, where
 kindred departments deliberately SHARE a token (an alias, ΔE 0 by design —
 the glyph shape and the printed name do the identity work inside the family):
 
 | Token | Light / dark | Departments |
 | --- | --- | --- |
+| `aisle-fruit` | `#A61E4D` / `#EB3B64` | Fruit |
 | `aisle-gold` | `#8F7D00` / `#EDE795` | Deli & Specialty Cheese, Nut Butters Honey & Jams, Pasta & Sauces |
 | `aisle-crust` | `#7A3B10` / `#F0B49A` | Bakery, Baking & Spices, Pet Care |
 | `aisle-sunrise` | `#C25A14` / `#FCE4C4` | Breakfast, Snacks, Baby |
@@ -803,14 +812,18 @@ and "what does this number mean" — and no component may consume an
 
 **Measurement record (ADR-0076).** Every light value clears the 3:1 non-text
 bar on page, card AND sunken band (worst 3.13:1, `aisle-ice` on the well);
-every soft value clears 3:1 on all three dark surfaces. All 14 pairs sit ≥ 10
-ΔE (CIEDE2000) from every existing family EXCEPT seventeen pairs in the
+every soft value clears 3:1 on all three dark surfaces. All 15 pairs sit ≥ 10
+ΔE (CIEDE2000) from every existing family EXCEPT eighteen pairs in the
 8.0–9.9 band — the amber, violet and pastel-blue spaces were already fully
 occupied (the saffron addendum's "8.4 accepted" precedent) — every one of
 them against a semantic token that never co-occurs with the aisle band as a
 competing decision, with the glyph + printed name as the second signal.
 Aisle hues are decorative reinforcement beside a visible label: colour is
-never the only signal (ADR-0036).
+never the only signal (ADR-0036). **2026-12-28 (ADR-0110):** `aisle-fruit`
+joins as the 15th pair covering 30 non-registry departments (32 sections;
+Produce stays Aisle 1 and every later aisle number shifts by one). Its light
+value sits in the documented 8.0–9.9 band at 8.1 ΔE vs `meal-dessert`; soft
+min ΔE 10.6 vs `favourite-soft`.
 
 ## Typography
 

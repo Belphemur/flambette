@@ -12,7 +12,7 @@ flips the old one's Status; accepted records are never rewritten in place.
 
 ## In force
 
-The 91 accepted records below all still govern. Skim the ones
+The 90 accepted records below all still govern. Skim the ones
 near your change before proposing anything -- they encode *why* the
 architecture is shaped the way it is.
 
@@ -79,7 +79,6 @@ architecture is shaped the way it is.
 | [0072](ADR-0072-done-state-colour-success-family.md) | Completion colour is the success family, never a food hue | 2026-10-09 |
 | [0073](ADR-0073-recipe-detail-composition.md) | Recipe detail adopts the two-column composition; cooking keeps the command room | 2026-10-09 |
 | [0075](ADR-0075-cross-surface-consistency-contract.md) | The Stitch grammar is one contract — cross-surface consistency sweep | 2026-10-09 |
-| [0076](ADR-0076-department-aisle-hues.md) | Department hues for every grocery category | 2026-10-09 |
 | [0077](ADR-0077-stitch-alignment-pass.md) | The Stitch alignment pass — closing the remaining structural gaps on four surfaces | 2026-10-10 |
 | [0079](ADR-0079-room-chip-no-tooltip-roster-is-the-room-surface.md) | The room chip drops its tooltip; the roster sheet is the room's info surface _(supersedes ADR-0049)_ | 2026-10-11 |
 | [0080](ADR-0080-waste-first-proposals.md) | Auto-Plan proposals — waste-first ranking and the continuity seed _(supersedes ADR-0033)_ | 2026-10-11 |
@@ -137,6 +136,7 @@ understand why the current shape is the shape.
 | [0056](ADR-0056-dietary-restrictions.md) | dietary restrictions: a committed substitution dictionary, runtime-applied | accepted (superseded in part) | 2026-10-06 |
 | [0071](ADR-0071-grocery-reading-surface.md) | Grocery tab is a reading surface — checked rows stay in place | accepted (superseded in part) | 2026-10-09 |
 | [0074](ADR-0074-explore-archive-composition.md) | Explore is the archive — count line, sort menu, and the card overlay grammar | accepted (superseded in part) | 2026-10-09 |
+| [0076](ADR-0076-department-aisle-hues.md) | Department hues for every grocery category | accepted (superseded in part) | 2026-10-09 |
 | [0078](ADR-0078-home-hero.md) | The home page is a hero page | accepted (superseded in part) | 2026-10-10 |
 | [0081](ADR-0081-cooking-mode-composition.md) | Cooking mode adopts the card composition and honest timer suggestions | accepted (superseded in part) | 2026-10-11 |
 | [0083](ADR-0083-post-cook-prompt.md) | The post-cook prompt — rate and favourite when the meal is done | accepted (superseded in part) | 2026-10-12 |

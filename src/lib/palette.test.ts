@@ -108,10 +108,12 @@ const COLOR_TOKENS: Record<string, string> = {
   'favourite-soft': '--color-favourite-soft',
   household: '--color-household',
   'household-soft': '--color-household-soft',
-  // Store DEPARTMENT identities (ADR-0076): 14 aisle pairs + the two
+  // Store DEPARTMENT identities (ADR-0076): 15 aisle pairs + the two
   // registry reuses (Produce -> hue-vegetarian, Meat & Seafood ->
   // hue-meat) are mapped through those existing tokens above. Aisle
   // tokens never join ICON_ROLES — a department is a third question.
+  'aisle-fruit': '--color-aisle-fruit',
+  'aisle-fruit-soft': '--color-aisle-fruit-soft',
   'aisle-gold': '--color-aisle-gold',
   'aisle-gold-soft': '--color-aisle-gold-soft',
   'aisle-crust': '--color-aisle-crust',

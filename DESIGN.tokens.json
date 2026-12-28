@@ -751,6 +751,28 @@
         "hex": "#fb7185"
       }
     },
+    "aisle-fruit": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.651,
+          0.118,
+          0.302
+        ],
+        "hex": "#a61e4d"
+      }
+    },
+    "aisle-fruit-soft": {
+      "$value": {
+        "colorSpace": "srgb",
+        "components": [
+          0.922,
+          0.231,
+          0.392
+        ],
+        "hex": "#eb3b64"
+      }
+    },
     "aisle-gold": {
       "$value": {
         "colorSpace": "srgb",

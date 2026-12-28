@@ -44,6 +44,7 @@
  */
 
 import {
+  Apple,
   Baby,
   Bean,
   Beef,
@@ -92,6 +93,7 @@ export interface AisleIcon {
  */
 const AISLE_HUES: Record<StoreSection, string> = {
   Produce: 'text-hue-vegetarian',
+  Fruit: 'text-aisle-fruit',
   'Deli & Specialty Cheese': 'text-aisle-gold',
   Bakery: 'text-aisle-crust',
   'Meat & Seafood': 'text-hue-meat',
@@ -127,6 +129,7 @@ const AISLE_HUES: Record<StoreSection, string> = {
 /** The department glyph per section — total over `STORE_SECTIONS`. */
 const AISLE_GLYPHS: Record<StoreSection, LucideIcon> = {
   Produce: Salad,
+  Fruit: Apple,
   'Deli & Specialty Cheese': Sandwich,
   Bakery: Croissant,
   'Meat & Seafood': Beef,
