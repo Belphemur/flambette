@@ -1,5 +1,5 @@
 {
- "count": 875,
+ "count": 904,
  "entries": {
   "2% milk": {
    "image": "img/ingredients/2_milk.webp"
@@ -102,6 +102,13 @@
   "anchovy paste": {
    "image": "img/ingredients/anchovy_paste.webp"
   },
+  "apple": {
+   "image": "img/ingredients/apple.webp",
+   "substitutes": [
+    "pears",
+    "peaches"
+   ]
+  },
   "apple cider vinegar": {
    "image": "img/ingredients/apple_cider_vinegar.webp",
    "substitutes": [
@@ -110,7 +117,11 @@
    ]
   },
   "apple juice": {
-   "image": "img/ingredients/apple_juice.webp"
+   "image": "img/ingredients/apple_juice.webp",
+   "substitutes": [
+    "apple cider",
+    "white grape juice"
+   ]
   },
   "apricot": {
    "image": "img/ingredients/apricot.webp",
@@ -299,7 +310,12 @@
    "image": "img/ingredients/beet.webp"
   },
   "berrie": {
-   "image": "img/ingredients/berrie.webp"
+   "image": "img/ingredients/berrie.webp",
+   "substitutes": [
+    "strawberries",
+    "raspberries",
+    "blueberries"
+   ]
   },
   "bittersweet chocolate": {
    "image": "img/ingredients/bittersweet_chocolate.webp"
@@ -309,6 +325,13 @@
    "substitutes": [
     "kidney beans",
     "pinto beans"
+   ]
+  },
+  "black grape": {
+   "image": "img/ingredients/black_grape.webp",
+   "substitutes": [
+    "red grapes",
+    "green grapes"
    ]
   },
   "black lentil": {
@@ -340,8 +363,22 @@
     "raspberries"
    ]
   },
+  "blackcurrant": {
+   "image": "img/ingredients/blackcurrant.webp",
+   "substitutes": [
+    "blackberries",
+    "dried currants (in baking)"
+   ]
+  },
   "blackcurrant liqueur": {
    "image": "img/ingredients/blackcurrant_liqueur.webp"
+  },
+  "blood orange": {
+   "image": "img/ingredients/blood_orange.webp",
+   "substitutes": [
+    "oranges",
+    "tangerines"
+   ]
   },
   "blue cheese dressing": {
    "image": "img/ingredients/blue_cheese_dressing.webp",
@@ -554,7 +591,11 @@
    "image": "img/ingredients/canola_oil.webp"
   },
   "cantaloupe": {
-   "image": "img/ingredients/cantaloupe.webp"
+   "image": "img/ingredients/cantaloupe.webp",
+   "substitutes": [
+    "honeydew melon",
+    "watermelon"
+   ]
   },
   "caper": {
    "image": "img/ingredients/caper.webp",
@@ -680,7 +721,11 @@
    ]
   },
   "cherrie": {
-   "image": "img/ingredients/cherrie.webp"
+   "image": "img/ingredients/cherrie.webp",
+   "substitutes": [
+    "raspberries",
+    "blackberries"
+   ]
   },
   "cherry tomato": {
    "image": "img/ingredients/cherry_tomato.webp"
@@ -830,6 +875,13 @@
   "clam": {
    "image": "img/ingredients/clam.webp"
   },
+  "clementine": {
+   "image": "img/ingredients/clementine.webp",
+   "substitutes": [
+    "mandarins",
+    "tangerines"
+   ]
+  },
   "clove": {
    "image": "img/ingredients/clove.webp"
   },
@@ -945,6 +997,13 @@
   "crab": {
    "image": "img/ingredients/crab.webp"
   },
+  "cranberrie": {
+   "image": "img/ingredients/cranberrie.webp",
+   "substitutes": [
+    "lingonberries",
+    "red currants"
+   ]
+  },
   "cream cheese": {
    "image": "img/ingredients/cream_cheese.webp",
    "substitutes": [
@@ -1013,7 +1072,11 @@
    ]
   },
   "currant": {
-   "image": "img/ingredients/currant.webp"
+   "image": "img/ingredients/currant.webp",
+   "substitutes": [
+    "raisins",
+    "dried cranberries"
+   ]
   },
   "curry powder": {
    "image": "img/ingredients/curry_powder.webp",
@@ -1072,7 +1135,11 @@
    ]
   },
   "date": {
-   "image": "img/ingredients/date.webp"
+   "image": "img/ingredients/date.webp",
+   "substitutes": [
+    "prunes",
+    "figs"
+   ]
   },
   "date syrup": {
    "image": "img/ingredients/date_syrup.webp"
@@ -1120,6 +1187,13 @@
   "distilled vinegar": {
    "image": "img/ingredients/distilled_vinegar.webp"
   },
+  "dragon fruit": {
+   "image": "img/ingredients/dragon_fruit.webp",
+   "substitutes": [
+    "kiwifruit",
+    "strawberries"
+   ]
+  },
   "dried apricot": {
    "image": "img/ingredients/dried_apricot.webp",
    "substitutes": [
@@ -1130,6 +1204,13 @@
   "dried bean": {
    "image": "img/ingredients/dried_bean.webp"
   },
+  "dried cherrie": {
+   "image": "img/ingredients/dried_cherrie.webp",
+   "substitutes": [
+    "dried cranberries",
+    "raisins"
+   ]
+  },
   "dried cranberrie": {
    "image": "img/ingredients/dried_cranberrie.webp",
    "substitutes": [
@@ -1138,10 +1219,21 @@
    ]
   },
   "dried fig": {
-   "image": "img/ingredients/dried_fig.webp"
+   "image": "img/ingredients/dried_fig.webp",
+   "substitutes": [
+    "raisins",
+    "dried apricots"
+   ]
   },
   "dried herb": {
    "image": "img/ingredients/dried_herb.webp"
+  },
+  "dried mango": {
+   "image": "img/ingredients/dried_mango.webp",
+   "substitutes": [
+    "dried apricots",
+    "dried pineapple"
+   ]
   },
   "duck": {
    "image": "img/ingredients/duck.webp"
@@ -1251,7 +1343,11 @@
    ]
   },
   "fig": {
-   "image": "img/ingredients/fig.webp"
+   "image": "img/ingredients/fig.webp",
+   "substitutes": [
+    "dates",
+    "prunes"
+   ]
   },
   "fish sauce": {
    "image": "img/ingredients/fish_sauce.webp",
@@ -1450,6 +1546,13 @@
   "frying oil": {
    "image": "img/ingredients/frying_oil.webp"
   },
+  "fuji apple": {
+   "image": "img/ingredients/fuji_apple.webp",
+   "substitutes": [
+    "gala apples",
+    "honeycrisp apples"
+   ]
+  },
   "gala apple": {
    "image": "img/ingredients/gala_apple.webp",
    "substitutes": [
@@ -1625,6 +1728,13 @@
   "golden syrup": {
    "image": "img/ingredients/golden_syrup.webp"
   },
+  "gooseberrie": {
+   "image": "img/ingredients/gooseberrie.webp",
+   "substitutes": [
+    "red currants",
+    "cranberries"
+   ]
+  },
   "gouda": {
    "image": "img/ingredients/gouda.webp"
   },
@@ -1660,10 +1770,18 @@
    ]
   },
   "grape": {
-   "image": "img/ingredients/grape.webp"
+   "image": "img/ingredients/grape.webp",
+   "substitutes": [
+    "strawberries",
+    "blueberries"
+   ]
   },
   "grape juice": {
-   "image": "img/ingredients/grape_juice.webp"
+   "image": "img/ingredients/grape_juice.webp",
+   "substitutes": [
+    "apple juice",
+    "cranberry juice"
+   ]
   },
   "grape tomato": {
    "image": "img/ingredients/grape_tomato.webp",
@@ -1680,7 +1798,11 @@
    ]
   },
   "grapefruit juice": {
-   "image": "img/ingredients/grapefruit_juice.webp"
+   "image": "img/ingredients/grapefruit_juice.webp",
+   "substitutes": [
+    "orange juice",
+    "pineapple juice"
+   ]
   },
   "grapeseed oil": {
    "image": "img/ingredients/grapeseed_oil.webp"
@@ -1701,6 +1823,13 @@
     "yellow bell peppers",
     "orange bell peppers",
     "red bell peppers"
+   ]
+  },
+  "green grape": {
+   "image": "img/ingredients/green_grape.webp",
+   "substitutes": [
+    "red grapes",
+    "black grapes"
    ]
   },
   "green lentil": {
@@ -1777,6 +1906,13 @@
   },
   "guar gum": {
    "image": "img/ingredients/guar_gum.webp"
+  },
+  "guava": {
+   "image": "img/ingredients/guava.webp",
+   "substitutes": [
+    "pears",
+    "passion fruit"
+   ]
   },
   "gumdrop": {
    "image": "img/ingredients/gumdrop.webp"
@@ -1881,6 +2017,20 @@
     "French vinaigrette"
    ]
   },
+  "honeycrisp apple": {
+   "image": "img/ingredients/honeycrisp_apple.webp",
+   "substitutes": [
+    "fuji apples",
+    "pink lady apples"
+   ]
+  },
+  "honeydew melon": {
+   "image": "img/ingredients/honeydew_melon.webp",
+   "substitutes": [
+    "cantaloupe",
+    "watermelon"
+   ]
+  },
   "horseradish": {
    "image": "img/ingredients/horseradish.webp"
   },
@@ -1929,6 +2079,13 @@
    "substitutes": [
     "dried oregano + dried basil + dried thyme (DIY blend)",
     "herbes de Provence"
+   ]
+  },
+  "jackfruit": {
+   "image": "img/ingredients/jackfruit.webp",
+   "substitutes": [
+    "mangoes (for sweet dishes)",
+    "hearts of palm (for savory dishes)"
    ]
   },
   "jalape\u00f1o pepper": {
@@ -1993,7 +2150,11 @@
    ]
   },
   "kiwi": {
-   "image": "img/ingredients/kiwi.webp"
+   "image": "img/ingredients/kiwi.webp",
+   "substitutes": [
+    "strawberries",
+    "pineapples"
+   ]
   },
   "kiwifruit": {
    "image": "img/ingredients/kiwifruit.webp",
@@ -2004,6 +2165,13 @@
   },
   "kosher salt": {
    "image": "img/ingredients/kosher_salt.webp"
+  },
+  "kumquat": {
+   "image": "img/ingredients/kumquat.webp",
+   "substitutes": [
+    "calamondin",
+    "clementines (for snacking)"
+   ]
   },
   "lactose-free butter": {
    "image": "img/ingredients/butter.webp"
@@ -2111,7 +2279,11 @@
    ]
   },
   "lemon juice": {
-   "image": "img/ingredients/lemon_juice.webp"
+   "image": "img/ingredients/lemon_juice.webp",
+   "substitutes": [
+    "lime juice",
+    "white wine vinegar"
+   ]
   },
   "lemonade": {
    "image": "img/ingredients/lemonade.webp"
@@ -2134,7 +2306,11 @@
    ]
   },
   "lime juice": {
-   "image": "img/ingredients/lime_juice.webp"
+   "image": "img/ingredients/lime_juice.webp",
+   "substitutes": [
+    "lemon juice",
+    "white wine vinegar"
+   ]
   },
   "linguine pasta": {
    "image": "img/ingredients/linguine_pasta.webp",
@@ -2153,7 +2329,18 @@
    "image": "img/ingredients/lobster.webp"
   },
   "longan": {
-   "image": "img/ingredients/longan.webp"
+   "image": "img/ingredients/longan.webp",
+   "substitutes": [
+    "lychee",
+    "rambutan"
+   ]
+  },
+  "lychee": {
+   "image": "img/ingredients/lychee.webp",
+   "substitutes": [
+    "longan",
+    "rambutan"
+   ]
   },
   "macadamia nut": {
    "image": "img/ingredients/macadamia_nut.webp"
@@ -2173,11 +2360,25 @@
   "maize starch": {
    "image": "img/ingredients/maize_starch.webp"
   },
+  "mandarin": {
+   "image": "img/ingredients/mandarin.webp",
+   "substitutes": [
+    "clementines",
+    "tangerines"
+   ]
+  },
   "mango": {
    "image": "img/ingredients/mango.webp",
    "substitutes": [
     "peaches",
     "pineapples"
+   ]
+  },
+  "mangosteen": {
+   "image": "img/ingredients/mangosteen.webp",
+   "substitutes": [
+    "lychee",
+    "rambutan"
    ]
   },
   "margarine": {
@@ -2279,6 +2480,13 @@
     "Monterey Jack cheese"
    ]
   },
+  "mulberrie": {
+   "image": "img/ingredients/mulberrie.webp",
+   "substitutes": [
+    "blackberries",
+    "raspberries"
+   ]
+  },
   "mushroom": {
    "image": "img/ingredients/mushroom.webp"
   },
@@ -2315,7 +2523,11 @@
    "image": "img/ingredients/navy_bean.webp"
   },
   "nectarine": {
-   "image": "img/ingredients/nectarine.webp"
+   "image": "img/ingredients/nectarine.webp",
+   "substitutes": [
+    "peaches",
+    "plums"
+   ]
   },
   "neutral oil": {
    "image": "img/ingredients/neutral_oil.webp"
@@ -2421,7 +2633,11 @@
    ]
   },
   "orange juice": {
-   "image": "img/ingredients/orange_juice.webp"
+   "image": "img/ingredients/orange_juice.webp",
+   "substitutes": [
+    "tangerine juice",
+    "apple juice"
+   ]
   },
   "oregano": {
    "image": "img/ingredients/oregano.webp"
@@ -2484,7 +2700,11 @@
    ]
   },
   "papaya": {
-   "image": "img/ingredients/papaya.webp"
+   "image": "img/ingredients/papaya.webp",
+   "substitutes": [
+    "mangoes",
+    "cantaloupe"
+   ]
   },
   "paprika": {
    "image": "img/ingredients/paprika.webp",
@@ -2528,6 +2748,13 @@
    "substitutes": [
     "carrots",
     "turnips"
+   ]
+  },
+  "passion fruit": {
+   "image": "img/ingredients/passion_fruit.webp",
+   "substitutes": [
+    "mangoes",
+    "guava (for tropical flavor)"
    ]
   },
   "pasta sauce": {
@@ -2602,7 +2829,11 @@
    "image": "img/ingredients/pepperoni.webp"
   },
   "persimmon": {
-   "image": "img/ingredients/persimmon.webp"
+   "image": "img/ingredients/persimmon.webp",
+   "substitutes": [
+    "mangoes",
+    "papaya"
+   ]
   },
   "philadelphia brick cream cheese": {
    "image": "img/ingredients/philadelphia_brick_cream_cheese.webp",
@@ -2634,7 +2865,18 @@
    ]
   },
   "pineapple juice": {
-   "image": "img/ingredients/pineapple_juice.webp"
+   "image": "img/ingredients/pineapple_juice.webp",
+   "substitutes": [
+    "orange juice",
+    "apple juice"
+   ]
+  },
+  "pink lady apple": {
+   "image": "img/ingredients/pink_lady_apple.webp",
+   "substitutes": [
+    "honeycrisp apples",
+    "fuji apples"
+   ]
   },
   "pink peppercorn": {
    "image": "img/ingredients/pink_peppercorn.webp"
@@ -2674,7 +2916,11 @@
    "image": "img/ingredients/plant_based_cream_cheese.webp"
   },
   "plantain": {
-   "image": "img/ingredients/plantain.webp"
+   "image": "img/ingredients/plantain.webp",
+   "substitutes": [
+    "bananas",
+    "sweet potatoes (for savory dishes)"
+   ]
   },
   "plum": {
    "image": "img/ingredients/plum.webp",
@@ -2701,7 +2947,18 @@
    ]
   },
   "pomegranate": {
-   "image": "img/ingredients/pomegranate.webp"
+   "image": "img/ingredients/pomegranate.webp",
+   "substitutes": [
+    "cranberries",
+    "raspberries"
+   ]
+  },
+  "pomelo": {
+   "image": "img/ingredients/pomelo.webp",
+   "substitutes": [
+    "grapefruit",
+    "sweet oranges"
+   ]
   },
   "ponzu": {
    "image": "img/ingredients/ponzu.webp"
@@ -2809,7 +3066,11 @@
    "image": "img/ingredients/provolone.webp"
   },
   "prune": {
-   "image": "img/ingredients/prune.webp"
+   "image": "img/ingredients/prune.webp",
+   "substitutes": [
+    "raisins",
+    "dried figs"
+   ]
   },
   "prune juice": {
    "image": "img/ingredients/prune_juice.webp"
@@ -2841,6 +3102,13 @@
   "queso fresco": {
    "image": "img/ingredients/queso_fresco.webp"
   },
+  "quince": {
+   "image": "img/ingredients/quince.webp",
+   "substitutes": [
+    "pears",
+    "sour apples"
+   ]
+  },
   "quinoa": {
    "image": "img/ingredients/quinoa.webp",
    "substitutes": [
@@ -2866,7 +3134,11 @@
    ]
   },
   "rambutan": {
-   "image": "img/ingredients/rambutan.webp"
+   "image": "img/ingredients/rambutan.webp",
+   "substitutes": [
+    "lychee",
+    "longan"
+   ]
   },
   "ramen": {
    "image": "img/ingredients/ramen.webp"
@@ -2959,11 +3231,22 @@
     "apple cider vinegar"
    ]
   },
+  "redcurrant": {
+   "image": "img/ingredients/redcurrant.webp",
+   "substitutes": [
+    "cranberries",
+    "pomegranate seeds"
+   ]
+  },
   "relish": {
    "image": "img/ingredients/relish.webp"
   },
   "rhubarb": {
-   "image": "img/ingredients/rhubarb.webp"
+   "image": "img/ingredients/rhubarb.webp",
+   "substitutes": [
+    "strawberries",
+    "sour cherries"
+   ]
   },
   "ribeye steak": {
    "image": "img/ingredients/ribeye_steak.webp",
@@ -3463,6 +3746,13 @@
   "sriracha": {
    "image": "img/ingredients/sriracha.webp"
   },
+  "starfruit": {
+   "image": "img/ingredients/starfruit.webp",
+   "substitutes": [
+    "kiwifruit",
+    "green apples"
+   ]
+  },
   "steel-cut oat": {
    "image": "img/ingredients/steel_cut_oat.webp"
   },
@@ -3498,7 +3788,11 @@
    ]
   },
   "sultana": {
-   "image": "img/ingredients/sultana.webp"
+   "image": "img/ingredients/sultana.webp",
+   "substitutes": [
+    "raisins",
+    "dried cranberries"
+   ]
   },
   "sumac": {
    "image": "img/ingredients/sumac.webp"
@@ -3568,6 +3862,20 @@
    "image": "img/ingredients/tamari_soy_sauce.webp",
    "substitutes": [
     "coconut aminos"
+   ]
+  },
+  "tamarind": {
+   "image": "img/ingredients/tamarind.webp",
+   "substitutes": [
+    "lime juice",
+    "tamarind paste (concentrated)"
+   ]
+  },
+  "tangerine": {
+   "image": "img/ingredients/tangerine.webp",
+   "substitutes": [
+    "clementines",
+    "mandarins"
    ]
   },
   "tap water": {
@@ -3833,7 +4141,11 @@
    "image": "img/ingredients/watercres.webp"
   },
   "watermelon": {
-   "image": "img/ingredients/watermelon.webp"
+   "image": "img/ingredients/watermelon.webp",
+   "substitutes": [
+    "cantaloupe",
+    "honeydew melon"
+   ]
   },
   "wheat cracker": {
    "image": "img/ingredients/wheat_cracker.webp"
@@ -4246,6 +4558,6 @@
   "yuba",
   "za'atar"
  ],
- "withImages": 875,
- "withSubstitutes": 338
+ "withImages": 904,
+ "withSubstitutes": 394
 }

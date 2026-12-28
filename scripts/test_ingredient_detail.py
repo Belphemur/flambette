@@ -182,7 +182,7 @@ class IngredientDetailTopUp(unittest.TestCase):
         with tempfile.TemporaryDirectory() as td:
             artifact, mealdb, patches = self._simple_fixture(
                 td,
-                ["existing thing", "apple juice"],
+                ["existing thing", "apple cider"],
                 {
                     "entries": {
                         "existing thing": {
@@ -195,7 +195,7 @@ class IngredientDetailTopUp(unittest.TestCase):
                 },
                 {"apple", "sugar"},
             )
-            self.assertEqual(self.module.match("apple juice", set(mealdb))[1], "first")
+            self.assertEqual(self.module.match("apple cider", set(mealdb))[1], "first")
 
             # First top-up: the derivation fails, so the matched key lands in
             # `unmatched` — but it must stay retryable.
@@ -204,8 +204,8 @@ class IngredientDetailTopUp(unittest.TestCase):
                 self.assertEqual(self.module.main(), 0)
             with open(artifact) as f:
                 first = json.load(f)
-            self.assertEqual(first["unmatched"], ["apple juice"])
-            self.assertNotIn("apple juice", first["entries"])
+            self.assertEqual(first["unmatched"], ["apple cider"])
+            self.assertNotIn("apple cider", first["entries"])
             self.assertEqual(
                 first["entries"]["existing thing"],
                 {"image": "img/ingredients/apple.webp", "substitutes": ["sugar"]},
@@ -219,18 +219,18 @@ class IngredientDetailTopUp(unittest.TestCase):
             with open(artifact) as f:
                 second = json.load(f)
             self.assertEqual(
-                second["entries"]["apple juice"]["image"],
+                second["entries"]["apple cider"]["image"],
                 "img/ingredients/apple.webp",
             )
-            self.assertNotIn("apple juice", second["unmatched"])
+            self.assertNotIn("apple cider", second["unmatched"])
             self.assertEqual(
                 second["entries"]["existing thing"],
                 {"image": "img/ingredients/apple.webp", "substitutes": ["sugar"]},
             )
-            # apple juice is a first-token match, so once it has an image
+            # apple cider is a first-token match, so once it has an image
             # it correctly joins the owner-curation review list.
             self.assertEqual(
-                second["review"], ["a curated first match", "apple juice"]
+                second["review"], ["a curated first match", "apple cider"]
             )
 
     def test_top_up_never_retries_a_genuine_no_match(self):
