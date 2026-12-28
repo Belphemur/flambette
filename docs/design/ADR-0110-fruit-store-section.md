@@ -1,6 +1,6 @@
 # ADR-0110: A dedicated Fruit store section
 
-Status: accepted (2026-12-28)
+Status: accepted (2026-12-28) — implemented in PR #140
 
 ## Context
 
