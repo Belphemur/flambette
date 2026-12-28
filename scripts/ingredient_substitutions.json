@@ -1,6 +1,6 @@
 {
  "note": "Curated ingredient substitutions (owner-approved 2026-10-28). LLM-drafted then curated; keyed by nameKey (grocery.ts rule). displayNames preserves the taxonomy spellings that merged into the key.",
- "count": 338,
+ "count": 394,
  "substitutions": {
   "acorn squash": {
    "subs": [
@@ -94,6 +94,16 @@
     "anchovy fillets, packed in oil"
    ]
   },
+  "apple": {
+   "subs": [
+    "pears",
+    "peaches"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "apples"
+   ]
+  },
   "apple cider vinegar": {
    "subs": [
     "white wine vinegar",
@@ -102,6 +112,16 @@
    "provenance": "draft",
    "displayNames": [
     "apple cider vinegar"
+   ]
+  },
+  "apple juice": {
+   "subs": [
+    "apple cider",
+    "white grape juice"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "apple juice"
    ]
   },
   "apricot": {
@@ -293,6 +313,17 @@
     "basmati rice"
    ]
   },
+  "berrie": {
+   "subs": [
+    "strawberries",
+    "raspberries",
+    "blueberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "berries"
+   ]
+  },
   "black bean": {
    "subs": [
     "kidney beans",
@@ -301,6 +332,16 @@
    "provenance": "draft",
    "displayNames": [
     "black beans"
+   ]
+  },
+  "black grape": {
+   "subs": [
+    "red grapes",
+    "green grapes"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "black grapes"
    ]
   },
   "black pepper": {
@@ -321,6 +362,26 @@
    "provenance": "draft",
    "displayNames": [
     "blackberries"
+   ]
+  },
+  "blackcurrant": {
+   "subs": [
+    "blackberries",
+    "dried currants (in baking)"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "blackcurrants"
+   ]
+  },
+  "blood orange": {
+   "subs": [
+    "oranges",
+    "tangerines"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "blood oranges"
    ]
   },
   "blue cheese dressing": {
@@ -464,6 +525,16 @@
     "cannellini (white kidney) beans"
    ]
   },
+  "cantaloupe": {
+   "subs": [
+    "honeydew melon",
+    "watermelon"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "cantaloupe"
+   ]
+  },
   "caper": {
    "subs": [
     "chopped green olives",
@@ -574,6 +645,16 @@
    "provenance": "draft",
    "displayNames": [
     "cheese tortellini, fresh or frozen"
+   ]
+  },
+  "cherrie": {
+   "subs": [
+    "raspberries",
+    "blackberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "cherries"
    ]
   },
   "chia seed": {
@@ -697,6 +778,16 @@
     "cinnamon, ground"
    ]
   },
+  "clementine": {
+   "subs": [
+    "mandarins",
+    "tangerines"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "clementines"
+   ]
+  },
   "cloves, ground": {
    "subs": [
     "allspice",
@@ -776,6 +867,16 @@
     "cottage cheese"
    ]
   },
+  "cranberrie": {
+   "subs": [
+    "lingonberries",
+    "red currants"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "cranberries"
+   ]
+  },
   "cream cheese": {
    "subs": [
     "mascarpone cheese",
@@ -837,6 +938,16 @@
     "cumin, ground"
    ]
   },
+  "currant": {
+   "subs": [
+    "raisins",
+    "dried cranberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "currants"
+   ]
+  },
   "curry powder": {
    "subs": [
     "cumin",
@@ -855,6 +966,16 @@
    "provenance": "draft",
    "displayNames": [
     "dark chocolate chips"
+   ]
+  },
+  "date": {
+   "subs": [
+    "prunes",
+    "figs"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "dates"
    ]
   },
   "deli roast beef": {
@@ -897,6 +1018,16 @@
     "dill, dried"
    ]
   },
+  "dragon fruit": {
+   "subs": [
+    "kiwifruit",
+    "strawberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "dragon fruit"
+   ]
+  },
   "dried apricot": {
    "subs": [
     "raisins",
@@ -907,6 +1038,16 @@
     "dried apricots"
    ]
   },
+  "dried cherrie": {
+   "subs": [
+    "dried cranberries",
+    "raisins"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "dried cherries"
+   ]
+  },
   "dried cranberrie": {
    "subs": [
     "raisins",
@@ -915,6 +1056,26 @@
    "provenance": "draft",
    "displayNames": [
     "dried cranberries"
+   ]
+  },
+  "dried fig": {
+   "subs": [
+    "raisins",
+    "dried apricots"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "dried figs"
+   ]
+  },
+  "dried mango": {
+   "subs": [
+    "dried apricots",
+    "dried pineapple"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "dried mango"
    ]
   },
   "edamame": {
@@ -1009,6 +1170,16 @@
    "provenance": "restriction-swaps",
    "displayNames": [
     "fettuccine pasta"
+   ]
+  },
+  "fig": {
+   "subs": [
+    "dates",
+    "prunes"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "figs"
    ]
   },
   "fish sauce": {
@@ -1250,6 +1421,16 @@
     "frozen, riced cauliflower"
    ]
   },
+  "fuji apple": {
+   "subs": [
+    "gala apples",
+    "honeycrisp apples"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "fuji apples"
+   ]
+  },
   "gala apple": {
    "subs": [
     "Granny Smith apples"
@@ -1320,6 +1501,16 @@
     "goat cheese"
    ]
   },
+  "gooseberrie": {
+   "subs": [
+    "red currants",
+    "cranberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "gooseberries"
+   ]
+  },
   "graham cracker": {
    "subs": [
     "digestive biscuits",
@@ -1360,6 +1551,26 @@
     "granulated sugar"
    ]
   },
+  "grape": {
+   "subs": [
+    "strawberries",
+    "blueberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "grapes"
+   ]
+  },
+  "grape juice": {
+   "subs": [
+    "apple juice",
+    "cranberry juice"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "grape juice"
+   ]
+  },
   "grape tomato": {
    "subs": [
     "cherry tomatoes",
@@ -1378,6 +1589,16 @@
    "provenance": "draft",
    "displayNames": [
     "grapefruits"
+   ]
+  },
+  "grapefruit juice": {
+   "subs": [
+    "orange juice",
+    "pineapple juice"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "grapefruit juice"
    ]
   },
   "green bean": {
@@ -1399,6 +1620,16 @@
    "provenance": "snapshot",
    "displayNames": [
     "green bell peppers"
+   ]
+  },
+  "green grape": {
+   "subs": [
+    "red grapes",
+    "black grapes"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "green grapes"
    ]
   },
   "green lentils, dried": {
@@ -1459,6 +1690,16 @@
    "provenance": "draft",
    "displayNames": [
     "guacamole"
+   ]
+  },
+  "guava": {
+   "subs": [
+    "pears",
+    "passion fruit"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "guava"
    ]
   },
   "halibut fillet": {
@@ -1549,6 +1790,26 @@
     "honey mustard dressing"
    ]
   },
+  "honeycrisp apple": {
+   "subs": [
+    "fuji apples",
+    "pink lady apples"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "honeycrisp apples"
+   ]
+  },
+  "honeydew melon": {
+   "subs": [
+    "cantaloupe",
+    "watermelon"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "honeydew melon"
+   ]
+  },
   "hot sauce": {
    "subs": [
     "cayenne pepper",
@@ -1597,6 +1858,16 @@
    "provenance": "draft",
    "displayNames": [
     "Italian seasoning"
+   ]
+  },
+  "jackfruit": {
+   "subs": [
+    "mangoes (for sweet dishes)",
+    "hearts of palm (for savory dishes)"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "jackfruit"
    ]
   },
   "jalapeño pepper": {
@@ -1670,6 +1941,16 @@
     "kidney beans"
    ]
   },
+  "kiwi": {
+   "subs": [
+    "strawberries",
+    "pineapples"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "kiwi"
+   ]
+  },
   "kiwifruit": {
    "subs": [
     "strawberries",
@@ -1678,6 +1959,16 @@
    "provenance": "draft",
    "displayNames": [
     "kiwifruit"
+   ]
+  },
+  "kumquat": {
+   "subs": [
+    "calamondin",
+    "clementines (for snacking)"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "kumquats"
    ]
   },
   "lamb loin chop": {
@@ -1759,6 +2050,16 @@
     "lemons"
    ]
   },
+  "lemon juice": {
+   "subs": [
+    "lime juice",
+    "white wine vinegar"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "lemon juice"
+   ]
+  },
   "lentil": {
    "subs": [
     "brown lentils, dried",
@@ -1780,6 +2081,16 @@
     "limes"
    ]
   },
+  "lime juice": {
+   "subs": [
+    "lemon juice",
+    "white wine vinegar"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "lime juice"
+   ]
+  },
   "linguine pasta": {
    "subs": [
     "gluten-free linguine pasta",
@@ -1788,6 +2099,26 @@
    "provenance": "restriction-swaps",
    "displayNames": [
     "linguine pasta"
+   ]
+  },
+  "longan": {
+   "subs": [
+    "lychee",
+    "rambutan"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "longan"
+   ]
+  },
+  "lychee": {
+   "subs": [
+    "longan",
+    "rambutan"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "lychee"
    ]
   },
   "macaroni (elbow) pasta": {
@@ -1799,6 +2130,16 @@
     "macaroni (elbow) pasta"
    ]
   },
+  "mandarin": {
+   "subs": [
+    "clementines",
+    "tangerines"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "mandarins"
+   ]
+  },
   "mango": {
    "subs": [
     "peaches",
@@ -1807,6 +2148,16 @@
    "provenance": "draft",
    "displayNames": [
     "mangoes"
+   ]
+  },
+  "mangosteen": {
+   "subs": [
+    "lychee",
+    "rambutan"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "mangosteen"
    ]
   },
   "marinara sauce": {
@@ -1869,6 +2220,16 @@
     "mozzarella cheese"
    ]
   },
+  "mulberrie": {
+   "subs": [
+    "blackberries",
+    "raspberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "mulberries"
+   ]
+  },
   "napa cabbage": {
    "subs": [
     "red cabbage",
@@ -1896,6 +2257,16 @@
    "provenance": "restriction-swaps",
    "displayNames": [
     "natural peanut butter"
+   ]
+  },
+  "nectarine": {
+   "subs": [
+    "peaches",
+    "plums"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "nectarines"
    ]
   },
   "neutral vegetable oil": {
@@ -1998,6 +2369,16 @@
     "orange bell peppers"
    ]
   },
+  "orange juice": {
+   "subs": [
+    "tangerine juice",
+    "apple juice"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "orange juice"
+   ]
+  },
   "oregano, dried": {
    "subs": [
     "Italian seasoning",
@@ -2058,6 +2439,16 @@
     "panko bread crumbs"
    ]
   },
+  "papaya": {
+   "subs": [
+    "mangoes",
+    "cantaloupe"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "papaya"
+   ]
+  },
   "paprika": {
    "subs": [
     "smoked paprika (smokier)",
@@ -2106,6 +2497,16 @@
    "provenance": "draft",
    "displayNames": [
     "parsnips"
+   ]
+  },
+  "passion fruit": {
+   "subs": [
+    "mangoes",
+    "guava (for tropical flavor)"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "passion fruit"
    ]
   },
   "peach": {
@@ -2167,6 +2568,16 @@
     "penne pasta"
    ]
   },
+  "persimmon": {
+   "subs": [
+    "mangoes",
+    "papaya"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "persimmon"
+   ]
+  },
   "philadelphia brick cream cheese": {
    "subs": [
     "cream cheese (any brand)"
@@ -2194,6 +2605,26 @@
    "provenance": "draft",
    "displayNames": [
     "pineapples"
+   ]
+  },
+  "pineapple juice": {
+   "subs": [
+    "orange juice",
+    "apple juice"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "pineapple juice"
+   ]
+  },
+  "pink lady apple": {
+   "subs": [
+    "honeycrisp apples",
+    "fuji apples"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "pink lady apples"
    ]
   },
   "pinto bean": {
@@ -2227,6 +2658,16 @@
     "plain Greek yogurt"
    ]
   },
+  "plantain": {
+   "subs": [
+    "bananas",
+    "sweet potatoes (for savory dishes)"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "plantain"
+   ]
+  },
   "plum": {
    "subs": [
     "peaches",
@@ -2255,6 +2696,26 @@
    "provenance": "draft",
    "displayNames": [
     "polenta, pre-cooked"
+   ]
+  },
+  "pomegranate": {
+   "subs": [
+    "cranberries",
+    "raspberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "pomegranate"
+   ]
+  },
+  "pomelo": {
+   "subs": [
+    "grapefruit",
+    "sweet oranges"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "pomelo"
    ]
   },
   "poppy seed": {
@@ -2344,6 +2805,16 @@
     "prosciutto"
    ]
   },
+  "prune": {
+   "subs": [
+    "raisins",
+    "dried figs"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "prunes"
+   ]
+  },
   "pumpkin seed": {
    "subs": [
     "sunflower seeds",
@@ -2374,6 +2845,16 @@
     "pure pumpkin purée"
    ]
   },
+  "quince": {
+   "subs": [
+    "pears",
+    "sour apples"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "quince"
+   ]
+  },
   "quinoa": {
    "subs": [
     "couscous",
@@ -2402,6 +2883,16 @@
    "provenance": "draft",
    "displayNames": [
     "raisins"
+   ]
+  },
+  "rambutan": {
+   "subs": [
+    "lychee",
+    "longan"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "rambutan"
    ]
   },
   "ranch dressing": {
@@ -2516,6 +3007,26 @@
    "provenance": "draft",
    "displayNames": [
     "red wine vinegar"
+   ]
+  },
+  "redcurrant": {
+   "subs": [
+    "cranberries",
+    "pomegranate seeds"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "redcurrants"
+   ]
+  },
+  "rhubarb": {
+   "subs": [
+    "strawberries",
+    "sour cherries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "rhubarb"
    ]
   },
   "ribeye steak": {
@@ -2915,6 +3426,16 @@
     "spring mix (mixed greens)"
    ]
   },
+  "starfruit": {
+   "subs": [
+    "kiwifruit",
+    "green apples"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "starfruit"
+   ]
+  },
   "stir-fry sauce": {
    "subs": [
     "teriyaki sauce",
@@ -2953,6 +3474,16 @@
    "provenance": "draft",
    "displayNames": [
     "sugar snap peas"
+   ]
+  },
+  "sultana": {
+   "subs": [
+    "raisins",
+    "dried cranberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "sultanas"
    ]
   },
   "sun-dried tomato pesto": {
@@ -3024,6 +3555,26 @@
    "provenance": "restriction-swaps",
    "displayNames": [
     "tamari soy sauce"
+   ]
+  },
+  "tamarind": {
+   "subs": [
+    "lime juice",
+    "tamarind paste (concentrated)"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "tamarind"
+   ]
+  },
+  "tangerine": {
+   "subs": [
+    "clementines",
+    "mandarins"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "tangerines"
    ]
   },
   "tempeh": {
@@ -3250,6 +3801,16 @@
    "provenance": "draft",
    "displayNames": [
     "water chestnuts"
+   ]
+  },
+  "watermelon": {
+   "subs": [
+    "cantaloupe",
+    "honeydew melon"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "watermelon"
    ]
   },
   "white mushroom": {
