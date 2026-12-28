@@ -11,6 +11,7 @@
 /** Canonical grocery store section names (from the data snapshot). */
 export const STORE_SECTIONS = [
   'Produce',
+  'Fruit',
   'Deli & Specialty Cheese',
   'Bakery',
   'Meat & Seafood',
@@ -69,11 +70,12 @@ const HEURISTIC: [StoreSection, string[]][] = [
     'sriracha', 'mustard', 'ketchup', 'mayo', 'mayonnaise', 'maple syrup',
     'worcestershire', 'salsa', 'dressing', 'vinaigrette', 'teriyaki',
     'hoisin', 'oyster sauce', 'gochujang', 'harissa', 'tahini', 'sriracha',
-    'hot honey',
+    'hot honey', 'coconut aminos',
   ]],
   ['Nut Butters, Honey & Jams', [
     'peanut butter', 'almond butter', 'nut butter', 'cashew butter',
-    'sunflower butter', 'honey', 'jam', 'jelly', 'marmalade', 'preserves',
+    'sunflower butter', 'honey', 'date syrup', 'jam', 'jelly', 'marmalade',
+    'preserves',
   ]],
   ['Pasta & Sauces', [
     'pasta', 'spaghetti', 'penne', 'macaroni', 'fusilli', 'linguine',
@@ -107,18 +109,29 @@ const HEURISTIC: [StoreSection, string[]][] = [
     'chive', 'tarragon', 'arugula', 'rocket', 'watercress', 'bok choy',
     'fennel', 'parsnip', 'turnip', 'beet', 'radish', 'asparagus',
     'artichoke', 'squash', 'pumpkin', 'corn', 'pea', 'bean sprout',
+    'herb',
+  ]],
+  ['Fruit', [
+    // ADR-0110: fresh fruit ONLY — the derived-product guard below keeps
+    // juice/dried/candied and savoury look-alikes out of this aisle.
     'apple', 'banana', 'avocado', 'lemon', 'lime', 'orange', 'grapefruit',
-    'tangerine', 'clementine', 'mango', 'pineapple', 'strawberry',
-    'blueberry', 'raspberry', 'blackberry', 'cherry', 'peach', 'nectarine',
-    'pear', 'plum', 'grape', 'melon', 'watermelon', 'cantaloupe', 'kiwi',
-    'apricot', 'fig', 'date', 'herb',
+    'tangerine', 'clementine', 'mandarin', 'mango', 'pineapple', 'strawberry',
+    'blueberry', 'raspberry', 'blackberry', 'berry', 'cherry', 'peach',
+    'nectarine', 'pear', 'plum', 'grape', 'melon', 'watermelon', 'cantaloupe',
+    'honeydew', 'kiwi', 'kiwifruit', 'apricot', 'fig', 'date',
+    'cranberry', 'gooseberry', 'blackcurrant', 'redcurrant', 'mulberry',
+    'pomelo', 'kumquat', 'lychee', 'guava', 'dragon fruit', 'passion fruit',
+    'starfruit', 'quince', 'jackfruit', 'tamarind', 'mangosteen',
+    'coconut', 'yuzu', 'lingonberry', 'elderberry',
   ]],
   ['Nuts, Seeds & Dried Fruit', [
     'nut', 'almond', 'walnut', 'cashew', 'pecan', 'pistachio', 'hazelnut',
     'macadamia', 'brazil nut', 'pine nut', 'peanut', 'seed', 'chia',
     'flax', 'linseed', 'hemp', 'sunflower seed', 'pumpkin seed',
-    'sesame seed', 'raisin', 'sultana', 'dried apricot',
-    'dried cranberry', 'dried fruit', 'prune', 'desiccated coconut',
+    'sesame seed', 'raisin', 'sultana', 'dried apricot', 'currant',
+    'dried cherry', 'dried cranberry', 'dried fig', 'dried mango',
+    'dried blueberry', 'dried apple', 'dried strawberry',
+    'dried fruit', 'prune', 'desiccated coconut',
     'shredded coconut', 'coconut flake',
   ]],
   ['Meat & Seafood', [
@@ -152,13 +165,34 @@ const HEURISTIC: [StoreSection, string[]][] = [
   ]],
   ['International', ['miso', 'mirin', 'nori', 'seaweed', 'tofu', 'tempeh', 'kimchi', 'wasabi', 'ponzu']],
   ['Snacks', ['chips', 'crisps', 'cracker', 'popcorn', 'pretzel', 'snack']],
-  ['Candy', ['candy', 'marshmallow', 'sprinkle', 'caramel bit', 'toffee']],
+  ['Candy', ['candy', 'candied', 'marshmallow', 'sprinkle', 'caramel bit', 'toffee']],
 ]
+
+/**
+ * ADR-0110 derived-product guard. A fruit word followed by a product word
+ * keeps its own aisle: juice -> Beverages, dried -> Nuts/Seeds, candied ->
+ * Candy, oils/vinegars/wines -> Oils or Wine, and savoury produce
+ * look-alikes (cherry tomato, orange bell pepper, eggplant, ...) stay
+ * Produce. Mirrored byte-for-byte in scripts/extract_ingredients.py.
+ */
+const FRUIT_DERIVED_GUARD =
+  /\b(?:juices?|dried|frozen|candied|crystallized|syrups?|sauces?|oils?|vinegars?|wines?|liqueurs?|leathers?|jams?|jelly|jellies|marmalades?|preserves?|sorbets?|yogurts?|yoghurts?|cheeses?|ice cream|powders?|extracts?|seeds?|milks?|waters?|creams?|butters?|sugars?|flours?|chocolates?|teas?|sodas?|lemonades?|ciders?|tomato(?:es)?|peppers?|potato(?:es)?|squash|eggplants?|pickles?|pastes?|puree|pur\u00e9es?|pies?|breads?|cakes?|noodles?|pastas?|rices?|soups?|salads?|salts?|flakes?|chips?|aminos?|shredded|desiccated)\b/i
 
 const keywordRegexes: [StoreSection, RegExp[]][] = HEURISTIC.map(
   ([section, keywords]) => [
     section,
-    keywords.map((kw) => new RegExp(`\\b${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?:s|es)?\\b`, 'i')),
+    keywords.map((kw) => {
+      const escaped = kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+      // ADR-0110: -y words also match their -ies plural and the truncated
+      // -ie nameKey the grocery nameKey rule emits (cherry/cherries/cherrie,
+      // strawberry/strawberries/strawberrie), while keeping the legacy -s/-es
+      // forms. The -ie form is what `nameKey` produces for a plural, and the
+      // planner classifies nameKeys (not display names).
+      const body = /y$/i.test(escaped)
+        ? `${escaped.slice(0, -1)}(?:y|ies|ys|ie)`
+        : `${escaped}(?:s|es)?`
+      return new RegExp(`\\b${body}\\b`, 'i')
+    }),
   ],
 )
 
@@ -169,6 +203,7 @@ export function bucketFor(ingredientName: string): StoreSection {
     return 'Baking & Spices'
   }
   for (const [section, regexes] of keywordRegexes) {
+    if (section === 'Fruit' && FRUIT_DERIVED_GUARD.test(ingredientName)) continue
     if (regexes.some((re) => re.test(ingredientName))) return section
   }
   return OTHER_SECTION

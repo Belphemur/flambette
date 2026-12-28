@@ -7,7 +7,8 @@
   group header itself stays static (no chevron); the categories below it
   toggle. **Sub-sectioned, never routed** (ADR-0050): BOTH the Grocery
   tab and ShopView render extras through the ONE pure `groupExtras`
-  (`src/lib/extraSections.ts`) — STORE_SECTIONS order, `Uncategorized`
+  (`src/lib/extraSections.ts`) — STORE_SECTIONS order (ADR-0110: `Fruit`
+  sits right after `Produce`, 32 sections in all), `Uncategorized`
   LAST, empty groups omitted — so an extras `Produce` sits in the extras
   group's own sub-section and NEVER joins the recipe-derived `Produce`.
   Never add a second grouping implementation. The per-row category PILL

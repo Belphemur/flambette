@@ -230,23 +230,24 @@ test.describe('EXTRA ITEMS sub-sectioned by category (ADR-0050)', () => {
     await expectZeroMealimeRequests(page)
   })
 
-  test('an index-known extra (banana → Produce) gets its own Produce sub-section, not the store PRODUCE', async ({ page }) => {
+  test('an index-known extra (banana → Fruit) gets its own Fruit sub-section, not a store section', async ({ page }) => {
     await input(page).fill('banana')
     await firstRow(page).click()
-    await expect(page.getByTestId('added-toast')).toContainText('Added to Produce')
+    await expect(page.getByTestId('added-toast')).toContainText('Added to Fruit')
 
     const row = page
       .getByTestId('extra-section')
       .locator('[data-test=extra-subsection]')
-      .filter({ has: page.getByRole('button', { name: /^Produce:/ }) })
+      .filter({ has: page.getByRole('button', { name: /^Fruit:/ }) })
       .locator('li')
       .filter({ hasText: 'banana' })
     await expect(row).toHaveCount(1)
-    // The real Produce section (from the planned recipe) is untouched: it
-    // has no row for the extra and keeps only its recipe-derived lines.
+    // The real Produce section (from the planned recipe) is untouched: an
+    // extra never joins a store section, and banana is not in any store row.
     const produce = page.locator('[data-test=grocery-section]').filter({ hasText: 'Produce' }).first()
     await expect(produce).toBeVisible()
     await expect(produce.locator('[data-test=grocery-row]').filter({ hasText: 'banana' })).toHaveCount(0)
+    await expect(page.locator('[data-test=grocery-section] [data-test=grocery-row]').filter({ hasText: 'banana' })).toHaveCount(0)
   })
 
   test('extras group by category in STORE_SECTIONS order, Uncategorized last, empty categories omitted', async ({ page }) => {
@@ -260,13 +261,13 @@ test.describe('EXTRA ITEMS sub-sectioned by category (ADR-0050)', () => {
 
     const names = page.getByTestId('extra-section').locator('[data-test=extra-subsection]')
     await expect(names).toHaveCount(3)
-    // STORE_SECTIONS order (Produce … Household) with Uncategorized LAST,
-    // and no empty sub-section is invented for the 27 other categories.
+    // STORE_SECTIONS order (Fruit … Household) with Uncategorized LAST,
+    // and no empty sub-section is invented for the 30 other store sections.
     const labels = await names
       .locator('[data-test=extra-subsection-toggle]')
       .evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')))
     expect(labels).toEqual([
-      'Produce: 0 of 1 checked',
+      'Fruit: 0 of 1 checked',
       'Household: 0 of 1 checked',
       'Uncategorized: 0 of 1 checked',
     ])
@@ -274,7 +275,8 @@ test.describe('EXTRA ITEMS sub-sectioned by category (ADR-0050)', () => {
 
   test('an extras sub-section auto-collapses when its last extra is checked off (ADR-0008 rule)', async ({ page }) => {
     await input(page).fill('banana')
-    await firstRow(page).click()
+    await pickCategoryOverride(page, 'Produce')
+    await page.locator('[data-test=ingredient-submit]').click()
     await input(page).fill('granny smith')
     await pickCategoryOverride(page, 'Produce')
     await page.locator('[data-test=ingredient-submit]').click()
@@ -307,7 +309,8 @@ test.describe('EXTRA ITEMS sub-sectioned by category (ADR-0050)', () => {
 
   test('collapsing the extras Produce does NOT collapse the store Produce (namespaced keys)', async ({ page }) => {
     await input(page).fill('banana')
-    await firstRow(page).click()
+    await pickCategoryOverride(page, 'Produce')
+    await page.locator('[data-test=ingredient-submit]').click()
     await expect(page.getByTestId('added-toast')).toContainText('Added to Produce')
 
     const extraProduce = page

@@ -31,11 +31,11 @@ test('three adds in a row: input clears & refocuses, three toasts with correct c
   const box = page.locator('[data-test=ingredient-suggestions]')
   const rows = page.locator('[data-test=extra-section] li')
 
-  // "banana" — exact index match (nameKey "banana" → Produce).
+  // "banana" — exact index match (nameKey "banana" → Fruit, ADR-0110).
   await input(page).fill('banana')
-  await expect(firstRow(page).locator('[data-test=suggestion-category]')).toHaveText('Produce')
+  await expect(firstRow(page).locator('[data-test=suggestion-category]')).toHaveText('Fruit')
   await firstRow(page).click()
-  await expect(page.getByTestId('added-toast')).toContainText('Added to Produce')
+  await expect(page.getByTestId('added-toast')).toContainText('Added to Fruit')
   await expect(input(page)).toHaveValue('')
   await expect(input(page)).toBeFocused()
   await expect(rows.filter({ hasText: 'banana' })).toHaveCount(1)

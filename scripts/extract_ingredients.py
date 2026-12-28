@@ -133,7 +133,7 @@ def unit_key(unit: str) -> str:
 # ---------------------------------------------------------------------------
 
 SECTIONS = [
-    "Produce", "Deli & Specialty Cheese", "Bakery", "Meat & Seafood",
+    "Produce", "Fruit", "Deli & Specialty Cheese", "Bakery", "Meat & Seafood",
     "Dairy, Cheese & Eggs", "Breakfast", "Coffee & Tea", "Nut Butters, Honey & Jams",
     "Baking & Spices", "Rice, Grains & Beans", "Canned & Jarred Goods",
     "Pasta & Sauces", "Oils, Sauces & Condiments", "International", "Frozen",
@@ -163,11 +163,12 @@ HEURISTIC = [
         "sriracha", "mustard", "ketchup", "mayo", "mayonnaise", "maple syrup",
         "worcestershire", "salsa", "dressing", "vinaigrette", "teriyaki",
         "hoisin", "oyster sauce", "gochujang", "harissa", "tahini",
-        "hot honey",
+        "hot honey", "coconut aminos",
     ]),
     ("Nut Butters, Honey & Jams", [
         "peanut butter", "almond butter", "nut butter", "cashew butter",
-        "sunflower butter", "honey", "jam", "jelly", "marmalade", "preserves",
+        "sunflower butter", "honey", "date syrup", "jam", "jelly", "marmalade",
+        "preserves",
     ]),
     ("Pasta & Sauces", [
         "pasta", "spaghetti", "penne", "macaroni", "fusilli", "linguine",
@@ -201,18 +202,29 @@ HEURISTIC = [
         "chive", "tarragon", "arugula", "rocket", "watercress", "bok choy",
         "fennel", "parsnip", "turnip", "beet", "radish", "asparagus",
         "artichoke", "squash", "pumpkin", "corn", "pea", "bean sprout",
+        "herb",
+    ]),
+    ("Fruit", [
+        # ADR-0110: fresh fruit ONLY — the derived-product guard below keeps
+        # juice/dried/candied and savoury look-alikes out of this aisle.
         "apple", "banana", "avocado", "lemon", "lime", "orange", "grapefruit",
-        "tangerine", "clementine", "mango", "pineapple", "strawberry",
-        "blueberry", "raspberry", "blackberry", "cherry", "peach", "nectarine",
-        "pear", "plum", "grape", "melon", "watermelon", "cantaloupe", "kiwi",
-        "apricot", "fig", "date", "herb",
+        "tangerine", "clementine", "mandarin", "mango", "pineapple", "strawberry",
+        "blueberry", "raspberry", "blackberry", "berry", "cherry", "peach",
+        "nectarine", "pear", "plum", "grape", "melon", "watermelon", "cantaloupe",
+        "honeydew", "kiwi", "kiwifruit", "apricot", "fig", "date",
+        "cranberry", "gooseberry", "blackcurrant", "redcurrant", "mulberry",
+        "pomelo", "kumquat", "lychee", "guava", "dragon fruit", "passion fruit",
+        "starfruit", "quince", "jackfruit", "tamarind", "mangosteen",
+        "coconut", "yuzu", "lingonberry", "elderberry",
     ]),
     ("Nuts, Seeds & Dried Fruit", [
         "nut", "almond", "walnut", "cashew", "pecan", "pistachio", "hazelnut",
         "macadamia", "brazil nut", "pine nut", "peanut", "seed", "chia",
         "flax", "linseed", "hemp", "sunflower seed", "pumpkin seed",
-        "sesame seed", "raisin", "sultana", "dried apricot",
-        "dried cranberry", "dried fruit", "prune", "desiccated coconut",
+        "sesame seed", "raisin", "sultana", "dried apricot", "currant",
+        "dried cherry", "dried cranberry", "dried fig", "dried mango",
+        "dried blueberry", "dried apple", "dried strawberry",
+        "dried fruit", "prune", "desiccated coconut",
         "shredded coconut", "coconut flake",
     ]),
     ("Meat & Seafood", [
@@ -246,13 +258,44 @@ HEURISTIC = [
     ]),
     ("International", ["miso", "mirin", "nori", "seaweed", "tofu", "tempeh", "kimchi", "wasabi", "ponzu"]),
     ("Snacks", ["chips", "crisps", "cracker", "popcorn", "pretzel", "snack"]),
-    ("Candy", ["candy", "marshmallow", "sprinkle", "caramel bit", "toffee"]),
+    ("Candy", ["candy", "candied", "marshmallow", "sprinkle", "caramel bit", "toffee"]),
 ]
 
+
+def _keyword_pattern(kw: str) -> str:
+    """Mirror the TS keyword regex builder in src/lib/sections.ts.
+
+    ADR-0110: -y words also match their -ies plural and the -ie nameKey
+    (cherry/cherries/cherrie, blueberry/blueberries/blueberrie) while keeping
+    the legacy -s/-es forms.
+    """
+    escaped = re.escape(kw)
+    if escaped.lower().endswith("y"):
+        # Also match the truncated -ie nameKey the grocery nameKey rule emits
+        # (cherry/cherries/cherrie): the planner classifies nameKeys.
+        body = escaped[:-1] + r"(?:y|ies|ys|ie)"
+    else:
+        body = escaped + r"(?:s|es)?"
+    return r"\b" + body + r"\b"
+
+
 _KEYWORD_RES = [
-    (section, [re.compile(r"\b" + re.escape(kw) + r"(?:s|es)?\b", re.I) for kw in kws])
+    (section, [re.compile(_keyword_pattern(kw), re.I) for kw in kws])
     for section, kws in HEURISTIC
 ]
+
+# ADR-0110 derived-product guard — mirrored byte-for-byte in src/lib/sections.ts.
+FRUIT_DERIVED_RE = re.compile(
+    r"\b(?:juices?|dried|frozen|candied|crystallized|syrups?|sauces?|oils?|"
+    r"vinegars?|wines?|liqueurs?|leathers?|jams?|jelly|jellies|marmalades?|"
+    r"preserves?|sorbets?|yogurts?|yoghurts?|cheeses?|ice cream|powders?|"
+    r"extracts?|seeds?|milks?|waters?|creams?|butters?|sugars?|flours?|"
+    r"chocolates?|teas?|sodas?|lemonades?|ciders?|tomato(?:es)?|peppers?|"
+    r"potato(?:es)?|squash|eggplants?|pickles?|pastes?|puree|purées?|pies?|"
+    r"breads?|cakes?|noodles?|pastas?|rices?|soups?|salads?|salts?|flakes?|"
+    r"chips?|aminos?|shredded|desiccated)\b",
+    re.I,
+)
 
 
 def bucket_for(ingredient_name: str) -> str:
@@ -260,6 +303,8 @@ def bucket_for(ingredient_name: str) -> str:
     if re.search(r",\s*(?:ground|dried)\b", ingredient_name, re.I) or re.search(r"\bpowder\b", ingredient_name, re.I):
         return "Baking & Spices"
     for section, regexes in _KEYWORD_RES:
+        if section == "Fruit" and FRUIT_DERIVED_RE.search(ingredient_name):
+            continue
         if any(rx.search(ingredient_name) for rx in regexes):
             return section
     return "Other"
@@ -463,8 +508,6 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("almond butter", "Nut Butters, Honey & Jams"),
     ("cashew butter", "Nut Butters, Honey & Jams"),
     ("sunflower seed butter", "Nut Butters, Honey & Jams"),
-    ("figs", "Nuts, Seeds & Dried Fruit"),
-    ("dates", "Nuts, Seeds & Dried Fruit"),
     # ---- Produce the recipes never name --------------------------------
     ("arugula", "Produce"),
     ("watercress", "Produce"),
@@ -477,13 +520,54 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("zucchini", "Produce"),
     ("mushrooms", "Produce"),
     ("snap peas", "Produce"),
-    ("cherries", "Produce"),
-    ("grapes", "Produce"),
-    ("kiwi", "Produce"),
-    ("watermelon", "Produce"),
-    ("cantaloupe", "Produce"),
-    ("berries", "Produce"),
-    ("plantain", "Produce"),
+    # ---- Fruit (ADR-0110) ----------------------------------------------
+    ("berries", "Fruit"),
+    ("cherries", "Fruit"),
+    ("cantaloupe", "Fruit"),
+    ("dates", "Fruit"),
+    ("figs", "Fruit"),
+    ("grapes", "Fruit"),
+    ("kiwi", "Fruit"),
+    ("longan", "Fruit"),
+    ("nectarines", "Fruit"),
+    ("papaya", "Fruit"),
+    ("persimmon", "Fruit"),
+    ("plantain", "Fruit"),
+    ("pomegranate", "Fruit"),
+    ("rambutan", "Fruit"),
+    ("rhubarb", "Fruit"),
+    ("watermelon", "Fruit"),
+    ("apples", "Fruit"),
+    ("honeycrisp apples", "Fruit"),
+    ("fuji apples", "Fruit"),
+    ("pink lady apples", "Fruit"),
+    ("clementines", "Fruit"),
+    ("tangerines", "Fruit"),
+    ("mandarins", "Fruit"),
+    ("blood oranges", "Fruit"),
+    ("kumquats", "Fruit"),
+    ("pomelo", "Fruit"),
+    ("cranberries", "Fruit"),
+    ("gooseberries", "Fruit"),
+    ("blackcurrants", "Fruit"),
+    ("redcurrants", "Fruit"),
+    ("mulberries", "Fruit"),
+    ("green grapes", "Fruit"),
+    ("black grapes", "Fruit"),
+    ("honeydew melon", "Fruit"),
+    ("lychee", "Fruit"),
+    ("guava", "Fruit"),
+    ("dragon fruit", "Fruit"),
+    ("passion fruit", "Fruit"),
+    ("starfruit", "Fruit"),
+    ("quince", "Fruit"),
+    ("jackfruit", "Fruit"),
+    ("tamarind", "Fruit"),
+    ("mangosteen", "Fruit"),
+    ("coconut", "Fruit"),
+    ("yuzu", "Fruit"),
+    ("lingonberries", "Fruit"),
+    ("elderberries", "Fruit"),
     # ---- Eggs & dairy basics -------------------------------------------
     ("egg whites", "Dairy, Cheese & Eggs"),
     ("egg yolks", "Dairy, Cheese & Eggs"),
@@ -596,13 +680,8 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("iceberg lettuce", "Produce"),
     ("jicama", "Produce"),
     ("microgreens", "Produce"),
-    ("nectarines", "Produce"),
-    ("papaya", "Produce"),
-    ("persimmon", "Produce"),
     ("poblano", "Produce"),
-    ("pomegranate", "Produce"),
     ("radicchio", "Produce"),
-    ("rhubarb", "Produce"),
     ("rutabaga", "Produce"),
     ("scotch bonnet", "Produce"),
     ("serrano", "Produce"),
@@ -730,6 +809,8 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("currants", "Nuts, Seeds & Dried Fruit"),
     ("desiccated coconut", "Nuts, Seeds & Dried Fruit"),
     ("dried figs", "Nuts, Seeds & Dried Fruit"),
+    ("dried cherries", "Nuts, Seeds & Dried Fruit"),
+    ("dried mango", "Nuts, Seeds & Dried Fruit"),
     ("pistachios", "Nuts, Seeds & Dried Fruit"),
     ("prunes", "Nuts, Seeds & Dried Fruit"),
     ("roasted almonds", "Nuts, Seeds & Dried Fruit"),
@@ -808,9 +889,7 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("escaroles", "Produce"),
     ("glasswort", "Produce"),
     ("horseradish", "Produce"),
-    ("longan", "Produce"),
     ("oyster leaf", "Produce"),
-    ("rambutan", "Produce"),
     # ---- Bakery ----
     ("brioche", "Bakery"),
     ("crispbread", "Bakery"),

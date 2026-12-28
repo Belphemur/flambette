@@ -177,8 +177,8 @@ test('gluten-free and lactose-free substitutes are suggestible (ADR-0052)', asyn
 test('fuzzy tier: a typo surfaces the index row with its category chip (ADR-0086)', async ({ page }) => {
   // 'bananna' exact-matches NOTHING in the baked index — before ADR-0086 the
   // listbox showed only the typed "+" row. The fuzzy tier must now surface
-  // the correctly-spelled "bananas" row with the index's Produce chip, and
-  // the misspelling itself stays row 0 (unknown text stays addable).
+  // the correctly-spelled "bananas" row with the index's Fruit chip (ADR-0110),
+  // and the misspelling itself stays row 0 (unknown text stays addable).
   await input(page).fill('bananna')
   const box = page.locator('[data-test=ingredient-suggestions]')
   await expect(box).toBeVisible()
@@ -189,7 +189,7 @@ test('fuzzy tier: a typo surfaces the index row with its category chip (ADR-0086
 
   const fuzzy = matchRows(page).filter({ hasText: 'bananas' })
   await expect(fuzzy).toHaveCount(1)
-  await expect(fuzzy.locator('[data-test=suggestion-category]')).toHaveText('Produce')
+  await expect(fuzzy.locator('[data-test=suggestion-category]')).toHaveText('Fruit')
   await expect(page.locator('[data-test=mine-badge]')).toHaveCount(0)
   await expectZeroMealimeRequests(page)
 })

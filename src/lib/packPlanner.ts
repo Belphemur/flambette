@@ -309,7 +309,7 @@ function marginalPackagesOf(
 
 /**
  * Ingredient class table (ADR-0101 §Decision 1) — 0 = Meat & Seafood,
- * 1 = Produce, 2 = everything else. The ONE aisle keyword table
+ * 1 = Produce | Fruit, 2 = everything else. The ONE aisle keyword table
  * (`sections.ts`'s `bucketFor`) stays the single source, so the planner's
  * "meat" is exactly the aisle the shopper walks. One Uint8Array over the
  * interned keys, built once per request (339 interned keys — trivial cost).
@@ -318,7 +318,8 @@ function ingredientClasses(index: PackIndex): Uint8Array {
   const classes = new Uint8Array(index.ingredientKeys.length)
   for (let keyId = 0; keyId < classes.length; keyId++) {
     const section = bucketFor(index.ingredientKeys[keyId])
-    classes[keyId] = section === 'Meat & Seafood' ? 0 : section === 'Produce' ? 1 : 2
+    classes[keyId] =
+      section === 'Meat & Seafood' ? 0 : section === 'Produce' || section === 'Fruit' ? 1 : 2
   }
   return classes
 }

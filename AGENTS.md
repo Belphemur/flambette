@@ -107,6 +107,11 @@ read the one matching the task BEFORE improvising:
   `90C` is prose the converter ignores), and the display rules
   (authored-servings seed, humanized rounding, one seasoning-aware
   scaler). ADR-0054 is its design record.
+- **`.agents/skills/mealime-add-ingredient/SKILL.md`** — adding a new
+  grocery ingredient row (name → index category → transparent image →
+  substitutes → detail corpus) or a new store section: the TS↔Python
+  classifier mirror, the derived-product guard, the image helper, and
+  the gate order. ADR-0052/ADR-0099/ADR-0110 are its design records.
 
 When a procedure is discovered in-session (not derivable from an ADR or
 these docs), write it as a new skill there instead of letting it live in

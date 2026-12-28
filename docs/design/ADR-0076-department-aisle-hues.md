@@ -1,6 +1,6 @@
 # ADR-0076: Department hues for every grocery category
 
-Status: accepted (2026-10-09)
+Status: accepted (2026-10-09) (superseded in part by ADR-0110) — Fruit is now the 30th non-registry department (32 sections); the rest of the aisle rules stand
 
 ## Context
 

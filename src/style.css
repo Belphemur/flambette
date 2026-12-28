@@ -182,13 +182,15 @@
   --color-nutrition-fat-soft: #e8c86a;
 
   /* --- Store DEPARTMENT identities (DESIGN.md `aisle-*`, ADR-0076).
-     14 measured pairs over the 29 departments whose identity the food
+     15 measured pairs over the 30 departments whose identity the food
      registry does not already claim (Produce reuses `hue-vegetarian`,
      Meat & Seafood `hue-meat`). Kindred departments deliberately ALIAS a
      token — never adjacent in STORE_SECTIONS order — the glyph and the
      printed name do the identity work inside the family. These never
      join the IconRole registry: a department is a third question beside
      "what kind of food" and "what does this number mean". --- */
+  --color-aisle-fruit: #a61e4d;
+  --color-aisle-fruit-soft: #eb3b64;
   --color-aisle-gold: #8f7d00;
   --color-aisle-gold-soft: #ede795;
   --color-aisle-crust: #7a3b10;
@@ -358,6 +360,7 @@
   --color-nutrition-carbs: var(--color-nutrition-carbs-soft, #5cc0d8);
   --color-nutrition-fat: var(--color-nutrition-fat-soft, #e8c86a);
   /* Aisle department hues keep their identity in dark mode (ADR-0076). */
+  --color-aisle-fruit: var(--color-aisle-fruit-soft, #eb3b64);
   --color-aisle-gold: var(--color-aisle-gold-soft, #ede795);
   --color-aisle-crust: var(--color-aisle-crust-soft, #f0b49a);
   --color-aisle-sunrise: var(--color-aisle-sunrise-soft, #fce4c4);
