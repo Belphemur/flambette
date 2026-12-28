@@ -275,7 +275,8 @@ test.describe('EXTRA ITEMS sub-sectioned by category (ADR-0050)', () => {
 
   test('an extras sub-section auto-collapses when its last extra is checked off (ADR-0008 rule)', async ({ page }) => {
     await input(page).fill('banana')
-    await firstRow(page).click()
+    await pickCategoryOverride(page, 'Produce')
+    await page.locator('[data-test=ingredient-submit]').click()
     await input(page).fill('granny smith')
     await pickCategoryOverride(page, 'Produce')
     await page.locator('[data-test=ingredient-submit]').click()
