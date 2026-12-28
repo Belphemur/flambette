@@ -80,15 +80,15 @@ describe('suggestIngredients — exact tiers (ADR-0012, unchanged contract)', ()
 
 describe('suggestIngredients — fuzzy tier 3 (ADR-0086)', () => {
   test('a typo still finds the index row, with the index category', async () => {
-    // 'bananna' exact-matches NOTHING in the 871-entry index; the fuzzy
+    // 'bananna' exact-matches NOTHING in the 904-entry index; the fuzzy
     // tier resolves it to the single 'banana' nameKey → "bananas" row,
-    // Produce, no mine badge (it comes from the baked index).
+    // Fruit (ADR-0110), no mine badge (it comes from the baked index).
     const rows = await suggestIngredients('bananna', [])
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({
       name: 'bananas',
       nameKey: 'banana',
-      category: 'Produce',
+      category: 'Fruit',
       mine: false,
     })
     expect(rows[0].unit).toBeUndefined()

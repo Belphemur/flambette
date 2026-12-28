@@ -67,7 +67,7 @@ Unlike generic recipe scrapers, calorie-counting diaries, or bloated ad-supporte
   - Direct derivation from currently planned recipes and their configured servings.
   - Ingredient normalization (singularization, unit consolidation).
   - Provenance badges indicating which and how many recipes use an ingredient (e.g., "Used in 2 recipes").
-- **Aisle Categorization**: Organized by standard store layout: Produce, Meat & Seafood, Dairy & Eggs, Pantry & Dry Goods, Spices & Baking, Bakery, Frozen.
+- **Aisle Categorization**: Organized by standard store layout: Produce, Fruit, Meat & Seafood, Dairy & Eggs, Pantry & Dry Goods, Spices & Baking, Bakery, Frozen.
 - **Extra Pantry Items**: Add manual, custom line items (e.g., paper towels, coffee beans) pinned to the top.
 - **In-Store Shopping Mode**:
   - High-contrast touch-first checklist.
