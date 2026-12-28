@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-28T16:15:06",
- "count": 904,
+ "generatedAt": "2026-12-28T17:12:47",
+ "count": 908,
  "ingredients": [
   {
    "name": "2% milk",
@@ -1155,6 +1155,12 @@
    "unit": null
   },
   {
+   "name": "coconut",
+   "nameKey": "coconut",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "coconut aminos",
    "nameKey": "coconut amino",
    "category": "Oils, Sauces & Condiments",
@@ -1644,6 +1650,12 @@
    "name": "eggplants",
    "nameKey": "eggplant",
    "category": "Produce",
+   "unit": null
+  },
+  {
+   "name": "elderberries",
+   "nameKey": "elderberrie",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2952,6 +2964,12 @@
    "name": "lime juice",
    "nameKey": "lime juice",
    "category": "Beverages",
+   "unit": null
+  },
+  {
+   "name": "lingonberries",
+   "nameKey": "lingonberrie",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -5406,6 +5424,12 @@
    "name": "yuba",
    "nameKey": "yuba",
    "category": "International",
+   "unit": null
+  },
+  {
+   "name": "yuzu",
+   "nameKey": "yuzu",
+   "category": "Fruit",
    "unit": null
   },
   {

@@ -70,7 +70,7 @@ const HEURISTIC: [StoreSection, string[]][] = [
     'sriracha', 'mustard', 'ketchup', 'mayo', 'mayonnaise', 'maple syrup',
     'worcestershire', 'salsa', 'dressing', 'vinaigrette', 'teriyaki',
     'hoisin', 'oyster sauce', 'gochujang', 'harissa', 'tahini', 'sriracha',
-    'hot honey',
+    'hot honey', 'coconut aminos',
   ]],
   ['Nut Butters, Honey & Jams', [
     'peanut butter', 'almond butter', 'nut butter', 'cashew butter',
@@ -121,6 +121,7 @@ const HEURISTIC: [StoreSection, string[]][] = [
     'cranberry', 'gooseberry', 'blackcurrant', 'redcurrant', 'mulberry',
     'pomelo', 'kumquat', 'lychee', 'guava', 'dragon fruit', 'passion fruit',
     'starfruit', 'quince', 'jackfruit', 'tamarind', 'mangosteen',
+    'coconut', 'yuzu', 'lingonberry', 'elderberry',
   ]],
   ['Nuts, Seeds & Dried Fruit', [
     'nut', 'almond', 'walnut', 'cashew', 'pecan', 'pistachio', 'hazelnut',
@@ -174,7 +175,7 @@ const HEURISTIC: [StoreSection, string[]][] = [
  * Produce. Mirrored byte-for-byte in scripts/extract_ingredients.py.
  */
 const FRUIT_DERIVED_GUARD =
-  /\b(?:juice|dried|frozen|candied|crystallized|syrup|sauce|oil|vinegar|wine|liqueur|leather|jam|jelly|marmalade|preserves|sorbet|yogurt|ice cream|powder|extract|seeds?|milk|water|cream|butter|sugar|flour|chocolate|tea|soda|lemonade|cider|tomato|pepper|potato|squash|eggplant|pickle|paste|puree|pur\u00e9e|pie|bread|cake|noodle|pasta|rice|soup|salad|salt)\b/i
+  /\b(?:juice|dried|frozen|candied|crystallized|syrup|sauce|oil|vinegar|wine|liqueur|leather|jam|jelly|marmalade|preserves|sorbet|yogurt|ice cream|powder|extract|seeds?|milk|water|cream|butter|sugar|flour|chocolate|tea|soda|lemonade|cider|tomato|pepper|potato|squash|eggplant|pickle|paste|puree|pur\u00e9e|pie|bread|cake|noodle|pasta|rice|soup|salad|salt|flakes?|chips?|aminos?|shredded|desiccated)\b/i
 
 const keywordRegexes: [StoreSection, RegExp[]][] = HEURISTIC.map(
   ([section, keywords]) => [

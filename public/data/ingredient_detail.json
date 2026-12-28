@@ -1,5 +1,5 @@
 {
- "count": 904,
+ "count": 908,
  "entries": {
   "2% milk": {
    "image": "img/ingredients/2_milk.webp"
@@ -902,6 +902,13 @@
     "unsweetened dark chocolate chips (melted, reduce sugar)"
    ]
   },
+  "coconut": {
+   "image": "img/ingredients/coconut.webp",
+   "substitutes": [
+    "shredded coconut (for flesh)",
+    "coconut milk (for liquid)"
+   ]
+  },
   "coconut amino": {
    "image": "img/ingredients/coconut_amino.webp"
   },
@@ -1268,6 +1275,13 @@
    "substitutes": [
     "zucchini squash",
     "portobello mushrooms"
+   ]
+  },
+  "elderberrie": {
+   "image": "img/ingredients/elderberrie.webp",
+   "substitutes": [
+    "blackcurrants",
+    "blueberries"
    ]
   },
   "endive": {
@@ -2310,6 +2324,13 @@
    "substitutes": [
     "lemon juice",
     "white wine vinegar"
+   ]
+  },
+  "lingonberrie": {
+   "image": "img/ingredients/lingonberrie.webp",
+   "substitutes": [
+    "cranberries",
+    "red currants"
    ]
   },
   "linguine pasta": {
@@ -4269,6 +4290,13 @@
   "yuba": {
    "image": "img/ingredients/yuba.webp"
   },
+  "yuzu": {
+   "image": "img/ingredients/yuzu.webp",
+   "substitutes": [
+    "lemons + orange peel (for juice and zest)",
+    "limes"
+   ]
+  },
   "za'atar": {
    "image": "img/ingredients/za_atar.webp"
   },
@@ -4558,6 +4586,6 @@
   "yuba",
   "za'atar"
  ],
- "withImages": 904,
- "withSubstitutes": 394
+ "withImages": 908,
+ "withSubstitutes": 398
 }

@@ -163,7 +163,7 @@ HEURISTIC = [
         "sriracha", "mustard", "ketchup", "mayo", "mayonnaise", "maple syrup",
         "worcestershire", "salsa", "dressing", "vinaigrette", "teriyaki",
         "hoisin", "oyster sauce", "gochujang", "harissa", "tahini",
-        "hot honey",
+        "hot honey", "coconut aminos",
     ]),
     ("Nut Butters, Honey & Jams", [
         "peanut butter", "almond butter", "nut butter", "cashew butter",
@@ -214,6 +214,7 @@ HEURISTIC = [
         "cranberry", "gooseberry", "blackcurrant", "redcurrant", "mulberry",
         "pomelo", "kumquat", "lychee", "guava", "dragon fruit", "passion fruit",
         "starfruit", "quince", "jackfruit", "tamarind", "mangosteen",
+        "coconut", "yuzu", "lingonberry", "elderberry",
     ]),
     ("Nuts, Seeds & Dried Fruit", [
         "nut", "almond", "walnut", "cashew", "pecan", "pistachio", "hazelnut",
@@ -285,7 +286,8 @@ FRUIT_DERIVED_RE = re.compile(
     r"liqueur|leather|jam|jelly|marmalade|preserves|sorbet|yogurt|ice cream|"
     r"powder|extract|seeds?|milk|water|cream|butter|sugar|flour|chocolate|tea|"
     r"soda|lemonade|cider|tomato|pepper|potato|squash|eggplant|pickle|paste|"
-    r"puree|purée|pie|bread|cake|noodle|pasta|rice|soup|salad|salt)\b",
+    r"puree|purée|pie|bread|cake|noodle|pasta|rice|soup|salad|salt|flakes?|"
+    r"chips?|aminos?|shredded|desiccated)\b",
     re.I,
 )
 
@@ -557,6 +559,10 @@ SUPPLEMENTAL: list[tuple[str, str]] = [
     ("jackfruit", "Fruit"),
     ("tamarind", "Fruit"),
     ("mangosteen", "Fruit"),
+    ("coconut", "Fruit"),
+    ("yuzu", "Fruit"),
+    ("lingonberries", "Fruit"),
+    ("elderberries", "Fruit"),
     # ---- Eggs & dairy basics -------------------------------------------
     ("egg whites", "Dairy, Cheese & Eggs"),
     ("egg yolks", "Dairy, Cheese & Eggs"),

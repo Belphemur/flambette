@@ -26,6 +26,22 @@ describe('bucketFor — Fruit section (ADR-0110)', () => {
     }
   })
 
+  test('coconut, yuzu and the new berries land in Fruit', () => {
+    expect(bucketFor('yuzu')).toBe('Fruit')
+    expect(bucketFor('lingonberries')).toBe('Fruit')
+    expect(bucketFor('elderberries')).toBe('Fruit')
+    expect(bucketFor('coconut')).toBe('Fruit')
+  })
+
+  test('coconut products keep their own aisles', () => {
+    expect(bucketFor('coconut milk')).toBe('Canned & Jarred Goods')
+    expect(bucketFor('coconut oil')).toBe('Oils, Sauces & Condiments')
+    expect(bucketFor('coconut water')).toBe('Beverages')
+    expect(bucketFor('coconut sugar')).toBe('Baking & Spices')
+    expect(bucketFor('coconut aminos')).toBe('Oils, Sauces & Condiments')
+    expect(bucketFor('coconut flakes')).toBe('Nuts, Seeds & Dried Fruit')
+  })
+
   test('derived products keep their own aisles', () => {
     expect(bucketFor('dried cranberries')).toBe('Nuts, Seeds & Dried Fruit')
     expect(bucketFor('dried apricots')).toBe('Nuts, Seeds & Dried Fruit')

@@ -1,6 +1,6 @@
 {
  "note": "Curated ingredient substitutions (owner-approved 2026-10-28). LLM-drafted then curated; keyed by nameKey (grocery.ts rule). displayNames preserves the taxonomy spellings that merged into the key.",
- "count": 394,
+ "count": 398,
  "substitutions": {
   "acorn squash": {
    "subs": [
@@ -808,6 +808,16 @@
     "cocoa powder"
    ]
   },
+  "coconut": {
+   "subs": [
+    "shredded coconut (for flesh)",
+    "coconut milk (for liquid)"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "coconut"
+   ]
+  },
   "coconut milk": {
    "subs": [
     "coconut cream (richer)",
@@ -1109,6 +1119,16 @@
    "provenance": "draft",
    "displayNames": [
     "eggplants"
+   ]
+  },
+  "elderberrie": {
+   "subs": [
+    "blackcurrants",
+    "blueberries"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "elderberries"
    ]
   },
   "english cucumber": {
@@ -2089,6 +2109,16 @@
    "provenance": "draft",
    "displayNames": [
     "lime juice"
+   ]
+  },
+  "lingonberrie": {
+   "subs": [
+    "cranberries",
+    "red currants"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "lingonberries"
    ]
   },
   "linguine pasta": {
@@ -3934,6 +3964,16 @@
    "provenance": "draft",
    "displayNames": [
     "yellow potatoes"
+   ]
+  },
+  "yuzu": {
+   "subs": [
+    "lemons + orange peel (for juice and zest)",
+    "limes"
+   ],
+   "provenance": "draft",
+   "displayNames": [
+    "yuzu"
    ]
   },
   "zucchini squash": {
