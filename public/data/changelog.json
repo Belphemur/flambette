@@ -1,6 +1,19 @@
 {
-  "generatedAt": "2026-12-11T19:32:21Z",
+  "generatedAt": "2026-12-28T23:07:30Z",
   "versions": [
+    {
+      "version": "v2.18.0",
+      "date": "2026-12-28",
+      "title": "Fruit gets its own grocery aisle \u2014 68 fruits with photos and swap suggestions",
+      "features": [
+        {
+          "text": "fruit gets its own grocery aisle \u2014 68 fruits with photos and swap suggestions",
+          "scope": null,
+          "pr": 140,
+          "adr": null
+        }
+      ]
+    },
     {
       "version": "v2.17.0",
       "date": "2026-12-11",
