@@ -38,7 +38,13 @@ corpus.
      Produce keyword still wins first (`orange bell pepper` -> Produce on
      `bell pepper`, `cherry tomato` / `grape tomato` -> Produce on
      `tomato`);
-   - the `Fruit` rule matches fresh-fruit words as whole words, with a
+   - the `Fruit` rule matches fresh-fruit words as whole words, singular
+     and plural alike (`strawberry`/`strawberries`,
+     `cherry`/`cherries`, `blueberry`/`blueberries`,
+     `mango`/`mangoes`/`mangos`, `peach`/`peaches` — the existing
+     `kw(?:s|es)?` regex does not inflect `-y` to `-ies`, which is why
+     berries fell into `Other`; the Fruit rule must handle that
+     inflection in BOTH mirrors), with a
      DERIVED-PRODUCT guard: a name that also carries `juice`, `dried`,
      `frozen`, `candied`, `crystallized`, `syrup`, `sauce`, `oil`,
      `vinegar`, `wine`, `liqueur`, `leather`, `jam`, `jelly`, `marmalade`,
@@ -106,11 +112,12 @@ corpus.
    `Nuts, Seeds & Dried Fruit`: `dried cherries`, `dried mango`. Every new
    nameKey must not shadow a catalog nameKey (the ADR-0052 filler invariant).
 7. **Images**: every new fruit gets a 1024x1024 RGBA transparent webp in
-   `public/img/ingredients/<stem>.webp` (same format, framing and pipeline
-   output as the 860 committed ingredient webps; zero RGB under alpha=0),
-   wired into `public/data/ingredient_detail.json`. The owner-curated
-   committed corpus stays authoritative: no full re-derive (it would replace
-   curated images with 664 generic MealDB rows).
+   `public/img/ingredients/<stem>.webp` (same format, framing and style as
+   the 860 committed ingredient webps; real alpha channel, transparent
+   corners, subject fully inside the frame), wired into
+   `public/data/ingredient_detail.json`. The owner-curated committed corpus
+   stays authoritative: no full re-derive (it would replace curated images
+   with 664 generic MealDB rows).
 8. **Substitutes**: every fruit key — the moved existing ones lacking a row
    (`berrie`, `cherrie`, `cantaloupe`, `currant`, `date`, `fig`, `grape`,
    `kiwi`, `longan`, `nectarines`, `papaya`, `persimmon`, `plantain`,
