@@ -1,6 +1,6 @@
 {
- "generatedAt": "2026-12-10T17:14:27",
- "count": 875,
+ "generatedAt": "2026-12-28T16:15:06",
+ "count": 904,
  "ingredients": [
   {
    "name": "2% milk",
@@ -129,6 +129,12 @@
    "unit": null
   },
   {
+   "name": "apples",
+   "nameKey": "apple",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "apple cider vinegar",
    "nameKey": "apple cider vinegar",
    "category": "Oils, Sauces & Condiments",
@@ -143,7 +149,7 @@
   {
    "name": "apricots",
    "nameKey": "apricot",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -185,7 +191,7 @@
   {
    "name": "avocados",
    "nameKey": "avocado",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -269,7 +275,7 @@
   {
    "name": "bananas",
    "nameKey": "banana",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -365,7 +371,7 @@
   {
    "name": "berries",
    "nameKey": "berrie",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -379,6 +385,12 @@
    "nameKey": "black bean",
    "category": "Rice, Grains & Beans",
    "unit": "(398 ml) cans"
+  },
+  {
+   "name": "black grapes",
+   "nameKey": "black grape",
+   "category": "Fruit",
+   "unit": null
   },
   {
    "name": "black lentils",
@@ -419,13 +431,25 @@
   {
    "name": "blackberries",
    "nameKey": "blackberrie",
-   "category": "Other",
+   "category": "Fruit",
    "unit": "(170 g) pkgs"
+  },
+  {
+   "name": "blackcurrants",
+   "nameKey": "blackcurrant",
+   "category": "Fruit",
+   "unit": null
   },
   {
    "name": "blackcurrant liqueur",
    "nameKey": "blackcurrant liqueur",
    "category": "Wine, Beer & Spirits",
+   "unit": null
+  },
+  {
+   "name": "blood oranges",
+   "nameKey": "blood orange",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -437,7 +461,7 @@
   {
    "name": "blueberries",
    "nameKey": "blueberrie",
-   "category": "Other",
+   "category": "Fruit",
    "unit": "(170 g) pkgs"
   },
   {
@@ -737,7 +761,7 @@
   {
    "name": "cantaloupe",
    "nameKey": "cantaloupe",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -899,7 +923,7 @@
   {
    "name": "cherries",
    "nameKey": "cherrie",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -1101,6 +1125,12 @@
    "unit": null
   },
   {
+   "name": "clementines",
+   "nameKey": "clementine",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "cloves",
    "nameKey": "clove",
    "category": "Baking & Spices",
@@ -1269,6 +1299,12 @@
    "unit": null
   },
   {
+   "name": "cranberries",
+   "nameKey": "cranberrie",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "cream cheese",
    "nameKey": "cream cheese",
    "category": "Dairy, Cheese & Eggs",
@@ -1355,7 +1391,7 @@
   {
    "name": "currants",
    "nameKey": "currant",
-   "category": "Nuts, Seeds & Dried Fruit",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -1457,7 +1493,7 @@
   {
    "name": "dates",
    "nameKey": "date",
-   "category": "Nuts, Seeds & Dried Fruit",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -1521,9 +1557,15 @@
    "unit": null
   },
   {
+   "name": "dragon fruit",
+   "nameKey": "dragon fruit",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "dried apricots",
    "nameKey": "dried apricot",
-   "category": "Produce",
+   "category": "Nuts, Seeds & Dried Fruit",
    "unit": null
   },
   {
@@ -1533,9 +1575,15 @@
    "unit": null
   },
   {
+   "name": "dried cherries",
+   "nameKey": "dried cherrie",
+   "category": "Nuts, Seeds & Dried Fruit",
+   "unit": null
+  },
+  {
    "name": "dried cranberries",
    "nameKey": "dried cranberrie",
-   "category": "Other",
+   "category": "Nuts, Seeds & Dried Fruit",
    "unit": "cup"
   },
   {
@@ -1548,6 +1596,12 @@
    "name": "dried herbs",
    "nameKey": "dried herb",
    "category": "Baking & Spices",
+   "unit": null
+  },
+  {
+   "name": "dried mango",
+   "nameKey": "dried mango",
+   "category": "Nuts, Seeds & Dried Fruit",
    "unit": null
   },
   {
@@ -1691,7 +1745,7 @@
   {
    "name": "figs",
    "nameKey": "fig",
-   "category": "Nuts, Seeds & Dried Fruit",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -1899,9 +1953,15 @@
    "unit": null
   },
   {
+   "name": "fuji apples",
+   "nameKey": "fuji apple",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "Gala apples",
    "nameKey": "gala apple",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2193,6 +2253,12 @@
    "unit": null
   },
   {
+   "name": "gooseberries",
+   "nameKey": "gooseberrie",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "gouda",
    "nameKey": "gouda",
    "category": "Dairy, Cheese & Eggs",
@@ -2207,7 +2273,7 @@
   {
    "name": "Granny Smith apples",
    "nameKey": "granny smith apple",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2231,7 +2297,7 @@
   {
    "name": "grapes",
    "nameKey": "grape",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2249,7 +2315,7 @@
   {
    "name": "grapefruits",
    "nameKey": "grapefruit",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2280,6 +2346,12 @@
    "name": "green bell peppers",
    "nameKey": "green bell pepper",
    "category": "Produce",
+   "unit": null
+  },
+  {
+   "name": "green grapes",
+   "nameKey": "green grape",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2382,6 +2454,12 @@
    "name": "guar gum",
    "nameKey": "guar gum",
    "category": "Baking & Spices",
+   "unit": null
+  },
+  {
+   "name": "guava",
+   "nameKey": "guava",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2523,6 +2601,18 @@
    "unit": "ml"
   },
   {
+   "name": "honeycrisp apples",
+   "nameKey": "honeycrisp apple",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
+   "name": "honeydew melon",
+   "nameKey": "honeydew melon",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "horseradish",
    "nameKey": "horseradish",
    "category": "Produce",
@@ -2580,6 +2670,12 @@
    "name": "Italian seasoning",
    "nameKey": "italian seasoning",
    "category": "Other",
+   "unit": null
+  },
+  {
+   "name": "jackfruit",
+   "nameKey": "jackfruit",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2651,19 +2747,25 @@
   {
    "name": "kiwi",
    "nameKey": "kiwi",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
    "name": "kiwifruit",
    "nameKey": "kiwifruit",
-   "category": "Other",
+   "category": "Fruit",
    "unit": null
   },
   {
    "name": "kosher salt",
    "nameKey": "kosher salt",
    "category": "Baking & Spices",
+   "unit": null
+  },
+  {
+   "name": "kumquats",
+   "nameKey": "kumquat",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2813,13 +2915,13 @@
   {
    "name": "lemon",
    "nameKey": "lemon",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
    "name": "lemon juice",
    "nameKey": "lemon juice",
-   "category": "Produce",
+   "category": "Beverages",
    "unit": "ml"
   },
   {
@@ -2843,7 +2945,7 @@
   {
    "name": "limes",
    "nameKey": "lime",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2879,7 +2981,13 @@
   {
    "name": "longan",
    "nameKey": "longan",
-   "category": "Produce",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
+   "name": "lychee",
+   "nameKey": "lychee",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2913,9 +3021,21 @@
    "unit": null
   },
   {
+   "name": "mandarins",
+   "nameKey": "mandarin",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "mangoes",
    "nameKey": "mango",
-   "category": "Produce",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
+   "name": "mangosteen",
+   "nameKey": "mangosteen",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -2975,7 +3095,7 @@
   {
    "name": "medjool dates, pitted",
    "nameKey": "medjool dates, pitted",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": "cup"
   },
   {
@@ -3069,6 +3189,12 @@
    "unit": "(227 g) block"
   },
   {
+   "name": "mulberries",
+   "nameKey": "mulberrie",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "mushrooms",
    "nameKey": "mushroom",
    "category": "Produce",
@@ -3119,7 +3245,7 @@
   {
    "name": "nectarines",
    "nameKey": "nectarine",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3239,7 +3365,7 @@
   {
    "name": "oranges",
    "nameKey": "orange",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3329,7 +3455,7 @@
   {
    "name": "papaya",
    "nameKey": "papaya",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3381,6 +3507,12 @@
    "unit": "medium"
   },
   {
+   "name": "passion fruit",
+   "nameKey": "passion fruit",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "pasta sauce",
    "nameKey": "pasta sauce",
    "category": "Pasta & Sauces",
@@ -3407,7 +3539,7 @@
   {
    "name": "peaches",
    "nameKey": "peach",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3443,7 +3575,7 @@
   {
    "name": "pears",
    "nameKey": "pear",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3479,7 +3611,7 @@
   {
    "name": "persimmon",
    "nameKey": "persimmon",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3515,13 +3647,19 @@
   {
    "name": "pineapples",
    "nameKey": "pineapple",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": "small"
   },
   {
    "name": "pineapple juice",
    "nameKey": "pineapple juice",
    "category": "Beverages",
+   "unit": null
+  },
+  {
+   "name": "pink lady apples",
+   "nameKey": "pink lady apple",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3575,13 +3713,13 @@
   {
    "name": "plantain",
    "nameKey": "plantain",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
    "name": "plums",
    "nameKey": "plum",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3605,7 +3743,13 @@
   {
    "name": "pomegranate",
    "nameKey": "pomegranate",
-   "category": "Produce",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
+   "name": "pomelo",
+   "nameKey": "pomelo",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3795,6 +3939,12 @@
    "unit": null
   },
   {
+   "name": "quince",
+   "nameKey": "quince",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "quinoa",
    "nameKey": "quinoa",
    "category": "Rice, Grains & Beans",
@@ -3821,7 +3971,7 @@
   {
    "name": "rambutan",
    "nameKey": "rambutan",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -3845,7 +3995,7 @@
   {
    "name": "raspberries",
    "nameKey": "raspberrie",
-   "category": "Other",
+   "category": "Fruit",
    "unit": "(170 g) pkg"
   },
   {
@@ -3875,7 +4025,7 @@
   {
    "name": "red grapes",
    "nameKey": "red grape",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": "kg"
   },
   {
@@ -3915,6 +4065,12 @@
    "unit": null
   },
   {
+   "name": "redcurrants",
+   "nameKey": "redcurrant",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "relish",
    "nameKey": "relish",
    "category": "Oils, Sauces & Condiments",
@@ -3923,7 +4079,7 @@
   {
    "name": "rhubarb",
    "nameKey": "rhubarb",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -4611,6 +4767,12 @@
    "unit": null
   },
   {
+   "name": "starfruit",
+   "nameKey": "starfruit",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
    "name": "steel-cut oats",
    "nameKey": "steel-cut oat",
    "category": "Rice, Grains & Beans",
@@ -4631,7 +4793,7 @@
   {
    "name": "strawberries",
    "nameKey": "strawberrie",
-   "category": "Other",
+   "category": "Fruit",
    "unit": "(454 g) pkgs"
   },
   {
@@ -4734,6 +4896,18 @@
    "name": "tamari soy sauce",
    "nameKey": "tamari soy sauce",
    "category": "Oils, Sauces & Condiments",
+   "unit": null
+  },
+  {
+   "name": "tamarind",
+   "nameKey": "tamarind",
+   "category": "Fruit",
+   "unit": null
+  },
+  {
+   "name": "tangerines",
+   "nameKey": "tangerine",
+   "category": "Fruit",
    "unit": null
   },
   {
@@ -5087,7 +5261,7 @@
   {
    "name": "watermelon",
    "nameKey": "watermelon",
-   "category": "Produce",
+   "category": "Fruit",
    "unit": null
   },
   {
